@@ -1,0 +1,249 @@
+name: Build executables
+
+# Only runs on a version tag (e.g. v1.0.0) -- not on every push, since the
+# PyInstaller build is slow and produces a ~130-240 MB zip per OS.
+#
+# Betas (a tag with a hyphen) build only macOS;
+# a stable tag builds all three. To build other systems for a tag, run it
+# by hand on that tag: `gh workflow run build.yml --ref <tag> -f
+# sistemas=linux,windows`.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      sistemas:
+        description: "Comma-separated: linux, windows, macos"
+        required: true
+        default: "linux,windows,macos"
+
+permissions:
+  contents: write # needed to attach build artifacts to the GitHub Release
+
+jobs:
+  sistemas:
+    # Which systems to build: the ones asked for by hand, else macOS only
+    # for a beta, else all three.
+    runs-on: ubuntu-latest
+    outputs:
+      matriz: ${{ steps.elegir.outputs.matriz }}
+    steps:
+      - id: elegir
+        shell: bash
+        env:
+          PEDIDOS: ${{ inputs.sistemas }}
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "Run this workflow on a version tag (--ref vX.Y.Z), not on $GITHUB_REF" >&2
+            exit 1
+          fi
+          # 'label' is a clean OS name for release filenames -- 'os' itself
+          # (e.g. 'ubuntu-latest') is a runner label, which used to show up
+          # as "-latest" in downloadable filenames.
+          todos='[{"os":"ubuntu-latest","label":"linux"},{"os":"windows-latest","label":"windows"},{"os":"macos-latest","label":"macos"}]'
+          if [ -n "$PEDIDOS" ]; then
+            elegidos="$PEDIDOS"
+          elif [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            elegidos="macos"
+          else
+            elegidos="linux,windows,macos"
+          fi
+          matriz=$(jq -c --arg e "$elegidos" '[.[] | select(.label as $l | ($e | split(",") | map(gsub(" "; "")) | index($l)))]' <<< "$todos")
+          if [ "$matriz" = "[]" ]; then
+            echo "No known system in: $elegidos" >&2
+            exit 1
+          fi
+          echo "Building: $matriz"
+          echo "matriz=$matriz" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: sistemas
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.sistemas.outputs.matriz) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies (exact versions from requirements.lock)
+        # Never resolve fresh versions here: a dependency's new release
+        # once broke every frozen build with no change of ours (PyMuPDF
+        # 2.0, v0.7.1). Upgrades happen only by regenerating
+        # requirements.lock on purpose.
+        run: |
+          pip install -r requirements.lock
+          pip install --no-deps -e .
+
+      - name: Run tests
+        run: pytest -v
+
+      - name: Fetch the OCR models
+        # rapidocr 3.x downloads each PP-OCRv5 model on first use (pinned
+        # and checksummed by its locked version). build_ocr_engine() reads
+        # one word, which loads all three -- so they're in rapidocr's
+        # package folder before PyInstaller collects it, and the packaged
+        # app never downloads anything.
+        run: python -c "from aurora_exam_splitter.core.boundary_detector import build_ocr_engine; build_ocr_engine()"
+
+      - name: Stamp the version
+        # The tag is the release version (pyproject.toml's is cosmetic); the
+        # "Acerca de" dialog shows it via aurora_exam_splitter/version.py.
+        shell: bash
+        run: echo "VERSION = \"${GITHUB_REF_NAME}\"" > aurora_exam_splitter/_version.py
+
+      - name: Build executable
+        run: pyinstaller aurora_exam_splitter.spec
+
+      - name: Check the OCR models are bundled
+        # Without them the packaged app would try to download its models
+        # at the first analysis -- on a machine that may be offline.
+        shell: bash
+        run: |
+          for modelo in $(python -c "from aurora_exam_splitter.core.boundary_detector import OCR_MODELS; print(' '.join(OCR_MODELS))"); do
+            encontrado=$(find dist -name "$modelo" | head -1)
+            if [ -z "$encontrado" ]; then echo "Falta el modelo $modelo en el ejecutable"; exit 1; fi
+            echo "OK: $encontrado"
+          done
+          if find dist -name "PP-OCRv6*" | grep -q .; then echo "Se han empaquetado modelos PP-OCRv6 que no se usan"; exit 1; fi
+
+      - name: Smoke-test the frozen build
+        # The test suite above runs unfrozen, so it can't see packaging
+        # failures that only exist inside the PyInstaller bundle -- the
+        # v0.4.0 missing-cv2 crash and the v0.7.1 PyMuPDF 2.0 startup crash
+        # (missing data files) both shipped with every check green. This
+        # launches the real executable and fails the release unless it
+        # actually serves its page, plus every frontend ES module from
+        # static/js/ with a JavaScript MIME type: browsers refuse module
+        # scripts served as anything else (some Windows registries map .js
+        # to text/plain -- web/app.py registers the type for that reason),
+        # and a module missing from the bundle would leave a blank page
+        # while "/" still loads fine. The module list comes from the repo,
+        # so new modules are covered automatically.
+        shell: bash
+        env:
+          AURORA_PORT: "8765"
+          AURORA_NO_BROWSER: "1"
+        run: |
+          cd dist
+          if [ -d AuroraExamSplitter.app ]; then
+            exe=AuroraExamSplitter.app/Contents/MacOS/AuroraExamSplitter
+          elif [ -f AuroraExamSplitter/AuroraExamSplitter.exe ]; then
+            exe=AuroraExamSplitter/AuroraExamSplitter.exe
+          else
+            exe=AuroraExamSplitter/AuroraExamSplitter
+          fi
+          "./$exe" > "$RUNNER_TEMP/smoke.log" 2>&1 &
+          pid=$!
+          ok=0
+          for i in $(seq 1 120); do
+            if curl -fsS -o /dev/null "http://127.0.0.1:$AURORA_PORT/"; then ok=1; break; fi
+            kill -0 "$pid" 2>/dev/null || break  # exited early: crashed
+            sleep 1
+          done
+          modulos_ok=1
+          num_modulos=0
+          if [ "$ok" = 1 ]; then
+            for f in ../aurora_exam_splitter/web/static/js/*.js; do
+              nombre=$(basename "$f")
+              num_modulos=$((num_modulos + 1))
+              if ! tipo=$(curl -fsS -o /dev/null -w '%{content_type}' "http://127.0.0.1:$AURORA_PORT/static/js/$nombre"); then
+                echo "::error::Frozen build does not serve static/js/$nombre"
+                modulos_ok=0
+                continue
+              fi
+              case "$tipo" in
+                text/javascript*|application/javascript*) ;;
+                *) echo "::error::static/js/$nombre served as '$tipo', browsers refuse module scripts that aren't JavaScript"
+                   modulos_ok=0 ;;
+              esac
+            done
+          fi
+          version_ok=1
+          if [ "$ok" = 1 ]; then
+            version=$(curl -fsS "http://127.0.0.1:$AURORA_PORT/api/version" || true)
+            echo "Version reported: $version"
+            case "$version" in
+              *"\"$GITHUB_REF_NAME\""*) ;;
+              *) echo "::error::Frozen build does not report version $GITHUB_REF_NAME"
+                 version_ok=0 ;;
+            esac
+          fi
+          curl -fsS -X POST "http://127.0.0.1:$AURORA_PORT/api/salir" > /dev/null || true
+          sleep 3
+          kill "$pid" 2>/dev/null || true
+          cat "$RUNNER_TEMP/smoke.log"
+          if [ "$ok" != 1 ]; then
+            echo "::error::Frozen build did not start and serve its page"
+            exit 1
+          fi
+          if [ "$modulos_ok" != 1 ] || [ "$num_modulos" = 0 ]; then
+            echo "::error::Frozen build does not serve its JavaScript modules correctly"
+            exit 1
+          fi
+          if [ "$version_ok" != 1 ]; then
+            exit 1
+          fi
+          echo "Frozen build started and served its page after ${i}s, and all $num_modulos JavaScript modules as JavaScript"
+
+      - name: Package build output for release
+        # onedir builds produce a *directory* on every OS -- AuroraExamSplitter/
+        # on Linux/Windows, AuroraExamSplitter.app (a real bundle) on macOS --
+        # so every OS gets zipped before upload. macOS uses ditto (Apple's
+        # recommended tool, preserves bundle structure/attributes); Windows
+        # uses 7z (preinstalled on windows-latest runners); Linux uses zip.
+        # Filenames include the pushed tag (github.ref_name) so downloads
+        # carry an actual version number, not just an OS label.
+        shell: bash
+        run: |
+          cd dist
+          base="AuroraExamSplitter-${{ github.ref_name }}-${{ matrix.label }}"
+          if [ -d "AuroraExamSplitter.app" ]; then
+            ditto -c -k --sequesterRsrc --keepParent AuroraExamSplitter.app "$base.zip"
+            rm -rf AuroraExamSplitter.app
+          elif [ "${{ matrix.label }}" = "windows" ]; then
+            7z a -tzip "$base.zip" AuroraExamSplitter > /dev/null
+            rm -rf AuroraExamSplitter
+          else
+            zip -r "$base.zip" AuroraExamSplitter > /dev/null
+            rm -rf AuroraExamSplitter
+          fi
+
+      # Deliberately no actions/upload-artifact step here -- this is the
+      # ONLY place the build output gets uploaded. A separate workflow-run
+      # artifact alongside the Release asset would be a pure duplicate
+      # (same bytes, same intent: "download this build"), and workflow
+      # artifacts are billed as Actions *storage*, completely separate from
+      # Actions compute minutes and from Release assets. Every past tagged
+      # build having uploaded both filled a private repo's 2GB storage
+      # quota entirely with redundant copies (2026-10-12 cleanup: 79
+      # artifacts, 11.46GB, deleted -- Release assets untouched throughout,
+      # since they're a different storage bucket). If the Release attach
+      # step below ever fails, the fix is to re-run it, not to also keep a
+      # workflow-artifact fallback around.
+      - name: Release notes from the tag message
+        # The annotated tag's message IS the release notes (in Spanish,
+        # written at release time). actions/checkout fetches the tagged commit, not the
+        # tag object, so the tag is re-fetched explicitly to read its
+        # message. A lightweight tag would yield the commit message instead.
+        shell: bash
+        run: |
+          git fetch --force --no-tags origin "refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release-notes.md"
+          cat "$RUNNER_TEMP/release-notes.md"
+
+      - name: Attach to GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/AuroraExamSplitter-${{ github.ref_name }}-${{ matrix.label }}*
+          body_path: ${{ runner.temp }}/release-notes.md
+          # A tag with a hyphen (e.g. v0.6.0-onedir.1) is an experimental/
+          # pre-release build, per semver convention -- marks it as such in
+          # the GitHub UI instead of looking like a normal numbered release.
+          # Ordinary "vX.Y.Z" tags have no hyphen, so this is a no-op for them.
+          prerelease: ${{ contains(github.ref_name, '-') }}

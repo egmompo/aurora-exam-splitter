@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aurora-exam-splitter"
+version = "1.0.0"
+description = "Splits a combined PDF of scanned exams into per-student PDFs foldered for Moodle bulk upload."
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+# No PEP 621 'authors'/'maintainers' entry: neither standard field means
+# "designer", and pip/packaging tooling displays 'authors' verbatim as
+# "Author:" -- the project's credit line (README, app's About dialog)
+# deliberately says "Diseñadores"/"Designers" instead.
+requires-python = ">=3.12"
+dependencies = [
+    "flask",
+    # Capped below 2.0: PyMuPDF 2.0 auto-imports its new pymupdf.layout
+    # module at import time, which needs ONNX model/config data files
+    # PyInstaller doesn't collect -- every frozen build crashed at startup
+    # with FileNotFoundError (shipped broken in v0.7.1).
+    # 2.0 also hard-depends on pymupdf-layout, which declares no license --
+    # re-check that against this project's AGPL before lifting this cap.
+    "pymupdf<2",
+    # OCR: RapidOCR 3.x running PaddleOCR's PP-OCRv5 models (mobile
+    # detector, Latin recogniser) on onnxruntime -- see
+    # core/boundary_detector.build_ocr_engine().
+    # rapidocr 3.x depends on opencv-python-headless itself (1.x,
+    # rapidocr-onnxruntime, pulled in the GUI opencv-python and needed an
+    # uninstall/repair step on every install). It downloads its models on
+    # first use: builds fetch them before packaging (build.yml), so the
+    # packaged app never downloads anything.
+    "rapidocr>=3.10,<4",
+    # Also used directly: leaving blank pages out (core/blank_pages.py:
+    # template alignment, page measures kept as PNG). The headless build,
+    # the one rapidocr itself depends on.
+    "opencv-python-headless",
+    "onnxruntime",
+    "pandas",
+    "odfpy",
+    "openpyxl",
+    "xlrd",
+    # Fuzzy matching of OCR'd handwritten names against the Moodle names
+    # (core/name_reader.py; MIT, AGPL-compatible). Small, compiled wheels
+    # for every OS. The Hungarian assignment is our own (no scipy: large
+    # to bundle for one function).
+    "rapidfuzz",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pyinstaller", "ruff", "mypy", "pandas-stubs"]
+
+[tool.setuptools.packages.find]
+include = ["aurora_exam_splitter*"]
+
+[tool.pytest.ini_options]
+markers = [
+    "slow: exercises real OCR/model inference against sample files (deselect with -m 'not slow')",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "BLE", "C4"]
+
+[tool.mypy]
+python_version = "3.12"
+
+[[tool.mypy.overrides]]
+# No stub package exists for rapidocr (no py.typed marker either).
+module = ["rapidocr.*", "onnxruntime.*"]
+ignore_missing_imports = true

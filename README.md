@@ -1,0 +1,143 @@
+<p align="center">
+  <img src="assets/icon.png" alt="Icono de Aurora Exam Splitter" width="160">
+</p>
+
+<h1 align="center">Aurora Exam Splitter</h1>
+
+<p align="center">
+  <a href="https://github.com/egmompo/aurora-exam-splitter/releases/latest"><img src="https://img.shields.io/github/v/release/egmompo/aurora-exam-splitter?label=versi%C3%B3n" alt="Última versión"></a>
+  <img src="https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-informational" alt="Windows | macOS | Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licencia-AGPL--3.0-blue" alt="Licencia AGPL-3.0"></a>
+</p>
+
+<p align="center">
+  Divide un PDF de exámenes escaneados en un PDF por estudiante,<br>
+  con nombres y carpetas listos para la subida masiva a Moodle.
+</p>
+
+Escaneas el montón de exámenes corregidos en un solo PDF (o en varios) y
+Aurora lo separa en un PDF por estudiante, lee el nombre escrito a mano
+en cada examen para saber de quién es, y te lo prepara en un ZIP para
+subirlo a la tarea de Moodle de una vez. Antes de generar nada, te enseña
+todo para que lo revises y lo corrijas.
+
+Es una aplicación para Windows, macOS y Linux que no necesita
+instalación: se descarga, se abre y funciona en tu navegador, **sin que
+ningún archivo salga de tu ordenador**.
+
+## Qué hace
+
+- **Separa los exámenes** reconociendo sus portadas por su aspecto. Con
+  el examen original, el PDF no tiene que empezar por una portada.
+- **Lee los nombres escritos a mano** y propone a qué estudiante de
+  Moodle pertenece cada examen, con un porcentaje de confianza. Lo que no
+  tiene claro sale en ámbar para que lo confirmes.
+- **Distingue modelos de examen y grupos de clase**: un ZIP por modelo y
+  por grupo, listos para Moodle, o uno solo con carpetas para corregir.
+- **Funciona con o sin Moodle**: sin tablas de Moodle, los exámenes salen
+  numerados; con la de grupos, un PDF por estudiante con su nombre; con
+  la de la tarea, carpetas listas para la subida masiva.
+- **Corrige el escaneo**: páginas del revés y hojas metidas al revés en el
+  escáner.
+- **Limpia los PDF**, si quieres: quita el enunciado y las caras en blanco
+  de las hojas de respuesta, siempre con tu revisión.
+- **Te deja revisar tanto como quieras**, de verlo todo a no revisar nada,
+  y todo se puede deshacer.
+- **Ayuda en cada pantalla**: un botón «Ayuda» que explica qué hacer y te
+  señala cada cosa, y una ⓘ en cada aviso que dice por qué sale.
+
+## Descarga
+
+Descarga la versión para tu sistema desde la
+[última versión publicada](https://github.com/egmompo/aurora-exam-splitter/releases/latest).
+
+**macOS:** descarga `AuroraExamSplitter-<versión>-macos.zip`, descomprímelo
+y quita la marca de cuarentena que macOS pone a todo lo descargado de
+internet (si no, se niega a abrirlo):
+
+```
+xattr -d com.apple.quarantine AuroraExamSplitter.app
+```
+
+(Alternativa sin terminal: Control + clic sobre la `.app` → **Abrir** →
+confirma **Abrir igualmente**.) Después, haz doble clic. Se ejecuta en
+segundo plano, sin icono en el Dock ni ventana de Terminal, y abre
+automáticamente una pestaña del navegador.
+
+**Windows:** descarga `AuroraExamSplitter-<versión>-windows.zip`,
+descomprímelo por completo y ejecuta `AuroraExamSplitter.exe` desde la
+carpeta extraída (no desde dentro del zip). Es posible que Windows avise de
+que procede de un editor desconocido (no está firmada digitalmente): elige
+«Ejecutar de todas formas».
+
+**Linux:** descarga `AuroraExamSplitter-<versión>-linux.zip`, descomprímelo
+y ejecuta `AuroraExamSplitter` desde la carpeta extraída (si hace falta,
+dale antes permisos con `chmod +x`).
+
+(`<versión>` es la etiqueta de la versión, por ejemplo `v1.0.0`.)
+
+Al abrirla se abre el navegador con la aplicación. No hay nada más que
+configurar.
+
+## Primeros pasos
+
+La guía completa, pantalla a pantalla y con los problemas frecuentes, es
+el **[tutorial](docs/TUTORIAL.md)**. En resumen:
+
+1. **Escanea** los exámenes **a doble cara**, sin la opción del escáner
+   que omite las páginas en blanco.
+2. **Carga el PDF** en Aurora. Si quieres que lea los nombres, añade
+   también las tablas de Moodle: la de grupos (los participantes del
+   curso) y la de la tarea (la hoja de calificaciones).
+3. **Revisa** lo que Aurora propone: dónde empieza cada examen y de quién
+   es. Lo dudoso sale en ámbar y los problemas en rojo.
+4. **Genera y descarga** los ZIP, y súbelos a la tarea de Moodle.
+
+## Preguntas frecuentes
+
+**¿Mis exámenes o los datos de mis estudiantes salen de mi ordenador?**
+No. Aurora funciona en tu navegador, pero todo ocurre en tu equipo. Al
+pulsar «Salir», o una hora después de cerrar la página, se borra todo lo
+que cargaste y generaste.
+
+**¿Necesito Moodle?** No. Sin tablas de Moodle, Aurora separa los
+exámenes y los numera en el orden del escaneo. Con las tablas, además
+lee los nombres y prepara los archivos para Moodle.
+
+**¿Y si lee mal un nombre?** Lo que no tiene claro sale en ámbar, con su
+porcentaje, para que lo compruebes; para cambiarlo, eliges el estudiante
+correcto en una lista. Nada se genera hasta que tú confirmas.
+
+**¿Sirve si escaneé el montón en varias partes?** Sí: carga todos los PDF
+y Aurora los une en el orden de la lista; un examen puede empezar en un
+PDF y acabar en el siguiente.
+
+**¿Cómo se cierra?** Con el botón «Salir» de la página, o sola tras una
+hora sin usarla.
+
+**¿Cuesta algo?** No. Es software libre (licencia AGPL).
+
+Las novedades de cada versión están en la
+[página de versiones](https://github.com/egmompo/aurora-exam-splitter/releases).
+
+## Licencia y créditos
+
+Software libre bajo la licencia AGPL-3.0 o posterior; ver
+[`LICENSE`](LICENSE). Se basa en [PyMuPDF](https://pymupdf.io/), que se
+distribuye con la misma licencia; el código fuente completo está en este
+repositorio.
+
+Diseño: Emanuel Mompó y Gabriel Sánchez Pérez.
+
+Desarrollado con la ayuda de [Claude Code](https://claude.com/claude-code) (Anthropic).
+
+El icono de la aplicación es un diseño original (páginas de examen
+divididas con rayos de sol), con una cara sonriente tomada, sin
+modificar, de
+[`718smiley-face.svg`](https://commons.wikimedia.org/wiki/File:718smiley-face.svg)
+de Wikimedia Commons: dominio público (CC0 1.0 Universal), sin obligación de
+atribución, se menciona igualmente por transparencia.
+
+---
+
+Para desarrollar o colaborar: [`CONTRIBUTING.md`](CONTRIBUTING.md) (en inglés).

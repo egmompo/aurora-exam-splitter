@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies (exact versions from requirements.lock)
+        # Never resolve fresh versions here: a dependency's new release
+        # once broke every frozen build with no change of ours (PyMuPDF
+        # 2.0, v0.7.1). Upgrades happen only by regenerating
+        # requirements.lock on purpose.
+        run: |
+          pip install -r requirements.lock
+          pip install --no-deps -e .
+
+      - name: Lint (ruff)
+        run: ruff check aurora_exam_splitter tests run.py
+
+      - name: Type-check (mypy)
+        run: mypy aurora_exam_splitter
+
+      - name: Run tests
+        run: pytest -v

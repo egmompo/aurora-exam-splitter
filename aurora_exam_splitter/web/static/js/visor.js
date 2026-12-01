@@ -1,0 +1,63 @@
+// The enlarged-page dialog, with previous / next: the splits and cleaning screens' magnifier opens a page and
+// steps through its neighbours; the assign screen's opens the whole exam.
+// ← and → step too while it's open.
+
+import { estado, mayusculaInicial, referenciaPagina } from "./estado.js";
+import { icono } from "./iconos.js";
+
+let actual = null; // {paginas, indice, url, sufijo}
+
+function pintar() {
+  const { paginas, indice, url, sufijo } = actual;
+  const pagina = paginas[indice];
+  document.getElementById("titulo-dialogo-pagina").textContent =
+    mayusculaInicial(referenciaPagina(pagina)) + (sufijo ? ` ${sufijo(indice, paginas)}` : "");
+  const img = document.getElementById("img-dialogo-pagina");
+  img.src = url(pagina);
+  img.alt = mayusculaInicial(referenciaPagina(pagina));
+  document.getElementById("btn-pagina-anterior").disabled = indice === 0;
+  document.getElementById("btn-pagina-siguiente").disabled = indice === paginas.length - 1;
+}
+
+function mover(paso) {
+  if (!actual) return;
+  const indice = actual.indice + paso;
+  if (indice < 0 || indice >= actual.paginas.length) return;
+  actual.indice = indice;
+  pintar();
+}
+
+// `paginas`: the pages to step through, `pagina` the one to open;
+// `contraste`: the cleaning screen's contrast-stretched render; `sufijo`
+// (optional): extra title text, e.g. "(3 de 10 del examen)".
+export function abrirVisor({ paginas, pagina, contraste = false, sufijo = null }) {
+  const url = contraste
+    ? (p) => `/api/pagina-contraste/${p}?dpi=110&v=${estado.generacion}`
+    : (p) => `/api/pagina/${p}?v=${estado.generacion}`;
+  actual = { paginas, indice: Math.max(0, paginas.indexOf(pagina)), url, sufijo };
+  pintar();
+  document.getElementById("dialogo-pagina").showModal();
+}
+
+// Every page of the stack, around `pagina` (the splits and cleaning
+// magnifiers: a page's neighbours, its back side above all).
+export function paginasDelPdf() {
+  return Array.from({ length: estado.numPaginas }, (_, i) => i);
+}
+
+export function configurarVisor() {
+  const dialogo = document.getElementById("dialogo-pagina");
+  document.getElementById("btn-pagina-anterior").innerHTML = icono("anterior", "");
+  document.getElementById("btn-pagina-siguiente").innerHTML = icono("siguiente", "");
+  document.getElementById("btn-pagina-anterior").addEventListener("click", () => mover(-1));
+  document.getElementById("btn-pagina-siguiente").addEventListener("click", () => mover(1));
+  document.getElementById("btn-cerrar-pagina").addEventListener("click", () => dialogo.close());
+  dialogo.addEventListener("click", (ev) => {
+    if (ev.target === dialogo) dialogo.close(); // the backdrop
+  });
+  dialogo.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowLeft") mover(-1);
+    else if (ev.key === "ArrowRight") mover(1);
+  });
+  dialogo.addEventListener("close", () => (actual = null));
+}

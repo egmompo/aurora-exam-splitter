@@ -1,0 +1,419 @@
+# Architecture map
+
+What each part of Aurora Exam Splitter does, what it takes and gives,
+what it depends on, and how a run flows through it. Read this to find
+**where** something happens and **what a change touches**;
+`docs/development/MATHEMATICAL_MODEL.md` has the formulas, `docs/development/WORKFLOW.md` how a
+run works as the user sees it, and `CONTRIBUTING.md` how to set up,
+run, test and release it.
+
+Parts marked *generated* are written by `tests/architecture_map.py`
+from the code; `tests/test_architecture_doc.py` fails when they are out
+of date, or when a module or route has no description here. After
+adding or renaming one: `.venv/bin/python tests/architecture_map.py`,
+then describe it below.
+
+## 1. The run, as the user sees it
+
+Up to seven screens (`#paso-*` in `static/index.html`), one after
+another: upload, processing and splits always; the models step with two
+exam models or more, the students with a Moodle table, the cleaning with
+a cleaning option; confirm always. They're numbered by the ones a run has
+(`pasos.js`), the review mode may skip some (`main.js`), and the back
+buttons return to the previous one this run has, without losing work.
+
+```mermaid
+flowchart TD
+  subir["1. Cargar archivos<br/>scanned PDF(s)<br/>(+ Moodle's course and assignment tables, originals, other sheets, model words, cleaning options)"]
+  procesando["2. Procesando<br/>one progress bar per stage"]
+  revision["3. Revisión de cortes<br/>add / remove splits"]
+  modelos["Revisar los modelos<br/>model per exam (two models or more)"]
+  asignacion["Asignación<br/>student per exam"]
+  blancas["Limpieza de los PDF<br/>statement roles · blank faces"]
+  confirmar["Confirmar<br/>generate + download ZIP"]
+  subir --> procesando --> revision
+  revision -->|two models or more| modelos
+  revision -->|one model or none| asignacion
+  modelos --> asignacion
+  asignacion -.->|no Moodle table: no names, skipped| blancas
+  asignacion -->|cleaning option on| blancas --> confirmar
+  asignacion -->|no option, or review "mínima" / "nadie al volante"| confirmar
+  confirmar -->|"Empezar de nuevo"| subir
+```
+
+Steps 4 on are numbered by the ones a run has (`pasos.js`).
+
+### Where the app chooses a path
+
+| Decision | Made from | Paths | Code |
+|---|---|---|---|
+| How exams are split | the covers' look (keyword splits dropped, 2026-11-26) | against page 1, or the scanned page most like each original's first page (a one-sheet original found inside every exam is left out: a formula sheet); a model word's pages that aren't covers yet add a reference look | `RapidOcrBoundaryDetector.detect`/`_anchors`/`_anchors_from_words`, `cover_look` |
+| Each exam's model | originals (two models or more), else the model words, else "Modelo/Tipo/Versión/Variante + letter or number" on the covers; the models step's choices win; a model original is named after what its covers print, else its file; listed by name | a models step and one ZIP per model ("Sin modelo" too), or nothing with fewer than two | `web.app.lecturas_de_modelo`, `web.app.nombres_de_originales`, `serializers.orden_modelo`, `model_words.read_models`, `originals.exam_models` |
+| Whether names are read | Moodle's tables given (`AppState.salida`) | the assignment's table's students, else the course table's, are the candidates; with neither, no names stage, no assign screen | `NameReader` or `split_plan.NoReading` |
+| How students are assigned | the names written on the exams, and with the course table's groups the group written too | the likeliest assignment of every exam to a student; doubtful picks to confirm | `SplitPlan(proposer=NameReader)`, `name_reader.group_term` |
+| Whether blank pages are offered | the two upload options | measure every page during detection, add the cleaning step; or skip both | `AppState.quitar_enunciado` / `quitar_hojas` |
+| Front or back of an answer sheet | the printed header, if the sheets have one | by print; else by position | `blank_pages.page_kinds_by_print` |
+| What the ZIP holds | Moodle's tables given (`AppState.salida`) | none: every exam numbered (`0001.pdf`...); the course table only: one PDF per student, `Nombre Apellidos_ID.pdf`, a folder per group; the assignment's table: Moodle folders | `exporter.write_numbered_pdfs` / `write_named_pdfs` / `write_moodle_folders` |
+| Which exams go in which ZIP | student matched (and, for Moodle, with a Moodle id); with originals of two models or more, the exam's model; with the course table's groups, the student's group | Moodle ZIP (one per group and/or model, "Sin grupo" for students without one), or one ZIP with a folder per part; else the "casos especiales" ZIP | `exporter.write_moodle_folders` / `write_special_cases`, `originals.exam_models` |
+| Whether a page was scanned upside down | covers: the bottom band, turned, against the reference cover; other printed pages (with originals or a cleaning option): their original matched turned, a printed cover back like the others' turned, an answer front's header at the bottom | turned (and read again, for covers) -- in the export too; pages with nothing printed stay as scanned | `RapidOcrBoundaryDetector.detect`, `blank_pages.upside_down_*`, `PdfSource.turn_upside_down` |
+
+## 2. Each step, end to end
+
+One row per user action: the screen's JS module, the API call, the
+domain code it runs, and the state it changes. `state` is the single
+in-memory `AppState` (`web/state.py`).
+
+| Screen | User action | JS | API | Domain code | State changed |
+|---|---|---|---|---|---|
+| upload | drop a file | `subir.js` | `POST /api/inspeccionar` | `PdfSource`, `read_moodle_map` or `read_course` (checks one file, stores nothing) | none |
+| upload | drop scanned PDFs, reorder them | `subir.js` | `POST /api/inspeccionar` per file | `PdfSource` (checks only) | none (the order lives in the browser: by name, or as the arrows left it) |
+| upload | drop originals / other sheets | `subir.js` | `POST /api/inspeccionar` | `PdfSource` (checks only) | none (kept in the browser, also on "Empezar de nuevo") |
+| upload | "Analizar" | `subir.js` | `POST /api/subir` | `students_from_moodle`, `read_moodle_map`, `read_course` (each table optional), `join_pdfs` (several scans), `PdfSource` | `reset_upload()` (bumps `upload_generation`), `pdf`, `escaneos`, `roster`, `moodle_map`, `moodle_names`, `grupos`, `palabras_modelo`, blank-page options, `originales` |
+| upload | (right after) | `subir.js` | `GET /api/paginas-candidatas`, `POST /api/detectar` | starts `_ejecutar_deteccion` in a thread | `detection_thread`, `progress` |
+| processing | (background job) | -- | -- | OCR: `RapidOcrBoundaryDetector.detect` through `detector_lectura_nombres` (the names' band too), thumbnails, ink extents; `NameReader.prepare` (with a Moodle table; else `NoReading`); then `SplitPlan(...)`; options on: `PdfSource.darkness` per page, with originals `Originals.match` on each, `score_pages`, `BlankPages` | at the end, if `upload_generation` is unchanged: `plan`, `thumbnails`, `extensiones_tinta`, `aspecto_portada`, `lineas_paginas`, `oscuridades`, `coincidencias`, `paginas_blanco`, `progress`; pages turned in `pdf` |
+| processing | (polling, ~400 ms) | `procesando.js` | `GET /api/progreso`, then `GET /api/plan` | `serialize_plan` | none |
+| splits | click a page | `revision.js` | `POST /api/plan/anadir-split` / `/api/plan/eliminar-split` | `SplitPlan.add_split` / `remove_split` (assignment recomputed, manual picks lost: the JS asks first) | `plan` |
+| splits | (cards appear) | `revision.js` | `GET /api/miniatura/<p>` | thumbnails cached during detection, else `PdfSource.thumbnail` | none |
+| splits | magnifier | `revision.js` | `GET /api/pagina/<p>` | `PdfSource.thumbnail(dpi=110)` | none |
+| models | Continuar on the splits | `main.js` -> `modelos.js` | `GET /api/modelos` | `lecturas_de_modelo` (originals, `read_models` on `lineas_paginas`, choices) | none |
+| models | a model's button | `modelos.js` | `POST /api/modelos/elegir` | the same, with the choice | `modelos_elegidos` |
+| students | draw the name zone | `zona-nombre.js` | `GET /api/encabezado/<p>`, `GET /api/zonas-vacias` | `PdfSource.region_image`, `NameZone`, `PdfSource.ink_fraction` | none (the zone lives in the browser) |
+| students | pick a student in "Asignar a…" / "Confirmar" | `asignacion.js` | `POST /api/plan/reasignar` | `SplitPlan.set_assignment` (steals; refills the robbed exam with its best free reading) | `plan` |
+| splits, models, students, cleaning | undo (round button, notice, ⌘Z / Ctrl+Z) | `deshacer.js` -> the screen's redraw | `POST /api/deshacer` | `SplitPlan.restore`, `BlankPages.restore_choices` (the copy each change kept, `_instantanea`) | `plan`, `aspecto_portada`, `modelos_elegidos`, `cortes_revisados`, `paginas_blanco`, `deshacer` |
+| students | search a student | `buscar-alumno.js` | none | none (the plan already loaded) | none |
+| cleaning | open ("Limpieza de los PDF") | `blancas.js` | `GET /api/paginas-blanco` | re-scores (`paginas_en_blanco`) if the splits changed since detection | `paginas_blanco` |
+| cleaning | (cards, magnifier) | `blancas.js` | `GET /api/pagina-contraste/<p>` | `PdfSource.contrast_image` | none |
+| cleaning | click a card or its switch / toolbar | `blancas.js` | `POST /api/paginas-blanco/pagina`, `/api/paginas-blanco/paginas` ("Quitar todas" / "Mantener todas"), `/api/paginas-blanco/tipo`, `/api/paginas-blanco/ninguna`, `/api/paginas-blanco/propuesta` | `BlankPages.set_page`, `set_kind`, `remove_none`, `restore` | `paginas_blanco` |
+| confirm | "Generar y descargar ZIP" (with the download options: by model/group, one ZIP or one per part) | `confirmar.js` | `POST /api/confirmar` (`separar_modelo`, `separar_grupo`, `un_zip`), then `GET /api/descargar-zip?n=` per main ZIP (and `/api/descargar-zip-casos-especiales`) | `write_moodle_folders` (per group and/or model, or into their folders of one ZIP), `write_special_cases`, `zip_output`, `PdfSource.extract_range` (skipping removed pages) | `zips`, `zip_casos_especiales_path`; files in `work_dir` |
+| confirm | back after generating | `confirmar.js` | `POST /api/confirmar/limpiar` | deletes the output folders and ZIPs | both ZIP paths cleared |
+| any | (page load, for "Acerca de") | `main.js` | `GET /api/version` | `version.app_version` | none |
+| any but processing | "Ayuda", "Señálamelo", a warning's ⓘ, "Cómo funciona esta pantalla" | `ayuda.js`, `explicaciones.js` (texts: `textos-ayuda.js`) | none | none | the browser only: which folds were seen (`localStorage`) |
+| any | tab open | `confirmar.js` | `POST /api/heartbeat` | resets the idle watchdog | `last_activity` |
+| any | "Salir" | `confirmar.js` | `POST /api/salir` | `launcher`: `cleanup()`, then `os._exit` | everything gone |
+
+## 3. Modules
+
+### `core/` -- domain logic, no Flask
+
+Inputs and outputs are the main entry points; each module's docstrings
+have the details.
+
+| Module | What it does | Takes | Gives |
+|---|---|---|---|
+| `spreadsheet.py` | reads a table by extension | path (.ods/.xls/.xlsx/.csv) | `DataFrame` |
+| `ids.py` | cleans student and Moodle ids, file names | raw cell values | clean strings |
+| `roster.py` | the students: every Moodle student, the candidates | Moodle names | `list[Student]` |
+| `moodle_map.py` | Moodle's assignment table: student id -> Moodle participant id and name | file path | two dicts |
+| `groups.py` | Moodle's course table (participants export): each student's name and class group (the largest of theirs), columns found by header | file path | `Course(names, groups)` |
+| `pdf_source.py` | every access to the scanned PDF: renders, ink, darkness, page ranges; pages turned or a sheet's two sides swapped in memory (upside-down pages, face-down statements); `join_pdfs` joins several scans into one | PDF path(s) | PNG bytes, arrays, PDF bytes; each joined file's first page |
+| `name_zone.py` | the user-drawn name rectangle, as page fractions | the zone's text form | rectangles, blank-ink threshold |
+| `cover_look.py` | covers by look: header ink grid vs. the reference covers (cosine: page 1's or the originals' lookalikes, then the covers' median) | header pixels per page | similarity per page, covers, `kind()` |
+| `model_words.py` | each exam's model from the words printed on its cover (label + next word, names, «Otro», built-in "Modelo X"); pages with a word | OCR lines per page, covers, words | `ModelReading` per cover, or `{}` with fewer than two models |
+| `boundary_detector.py` | where each exam starts: `cover_look` (with a reference look per original, and per model word whose pages look different); turns upside-down covers and swaps face-down statement sheets; keeps every page's OCR lines; builds the OCR engine (spinning off) | `PdfSource`, model words, originals (reference cover) | split pages, `page_lines`, `cover_scores`, `method`, `upside_down`, `face_down` |
+| `ctc_scorer.py` | scores name parts against a handwriting line with the recogniser's own probabilities | line crops, name parts | scores |
+| `name_reader.py` | reads handwritten names: proposal (Hungarian), probabilities (Sinkhorn), doubtful picks, suggestions; with the course table's groups, the group written in the "Grupo" field as extra evidence | OCR lines, roster, a `CtcLineScorer`, optional groups | `Proposal`, probabilities |
+| `split_plan.py` | the plan: splits + who each exam belongs to; manual edits; warnings; page-count outliers; `NoReading`, the proposer with no names (no Moodle table) | splits, roster, Moodle map, a proposer | assignments, unassigned splits, warnings, stats |
+| `originals.py` | each scanned page matched to the page of the exam's originals it was printed from (cheap grid screen, then registration and coverage): each exam's model, unused originals | original pages' darkness, a page's darkness | `PageMatch`, models per exam |
+| `blank_pages.py` | blank pages: page kinds (sides by print; with originals, one statement kind per original page), marks beyond each kind's printed template, the review's choices (the cover's included), printed pages upside down | splits, per-page darkness, originals' matches | kinds, scores, `BlankPages`, pages to turn |
+| `exporter.py` | the only module that writes output: Moodle folders per student, or PDFs named per student (course table only) or numbered (no table), special cases, ZIP | assignments or numbered ranges, `PdfSource`, pages to skip | folders/PDFs, ZIP path |
+
+### `web/` -- the local app
+
+| Module | What it does |
+|---|---|
+| `app.py` | Flask routes (section 4), the detection job (`_ejecutar_deteccion`), the shared builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
+| `state.py` | `AppState`: everything about the current run, in memory; progress with its own lock; the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
+| `serializers.py` | `SplitPlan` and `BlankPages` to the JSON the frontend reads |
+
+### Entry points and support
+
+| Module | What it does |
+|---|---|
+| `launcher.py` | picks a port, starts Flask, opens the browser, OCR warm-up, idle watchdog, Windows priority, cleanup and hard exit (`run.py` calls it) |
+| `version.py` | the app version: build-stamped tag, else `pyproject.toml` "(desarrollo)" |
+| `medida_hilos.py` | diagnostic OCR thread benchmark (`--medir-hilos`), run before the app starts |
+
+### Frontend (`web/static/js/`)
+
+| Module | Screen | What it does |
+|---|---|---|
+| `main.js` | all | entry: wires every button, the flow between screens by review mode and "Volver", version dialog |
+| `estado.js` | all | shared state (`estado`), `llamarApi`, small text helpers, `referenciaPagina` (a page in its own file), `reconciliar` / `fijarContenido` / `fijarClases` (cards updated in place), `hacerPulsable` (keyboard-clickable cards), `comportamientoDesplazamiento` (reduced motion) |
+| `pasos.js` | all | shows one screen at a time, numbered by the steps this run has |
+| `iconos.js` | all | inline SVG icons, `textoConIcono` |
+| `avisos.js` | splits, models, students, cleaning | information lists, the HUD, `desplazarHasta` |
+| `ir-al-final.js` | splits, models, students, cleaning | the go-to-end arrow |
+| `solo-dudoso.js` | splits, models, students, cleaning | the review modes' filter: "moderada" and "mínima" show only a screen's flagged cards (amber and red), "Ver todo" to see the rest |
+| `subir.js` | upload | drop zones (a checked file as a removable chip), file checks, "Más opciones" (folded; its title sums up what's set), model words, options, upload and start |
+| `procesando.js` | processing | progress polling; one row and bar per stage; time left per stage (pace over the last 30 units, highest of the last 10 estimates) and in total |
+| `revision.js` | splits | split cards, second opinion, splits HUD, enlarged page |
+| `zona-nombre.js` | students | name zone drawing, header crops, empty-zone check |
+| `modelos.js` | models | the models step: a grid of cards, each the line its model was read from (framed, cropped from the cover's top; the whole top when nothing was read), a button per model and "Sin modelo", HUD |
+| `asignacion.js` | students | assignment cards (the student and group, the page in its file, ‹ › through the exam's pages, where the name was read, the "Asignar a…" box), assign HUD |
+| `deshacer.js` | splits, models, students, cleaning | undo history (the server's change numbers), notice, round button, ⌘Z / Ctrl+Z |
+| `visor.js` | splits, students, cleaning | the enlarged page with ‹ › and ← →: a page's neighbours (splits, cleaning, contrast-stretched there) or a whole exam (students) |
+| `dialogo.js` | all | the app's own question and notice dialog (`preguntar`, `avisar`), instead of `confirm()`/`alert()` |
+| `ayuda.js` | all but processing | in-app help: the "Ayuda" button beside each screen's title and its side panel (what to do, what's on the screen with "Señálamelo", shortcuts, frequent problems), "Cómo funciona esta pantalla" on the review screens (open the first time, folded after) |
+| `explicaciones.js` | splits, models, students, cleaning | the ⓘ on a card's warning line and the box it opens: what the warning means and what to do |
+| `textos-ayuda.js` | all but processing | the help's texts: per screen (`AYUDA`) and per card warning (`EXPLICACIONES`); no logic |
+| `buscar-alumno.js` | students | student search |
+| `blancas.js` | cleaning | the cleaning step: statement roles and their folds of pages, answer-sheet faces (bulk "Dudosas" switch, sort by marks), each card with its Mantener/Quitar switch |
+| `confirmar.js` | confirm | summary, generate and download, heartbeat, quit |
+
+## 4. API routes (*generated*)
+
+What each one takes and returns: its handler's docstring in `web/app.py`.
+
+<!-- generated:api-routes -->
+| Method | Route | Handler (`web/app.py`) | Called from |
+|---|---|---|---|
+| POST | `/api/deshacer` | `deshacer` | `deshacer.js` |
+| GET | `/` | `index` | the browser |
+| GET | `/api/version` | `version` | `main.js` |
+| POST | `/api/subir` | `subir` | `subir.js` |
+| POST | `/api/inspeccionar` | `inspeccionar` | `subir.js` |
+| POST | `/api/detectar` | `detectar` | `subir.js` |
+| GET | `/api/progreso` | `progreso` | `procesando.js` |
+| GET | `/api/plan` | `obtener_plan` | `procesando.js` |
+| GET | `/api/paginas-candidatas` | `paginas_candidatas` | `subir.js` |
+| POST | `/api/plan/anadir-split` | `anadir_split` | `revision.js` |
+| POST | `/api/plan/eliminar-split` | `eliminar_split` | `revision.js` |
+| GET | `/api/modelos` | `obtener_modelos` | `modelos.js` |
+| POST | `/api/modelos/elegir` | `elegir_modelo` | `modelos.js` |
+| POST | `/api/plan/reasignar` | `reasignar` | `asignacion.js` |
+| GET | `/api/miniatura/<int:pagina>` | `miniatura` | `revision.js` |
+| GET | `/api/pagina/<int:pagina>` | `pagina_ampliada` | `visor.js` |
+| GET | `/api/encabezado/<int:pagina>` | `encabezado` | `modelos.js`, `zona-nombre.js` |
+| GET | `/api/zonas-vacias` | `zonas_vacias` | `zona-nombre.js` |
+| GET | `/api/paginas-blanco` | `paginas_blanco` | `blancas.js` |
+| POST | `/api/paginas-blanco/pagina` | `paginas_blanco_pagina` | `blancas.js` |
+| POST | `/api/paginas-blanco/paginas` | `paginas_blanco_paginas` | `blancas.js` |
+| POST | `/api/paginas-blanco/tipo` | `paginas_blanco_tipo` | `blancas.js` |
+| POST | `/api/paginas-blanco/ninguna` | `paginas_blanco_ninguna` | `blancas.js` |
+| POST | `/api/paginas-blanco/propuesta` | `paginas_blanco_propuesta` | `blancas.js` |
+| GET | `/api/pagina-contraste/<int:pagina>` | `pagina_contraste` | `blancas.js`, `visor.js` |
+| POST | `/api/confirmar` | `confirmar` | `confirmar.js` |
+| GET | `/api/descargar-zip` | `descargar_zip` | `confirmar.js` |
+| GET | `/api/descargar-zip-casos-especiales` | `descargar_zip_casos_especiales` | `confirmar.js` |
+| POST | `/api/confirmar/limpiar` | `limpiar_confirmacion` | `confirmar.js` |
+| POST | `/api/heartbeat` | `heartbeat` | `confirmar.js` |
+| POST | `/api/salir` | `salir` | `confirmar.js` |
+<!-- /generated:api-routes -->
+
+## 5. Dependencies (*generated*)
+
+Python, inside the package (arrows: "imports"):
+
+<!-- generated:python-deps -->
+```mermaid
+flowchart LR
+  subgraph entrada["entry points"]
+    launcher["launcher"]
+    medida_hilos["medida_hilos"]
+    version["version"]
+  end
+  subgraph web["web/"]
+    web_app["app"]
+    web_serializers["serializers"]
+    web_state["state"]
+  end
+  subgraph core["core/"]
+    core_blank_pages["blank_pages"]
+    core_boundary_detector["boundary_detector"]
+    core_cover_look["cover_look"]
+    core_ctc_scorer["ctc_scorer"]
+    core_exporter["exporter"]
+    core_groups["groups"]
+    core_ids["ids"]
+    core_model_words["model_words"]
+    core_moodle_map["moodle_map"]
+    core_name_reader["name_reader"]
+    core_name_zone["name_zone"]
+    core_originals["originals"]
+    core_pdf_source["pdf_source"]
+    core_roster["roster"]
+    core_split_plan["split_plan"]
+    core_spreadsheet["spreadsheet"]
+  end
+  core_boundary_detector --> core_cover_look
+  core_boundary_detector --> core_model_words
+  core_boundary_detector --> core_pdf_source
+  core_ctc_scorer --> core_boundary_detector
+  core_exporter --> core_ids
+  core_exporter --> core_pdf_source
+  core_exporter --> core_split_plan
+  core_groups --> core_ids
+  core_groups --> core_spreadsheet
+  core_model_words --> core_boundary_detector
+  core_moodle_map --> core_ids
+  core_moodle_map --> core_spreadsheet
+  core_name_reader --> core_boundary_detector
+  core_name_reader --> core_split_plan
+  core_originals --> core_blank_pages
+  core_pdf_source --> core_blank_pages
+  core_split_plan --> core_roster
+  launcher --> medida_hilos
+  launcher --> web_app
+  launcher --> web_state
+  medida_hilos --> core_boundary_detector
+  medida_hilos --> core_pdf_source
+  medida_hilos --> launcher
+  medida_hilos --> version
+  web_app --> core_blank_pages
+  web_app --> core_boundary_detector
+  web_app --> core_cover_look
+  web_app --> core_ctc_scorer
+  web_app --> core_exporter
+  web_app --> core_groups
+  web_app --> core_ids
+  web_app --> core_model_words
+  web_app --> core_moodle_map
+  web_app --> core_name_reader
+  web_app --> core_name_zone
+  web_app --> core_originals
+  web_app --> core_pdf_source
+  web_app --> core_roster
+  web_app --> core_split_plan
+  web_app --> version
+  web_app --> web_serializers
+  web_app --> web_state
+  web_serializers --> core_blank_pages
+  web_serializers --> core_model_words
+  web_serializers --> core_split_plan
+  web_state --> core_blank_pages
+  web_state --> core_boundary_detector
+  web_state --> core_originals
+  web_state --> core_pdf_source
+  web_state --> core_roster
+  web_state --> core_split_plan
+```
+<!-- /generated:python-deps -->
+
+JavaScript modules:
+
+<!-- generated:js-deps -->
+```mermaid
+flowchart LR
+  asignacion["asignacion.js"]
+  avisos["avisos.js"]
+  ayuda["ayuda.js"]
+  blancas["blancas.js"]
+  buscar_alumno["buscar-alumno.js"]
+  confirmar["confirmar.js"]
+  deshacer["deshacer.js"]
+  dialogo["dialogo.js"]
+  explicaciones["explicaciones.js"]
+  ir_al_final["ir-al-final.js"]
+  main["main.js"]
+  modelos["modelos.js"]
+  pasos["pasos.js"]
+  procesando["procesando.js"]
+  revision["revision.js"]
+  solo_dudoso["solo-dudoso.js"]
+  subir["subir.js"]
+  textos_ayuda["textos-ayuda.js"]
+  visor["visor.js"]
+  zona_nombre["zona-nombre.js"]
+  asignacion --> avisos
+  asignacion --> deshacer
+  asignacion --> dialogo
+  asignacion --> explicaciones
+  asignacion --> solo_dudoso
+  asignacion --> visor
+  asignacion --> zona_nombre
+  ayuda --> avisos
+  ayuda --> textos_ayuda
+  blancas --> avisos
+  blancas --> deshacer
+  blancas --> explicaciones
+  blancas --> pasos
+  blancas --> solo_dudoso
+  blancas --> visor
+  buscar_alumno --> asignacion
+  buscar_alumno --> avisos
+  buscar_alumno --> solo_dudoso
+  confirmar --> asignacion
+  confirmar --> avisos
+  confirmar --> dialogo
+  confirmar --> pasos
+  confirmar --> subir
+  deshacer --> dialogo
+  explicaciones --> ayuda
+  explicaciones --> textos_ayuda
+  main --> asignacion
+  main --> ayuda
+  main --> blancas
+  main --> buscar_alumno
+  main --> confirmar
+  main --> deshacer
+  main --> dialogo
+  main --> explicaciones
+  main --> ir_al_final
+  main --> modelos
+  main --> pasos
+  main --> procesando
+  main --> revision
+  main --> solo_dudoso
+  main --> subir
+  main --> visor
+  main --> zona_nombre
+  modelos --> avisos
+  modelos --> deshacer
+  modelos --> dialogo
+  modelos --> explicaciones
+  modelos --> pasos
+  modelos --> solo_dudoso
+  pasos --> avisos
+  pasos --> ayuda
+  pasos --> deshacer
+  pasos --> ir_al_final
+  procesando --> deshacer
+  procesando --> pasos
+  procesando --> revision
+  revision --> asignacion
+  revision --> avisos
+  revision --> deshacer
+  revision --> dialogo
+  revision --> explicaciones
+  revision --> pasos
+  revision --> solo_dudoso
+  revision --> visor
+  revision --> zona_nombre
+  subir --> pasos
+  subir --> procesando
+```
+
+Not drawn: `estado.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `confirmar`, `deshacer`, `ir-al-final`, `main`, `modelos`, `pasos`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
+Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `deshacer`, `explicaciones`, `ir-al-final`, `modelos`, `procesando`, `revision`, `subir`, `visor`, `zona-nombre`.
+<!-- /generated:js-deps -->
+
+External libraries, by who uses them: PyMuPDF (`pdf_source`, AGPL --
+hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
+`ctc_scorer`), OpenCV and numpy (`cover_look`, `blank_pages`,
+`name_reader`, `ctc_scorer`, `pdf_source`), rapidfuzz (`name_reader`), pandas + odfpy/openpyxl/xlrd (`spreadsheet`), Flask/werkzeug (`web`,
+`launcher`). Exact versions: `requirements.lock`.
+
+## 6. Where the data lives
+
+| Data | Where | Until |
+|---|---|---|
+| Uploaded files, output folders, ZIPs | `AppState.work_dir` (a temp dir per run) | "Salir", idle timeout, or the next start's orphan sweep (older than 2 h) |
+| The plan, OCR lines, thumbnails, darkness, blank-page choices | `AppState` (memory) | the next upload (`reset_upload`) or quitting |
+| The OCR engine | `AppState` (memory), one per process | quitting |
+| Name zone, header height, cleaning options, review mode, download options, which "Cómo funciona" folds were seen | the browser (`localStorage`) | the user clears them |
+| The models step's choices | `AppState.modelos_elegidos` (memory) | the next upload |
+
+## 7. Where to change things
+
+| To change... | Look at |
+|---|---|
+| how splits are found | `boundary_detector.py`, `cover_look.py`; a new criterion = a new `ExamBoundaryDetector` |
+| how names are read or scored | `name_reader.py`, `ctc_scorer.py`; the likelihood tables there were learned on real stacks |
+| how each exam's model is told | `model_words.py` (the words), `originals.py` (the originals), `web/app.py` `lecturas_de_modelo` (which wins, the choices) |
+| what the Moodle tables make | `AppState.salida` (`web/state.py`), `/api/confirmar`, `exporter.py` |
+| what an edit to splits or students does | `split_plan.py` (no I/O: unit-test it directly) |
+| blank-page detection | `blank_pages.py` (its thresholds were measured on real stacks) |
+| what's exported and how it's named | `exporter.py`, `ids.py` |
+| a screen | its JS module (section 3) + `index.html` + `style.css` tokens; HUD rows in `avisos.js`; its help in `textos-ayuda.js` |
+| a new API call | `web/app.py` route + the screen's JS, then regenerate this file |
+| packaging, CI | `aurora_exam_splitter.spec`, `.github/workflows/` (builds on each version tag, a smoke test of the frozen app first) |

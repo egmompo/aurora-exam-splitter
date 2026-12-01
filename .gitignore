@@ -1,0 +1,22 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+carpetas_para_moodle/
+
+# Real exam data for local testing (students' names, IDs, scans) -- never
+# committed anywhere.
+sample-data/
+
+# Written by build.yml from the pushed tag (see aurora_exam_splitter/version.py).
+aurora_exam_splitter/_version.py
+
+# The private development part (its own private repository, aurora-exam-splitter-dev):
+# design notes, experiments, the tests on the real sample exams.
+privado/
+# A link to privado/CLAUDE.md, so Claude Code finds it here.
+CLAUDE.md

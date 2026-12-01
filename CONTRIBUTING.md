@@ -1,0 +1,128 @@
+# Contributing to Aurora Exam Splitter
+
+Aurora is a local web app (Flask + plain HTML/CSS/JS) packaged with
+PyInstaller into a double-clickable app for Windows, macOS and Linux. Its
+users are university staff in Spain: everything they read -- the app,
+the [README](README.md), the [tutorial](docs/TUTORIAL.md), the release
+notes -- is in **Spanish (Spain)**. Everything developers read -- code,
+comments, commit messages, this file and
+[`docs/development/`](docs/development/) -- is in **English**.
+
+- [`docs/development/ARCHITECTURE.md`](docs/development/ARCHITECTURE.md):
+  what each module does, takes and gives, and each user action end to end
+  (screen → JS → API → core → state). Start here.
+- [`docs/development/WORKFLOW.md`](docs/development/WORKFLOW.md): how a
+  run works, stage by stage: which pages each stage looks at, what is OCR.
+- [`docs/development/MATHEMATICAL_MODEL.md`](docs/development/MATHEMATICAL_MODEL.md):
+  every measurement and decision as formulas, with its constants.
+
+## Setup and everyday commands
+
+Python 3.12, on purpose (the broadest onnxruntime/RapidOCR wheel
+availability across the three systems).
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.lock   # exact, tested versions
+.venv/bin/pip install --no-deps -e .
+
+.venv/bin/python run.py                       # run locally (opens the browser)
+.venv/bin/python -m pytest                    # every test
+.venv/bin/python -m pytest -m "not slow"      # without real OCR inference (~5 s)
+.venv/bin/ruff check aurora_exam_splitter tests run.py && .venv/bin/mypy aurora_exam_splitter
+.venv/bin/python tests/architecture_map.py    # regenerate ARCHITECTURE.md's generated parts
+```
+
+CI (`.github/workflows/tests.yml`) runs ruff, mypy and pytest on every
+push: run them before committing. `AURORA_PORT` and `AURORA_NO_BROWSER`
+start the app on a fixed port without opening a browser (for driving it
+headlessly).
+
+## Dependencies
+
+Every install path uses the exact versions in `requirements.lock`;
+`pyproject.toml` holds the allowed ranges (e.g. `pymupdf<2`: PyMuPDF 2.0
+broke every frozen build once). Upgrading is deliberate: regenerate the
+lock, run the full test suite, commit it.
+
+```bash
+uv pip compile pyproject.toml --extra dev --universal --python-version 3.12 --no-header --no-annotate -o requirements.lock
+# add --upgrade (everything) or --upgrade-package <name> (one) to upgrade
+```
+
+**License: AGPL-3.0-or-later**, a constraint rather than a preference:
+PyMuPDF, a core dependency, is AGPL/commercial. Check the license of any
+new dependency against it.
+
+## Tests
+
+Tests in `tests/` mirror `core/` and `web/` and use synthetic data only,
+so they all run in any clone and in CI. Tests marked `slow` load
+RapidOCR's models and run real inference. Some checks worth knowing:
+
+- `test_frontend_modules.py` checks the JS modules statically (imports,
+  exports, no import cycles, every `getElementById` id exists, every card
+  warning has its help text): CI has no browser.
+- `test_architecture_doc.py` fails when ARCHITECTURE.md's generated parts
+  are stale or a new module or route isn't described there.
+
+For UI changes, also drive the app headlessly (Playwright, outside the
+project's dependencies) in Chromium, WebKit and Firefox, and check
+outcomes, not just that an action ran.
+
+**Never put real student data in the repository** -- not in tests, not in
+comments, not in documents: names, IDs, e-mails, scans. Use invented
+names (the tests use physicists: de Broglie, Fermi, Curie...) and
+obviously fake IDs. Real exams for local testing stay outside the
+repository (`sample-data/` is git-ignored).
+
+## Building
+
+```bash
+.venv/bin/pyinstaller aurora_exam_splitter.spec
+```
+
+Run it on each system: builds aren't portable across them. The app is
+**onedir** (a folder on Linux/Windows, a `.app` bundle with `LSUIElement`
+on macOS: no Dock icon; it quits from the web page or after 60 idle
+minutes). Keep `strip=False`: stripping invalidated `python312.dll`'s
+signature and a managed Windows machine refused to load it. The OCR
+models are fetched before PyInstaller and must be inside the bundle: the
+packaged app never downloads anything.
+
+## Releases
+
+Releases are git-tag-driven. `.github/workflows/build.yml` runs on a
+pushed `v*` tag: it builds the three systems, smoke-tests each frozen app
+(it must start and serve every JS module as JavaScript) and attaches the
+zips to the GitHub Release. A tag with a hyphen (`v1.1.0-beta.1`) is a
+pre-release and builds macOS only.
+
+The release notes are the annotated tag's message, in Spanish, written
+for users (`## Novedades`, `## Correcciones`), one line per paragraph:
+
+```bash
+git tag -a vX.Y.Z -F notas.md --cleanup=verbatim   # verbatim keeps the "#" headings
+```
+
+Bump `version` in `pyproject.toml` to match.
+
+## Code conventions
+
+- `core/` is domain logic with no Flask dependency; `split_plan.py` has
+  no I/O at all (unit-test it directly); `exporter.py` is the only module
+  that writes output, and only after the user confirms.
+- Comments explain **why**, not who decided it or when.
+- Frontend: native ES modules in `aurora_exam_splitter/web/static/js/`,
+  no framework, no build step; imports stay acyclic; export only what
+  another module imports.
+- Every colour, shadow, text size and corner radius is a custom property
+  on `:root` in `style.css`; no loose values below it.
+- Icons are inline SVGs from `iconos.js`, never Unicode symbols.
+  Questions and notices use the app's own dialog (`dialogo.js`), never
+  `confirm()`/`alert()`.
+- Colour by meaning: blue = interactive or selected, amber = take a look
+  (may be fine), red = will cause a problem or deletes work, grey =
+  information.
+- Every card warning has an explanation, and every screen its help, in
+  `textos-ayuda.js`; keep them in step with `docs/TUTORIAL.md`.

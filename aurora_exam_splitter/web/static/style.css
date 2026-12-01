@@ -1,0 +1,2584 @@
+/* Every colour and shadow in this file comes from here -- no loose values
+   below, so a palette change is one edit. Meaning: blue = interactive / selected / "you just did this",
+   green = fine, amber = take a look (may be fine), red = will cause a
+   problem or deletes work; neutral grey for information. */
+:root {
+  --color-fondo: #f7f7f9; /* page, quiet surfaces (cards, info notes) */
+  --color-superficie: #fff; /* step boxes, header, dialogs, HUD */
+  --color-texto: #22262b;
+  --color-texto-secundario: #555b63; /* labels on cards, file names */
+  --color-texto-tenue: #6e737b; /* help notes, arrows, disabled text */
+  --color-texto-inverso: #fff; /* on blue or dark surfaces */
+  --color-borde: #d7dae0;
+  --color-primario: #2d6cdf;
+  --color-primario-oscuro: #1f4fb0;
+  --color-primario-fondo: #eef3ff; /* selected / hover tint */
+  --color-primario-claro: #8fb4ff; /* blue text on a dark surface */
+  --color-primario-velo: rgba(45, 108, 223, 0.15); /* name-zone frame fill */
+  --color-primario-halo: rgba(45, 108, 223, 0.5); /* flash / pulse ring */
+  --color-secundario-fondo: #e9ebef;
+  --color-secundario-fondo-hover: #dde0e6;
+  /* Amber ("take a look") must read as clearly different from red ("will
+     cause a problem"): a bright yellow-orange for dots, borders and fills,
+     and a dark mustard for text (the bright tone is too light to read as
+     text on white). */
+  --color-aviso: #e09a00;
+  --color-aviso-texto: #7a5200;
+  --color-aviso-fondo: #fff5d6;
+  --color-error: #b00020;
+  --color-error-fondo: #f9dbdb;
+  --color-error-halo: rgba(176, 0, 32, 0.5);
+  --color-exito: #1a7f37;
+  --color-exito-fondo: #e9f7ee;
+  --color-velo: rgba(0, 0, 0, 0.5); /* behind dialogs */
+  --color-oscuro: #22262b; /* the undo notice's dark surface */
+  --sombra-icono: 0 1px 4px rgba(0, 0, 0, 0.15);
+  --sombra-flotante: 0 4px 16px rgba(0, 0, 0, 0.15); /* HUD, "go to end", undo notice */
+  --sombra-dialogo: 0 8px 32px rgba(0, 0, 0, 0.3);
+  --sombra-senalada: 0 0 0 4px rgba(45, 108, 223, 0.6); /* the help's "Señálamelo" ring */
+  /* Sizes and corners: four text sizes and three radii, so the screens
+     match (there were eight sizes). */
+  --texto-pequeno: 0.8rem; /* captions, help notes, small buttons */
+  --texto-medio: 0.9rem; /* option boxes, notes, lists */
+  --texto-normal: 1rem; /* body, buttons, inputs */
+  --texto-grande: 1.1rem; /* the app's name, box titles */
+  --texto-nombre: 1.4rem; /* the assigned student's name, read against the handwriting */
+  --radio-pequeno: 4px; /* images, small inner parts */
+  --radio: 8px; /* boxes, cards, buttons, inputs */
+  --radio-icono: 12px; /* the app icon */
+  --radio-circulo: 50%; /* round buttons, dots */
+  --radio-pastilla: 999px; /* chips, bars */
+  /* Every fold's chevron: white, inside a blue circle (the bare chevron was easy to miss). */
+  --icono-chevron-circulo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 7l5 5-5 5'/%3E%3C/svg%3E");
+  --color-velo-claro: rgba(255, 255, 255, 0.7); /* the help's "Señálamelo": over everything but what it points at */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  background: var(--color-superficie);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+header h1 {
+  font-size: var(--texto-grande);
+  margin: 0;
+}
+
+.header-acciones {
+  display: flex;
+  gap: 0.5rem;
+}
+
+main {
+  /* 900px (a wider 1100px was tried and reverted):
+     the assign screen's single-column layout is what keeps the header crop
+     legible, not extra width. */
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.paso {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  padding: 1.5rem;
+  transition: background 0.15s;
+}
+
+.oculto {
+  /* !important on purpose: this is a "hide" utility and must always win.
+     Without it, any rule declared later in this file that sets display
+     (e.g. .btn-primario/.btn-secundario's inline-block) silently beat it
+     at equal specificity -- the special-cases download button was
+     never actually hidden because of this (found 2026-10-27). */
+  display: none !important;
+}
+
+.dropzone {
+  border: 2px dashed var(--color-borde);
+  border-radius: var(--radio);
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+/* Required files (the PDF, the Moodle export): a solid border; the optional
+   ones keep the dashed one. */
+.dropzone.obligatoria {
+  border-style: solid;
+}
+
+.dropzone:hover,
+.dropzone.arrastrando {
+  border-color: var(--color-primario);
+  background: var(--color-primario-fondo);
+}
+
+.dropzone.valido {
+  border-color: var(--color-exito);
+  border-style: solid;
+  background: var(--color-exito-fondo);
+}
+
+.dropzone.invalido {
+  border-color: var(--color-error);
+  border-style: solid;
+  background: var(--color-error-fondo);
+}
+
+.nombre-archivo {
+  font-size: var(--texto-medio);
+  color: var(--color-texto-secundario);
+  margin: 0.25rem 0 0;
+}
+
+.nota-ayuda {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-tenue);
+  margin: 0.25rem 0 0;
+}
+
+/* The upload screen's one line on how the boxes work, over them. */
+.nota-ayuda.intro-paso {
+  margin: -0.25rem 0 0.75rem;
+}
+
+/* A file the user may want to check, in its box (a scanned PDF with an odd
+   page count): amber, not an error. */
+.mensaje-aviso {
+  color: var(--color-aviso-texto);
+  font-size: var(--texto-pequeno);
+  margin: 0.2rem 0 0;
+}
+
+.mensaje-campo {
+  color: var(--color-error);
+  font-size: var(--texto-pequeno);
+  margin: 0.25rem 0 0;
+  min-height: 1.1em;
+}
+
+/* Upload screen: one box per kind of setting, same look -- the originals
+   and model words, cleaning the PDFs (two options, both off by default)
+   and the review mode. */
+.caja-opciones {
+  margin: 1.25rem 0;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  font-size: var(--texto-medio);
+}
+
+/* One heading style for the upload screen's sections: the file rows'
+   titles (.titulo-opcional) and the option boxes' legends. */
+.caja-opciones legend {
+  padding: 0 0.25rem;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+}
+
+/* The confirm step's ZIP format: its own little group, under a title and
+   indented, so it doesn't read as two more options of the list above. */
+.grupo-formato {
+  margin: 0.6rem 0 0 1.6rem;
+}
+
+.titulo-formato {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+}
+
+.opciones-paginas label,
+#opciones-descarga label {
+  display: block;
+  margin: 0.3rem 0;
+  cursor: pointer;
+}
+
+/* An option's explanation and its own controls, under its checkbox. */
+.opciones-paginas .sangria {
+  margin-left: 1.6rem;
+}
+
+.opciones-paginas .nota-ayuda.sangria {
+  margin-top: 0;
+}
+
+/* The review mode: a four-step slider, least review on the left,
+   its step names under the ticks. */
+#rango-revision {
+  display: block;
+  width: 100%;
+  margin: 0.6rem 0 0.2rem;
+  accent-color: var(--color-primario);
+  cursor: pointer;
+}
+
+/* The slider at a comfortable width, not the box's (too wide); its ticks and names follow it. */
+.control-revision {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 0 3.5rem;
+}
+
+@media (max-width: 600px) {
+  .control-revision {
+    padding: 0 2.25rem;
+  }
+}
+
+/* A tick under each of the slider's four stops (Apple: a slider with
+   discrete steps shows them). The stops sit half a thumb in from each end. */
+.ticks-revision {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 7px; /* each 2px tick centred 8px in, under its stop */
+  margin-bottom: 0.2rem;
+}
+
+.ticks-revision span {
+  width: 2px;
+  height: 6px;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-borde);
+}
+
+/* Each name centred under its tick, the ends too ("Completa" and "Nadie al volante" sat flush with the ends).
+   The stops are half a thumb (8px) in from each end; the box keeps room
+   on both sides so the end names can overhang the slider. */
+.marcas-revision {
+  position: relative;
+  height: 1.3em;
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+.marcas-revision span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  text-align: center;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.marcas-revision span:nth-child(1) {
+  left: 8px;
+}
+
+.marcas-revision span:nth-child(2) {
+  left: calc(8px + (100% - 16px) / 3);
+}
+
+.marcas-revision span:nth-child(3) {
+  left: calc(8px + (100% - 16px) * 2 / 3);
+}
+
+.marcas-revision span:nth-child(4) {
+  left: calc(100% - 8px);
+}
+
+/* Narrow window: each name wraps within a quarter of the width. */
+@media (max-width: 600px) {
+  .marcas-revision {
+    height: 2.6em;
+  }
+
+  .marcas-revision span {
+    white-space: normal;
+    width: 5rem;
+  }
+}
+
+.marcas-revision span.activa {
+  color: var(--color-texto);
+  font-weight: 600;
+}
+
+/* Centred under the centred slider, like its warning. */
+#descripcion-revision,
+#aviso-revision {
+  text-align: center;
+}
+
+#descripcion-revision {
+  margin: 0.6rem 0 0;
+}
+
+/* The optional files, two by two and smaller than the scans' box: Moodle's two tables, then the exam's originals and
+   other printed sheets. Stacked when there's no room. */
+.titulo-opcional {
+  margin: 1.25rem 0 0.4rem;
+  font-weight: 600;
+  font-size: var(--texto-medio);
+  color: var(--color-texto-secundario);
+}
+
+.fila-opcional {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .fila-opcional {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* What the Moodle tables given will make, right under their boxes. */
+#resumen-salida {
+  margin-top: 0.6rem;
+}
+
+.dropzone.compacta {
+  padding: 0.75rem;
+  margin-bottom: 0;
+  font-size: var(--texto-medio);
+}
+
+/* "Más opciones": the optional files and options folded under the tables.
+   Its title says what's set inside. No frame
+   of its own: its two boxes are framed already (three nested frames
+   looked heavy). */
+.mas-opciones {
+  margin: 1.25rem 0 0;
+}
+
+.mas-opciones > summary {
+  font-weight: 600;
+}
+
+.mas-opciones[open] > summary {
+  margin-bottom: 0.25rem;
+}
+
+.resumen-plegable {
+  font-weight: 400;
+  color: var(--color-texto-secundario);
+}
+
+/* The originals' box: the two drop zones first, then the note under them. */
+.palabras-modelo .fila-opcional {
+  margin-top: 0.5rem;
+}
+
+.nota-caja {
+  margin: 0.75rem 0 0.25rem;
+}
+
+.mas-opciones .caja-opciones:last-child {
+  margin-bottom: 0.25rem;
+}
+
+/* Every fold's chevron: a white chevron in a blue circle (blue: it's
+   clickable), turned down when open, instead of the browser's own
+   triangle -- a bare chevron in the text's colour was easy to miss. */
+summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  content: "";
+  display: inline-block;
+  flex-shrink: 0;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.45em;
+  vertical-align: -0.22em;
+  border-radius: var(--radio-circulo);
+  background: var(--icono-chevron-circulo) center / 70% no-repeat, var(--color-primario);
+  transition: transform 0.15s, background-color 0.15s;
+}
+
+summary:hover::before {
+  background-color: var(--color-primario-oscuro);
+}
+
+details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.palabras-modelo details {
+  margin-top: 0.4rem;
+}
+
+/* The originals dropped so far, each removable. */
+.lista-originales {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+/* The scanned PDFs, one per line, numbered when there are several (the
+   order they're joined in); each with arrows to move it and a cross. */
+.lista-escaneos {
+  list-style: none;
+  margin: 0.5rem auto 0;
+  padding: 0;
+  display: table;
+  text-align: left;
+}
+
+.lista-escaneos.varios {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+
+.lista-escaneos li {
+  margin: 0.3rem 0;
+}
+
+.lista-escaneos li::marker {
+  color: var(--color-texto-secundario);
+}
+
+.chip button:disabled {
+  color: var(--color-texto-tenue);
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Splits screen: where each scanned PDF after the first starts --
+   information, neutral. */
+.miniatura .stat.inicio-escaneo {
+  color: var(--color-texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+/* The cleaning step's two parts: the statement, the answer sheets' faces. */
+.caja-limpieza {
+  margin: 1.25rem 0;
+  padding: 0.25rem 1rem 1rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.caja-limpieza h3 {
+  font-size: var(--texto-grande);
+  margin: 0.75rem 0 0.25rem;
+}
+
+.caja-limpieza h4 {
+  font-size: var(--texto-medio);
+  margin: 1rem 0 0.4rem;
+}
+
+/* No room kept for an error that isn't there. */
+#mensaje-blancas:empty {
+  display: none;
+}
+
+.tarjeta-rol .nota-ayuda {
+  margin: 0.15rem 0;
+}
+
+/* Mantener | Quitar on every card of the cleaning step: the chosen half coloured -- blue to keep, red to remove --
+   while the card itself stays grey (never dimmed: faint marks must show),
+   so amber and red cards still stand out. A click anywhere on the card
+   acts too (blancas.js). */
+.interruptor {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.35rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+
+.interruptor button {
+  /* From each word's own width: on a narrow card a 50/50 split cut
+     "Mantener" short. */
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--color-texto);
+  padding: 0.25rem 0.2rem;
+  font: inherit;
+  font-size: var(--texto-pequeno);
+  cursor: pointer;
+}
+
+.interruptor button + button {
+  border-left: 1px solid var(--color-borde);
+}
+
+.interruptor button.activo {
+  color: var(--color-texto-inverso);
+}
+
+.interruptor .lado-mantener.activo {
+  background: var(--color-primario);
+}
+
+.interruptor .lado-quitar.activo {
+  background: var(--color-error);
+}
+
+/* The cleaning cards' text needs a little more width than the splits'. */
+.caja-limpieza .miniaturas-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+/* The cleaning cards fill their grid row; the foot (warning + switch)
+   sits at the bottom, so every switch of a row lines up whatever the
+   captions above take. */
+.tarjeta-blanca,
+.tarjeta-rol {
+  display: flex;
+  flex-direction: column;
+}
+
+.pie-tarjeta {
+  margin-top: auto;
+  padding-top: 0.25rem;
+}
+
+/* Whose exam a blank face is, on its card (one grid for every exam). */
+.examen-de-pagina {
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.tarjeta-blanca .stat {
+  font-weight: 600;
+}
+
+.palabras-modelo label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: var(--texto-medio);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--color-primario-fondo);
+  color: var(--color-primario-oscuro);
+  border-radius: var(--radio-pastilla);
+  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+  font-size: var(--texto-medio);
+}
+
+.chip button {
+  display: inline-flex;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: var(--texto-normal);
+  line-height: 1;
+  padding: 0;
+}
+
+/* Suggested model words under the input: one click adds them. Outlined,
+   so they read as options, not as chosen words (filled chips above). */
+/* "Sugerencias:" on its own line, the chips below it: next to the label,
+   adding one let the rest fit on one line and the page shrank. */
+.fila-sugerencias {
+  margin-top: 0.5rem;
+}
+
+.fila-sugerencias .nota-ayuda {
+  display: block;
+  margin: 0 0 0.35rem;
+}
+
+.fila-sugerencias .chips {
+  margin: 0;
+}
+
+.chip-sugerencia {
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  padding: 0.2rem 0.65rem;
+  font: inherit;
+  font-size: var(--texto-pequeno);
+  cursor: pointer;
+}
+
+.chip-sugerencia:hover {
+  border-color: var(--color-primario);
+  background: var(--color-primario-fondo);
+}
+
+.input-nueva-palabra,
+#input-nueva-palabra {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  font-size: var(--texto-normal);
+}
+
+.btn-primario,
+.btn-secundario {
+  display: inline-block;
+  border: none;
+  border-radius: var(--radio);
+  padding: 0.6rem 1.1rem;
+  font-size: var(--texto-normal);
+  cursor: pointer;
+  text-decoration: none;
+  margin-top: 1rem;
+  margin-right: 0.5rem;
+}
+
+.btn-primario {
+  background: var(--color-primario);
+  color: var(--color-texto-inverso);
+}
+
+.btn-primario:hover {
+  background: var(--color-primario-oscuro);
+}
+
+.btn-primario:disabled {
+  background: var(--color-borde);
+  color: var(--color-texto-tenue);
+  cursor: not-allowed;
+}
+
+.btn-secundario {
+  background: var(--color-secundario-fondo);
+  color: var(--color-texto);
+}
+
+.btn-secundario:hover:not(:disabled) {
+  background: var(--color-secundario-fondo-hover);
+}
+
+.btn-pequeno {
+  margin: 0;
+  padding: 0.3rem 0.7rem;
+  font-size: var(--texto-pequeno);
+}
+
+.btn-secundario:disabled {
+  color: var(--color-texto-tenue);
+  cursor: not-allowed;
+}
+
+.fila-navegacion {
+  /* Back goes left, continue/forward actions go right -- DOM order can
+     stay Volver-then-Continuar, space-between places them regardless. */
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+.fila-navegacion .btn-secundario,
+.fila-navegacion .btn-primario {
+  margin: 0;
+}
+
+/* Same bottom row on every step: going back on the left, the step's main
+   action on the right -- even when it's the only button in the row. */
+.fila-navegacion > .btn-primario,
+.fila-navegacion > .grupo-botones.derecha {
+  margin-left: auto;
+}
+
+.grupo-botones {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.grupo-botones .btn-primario,
+.grupo-botones .btn-secundario {
+  margin: 0;
+}
+
+/* Buttons that delete this run's work ("Salir", "Empezar de nuevo"): red
+   outline, so they don't look like the harmless buttons next to them. */
+.btn-peligro {
+  background: var(--color-superficie);
+  color: var(--color-error);
+  box-shadow: inset 0 0 0 1px var(--color-error);
+}
+
+.btn-peligro:hover:not(:disabled) {
+  background: var(--color-error-fondo);
+}
+
+.mensaje-error {
+  color: var(--color-error);
+  min-height: 1.2em;
+  margin-top: 0.75rem;
+  font-size: var(--texto-medio);
+}
+
+.mensaje-exito {
+  color: var(--color-exito);
+  min-height: 1.2em;
+  margin-top: 0.75rem;
+  font-size: var(--texto-medio);
+}
+
+.mensajes-confirmar {
+  min-width: 0;
+  margin-top: 0.75rem;
+}
+
+.mensajes-confirmar .mensaje-error,
+.mensajes-confirmar .mensaje-exito {
+  margin: 0;
+}
+
+/* The result after generating: boxed like the notes above it, green
+   because it's "done, fine". */
+.mensajes-confirmar .mensaje-exito:not(:empty) {
+  margin: 0 0 0.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--color-exito);
+  border-radius: var(--radio);
+  background: var(--color-exito-fondo);
+}
+
+/* A button that reads as a link inside a note ("Revisarlos"): blue =
+   interactive, no box of its own on a grey note. */
+.btn-enlace {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primario);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.btn-enlace:hover {
+  color: var(--color-primario-oscuro);
+}
+
+.rueda-progreso {
+  /* Always present in the layout (never display:none) so toggling it on/off
+     during the confirm request never shifts the buttons on either side --
+     only its own visibility changes, not its reserved space. */
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--color-borde);
+  border-top-color: var(--color-primario);
+  border-radius: var(--radio-circulo);
+  visibility: hidden;
+  animation: girar-rueda 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+.rueda-progreso.visible {
+  visibility: visible;
+}
+
+@keyframes girar-rueda {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* What's happening on the left, the time left flush right. */
+.fila-progreso {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.fila-progreso p {
+  margin: 1rem 0 0;
+}
+
+/* The processing screen: one row per step, its bar under it -- grey while
+   waiting, blue while running, green once done. */
+.etapas-progreso {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.etapa {
+  margin-bottom: 0.5rem;
+}
+
+.etapa .icono {
+  margin: 0 0.4em 0 0;
+}
+
+.etapa-detalle {
+  color: var(--color-texto-secundario);
+}
+
+.etapa.pendiente {
+  color: var(--color-texto-tenue);
+}
+
+.etapa.pendiente .etapa-detalle {
+  color: inherit;
+}
+
+.etapa.activa .etapa-icono {
+  color: var(--color-primario);
+}
+
+.etapa.hecha .etapa-icono {
+  color: var(--color-exito);
+}
+
+.etapa.hecha .barra-progreso-relleno {
+  background: var(--color-exito);
+}
+
+.etapa .barra-progreso {
+  margin-top: 0.5rem;
+}
+
+/* The whole analysis's time left, over the stages (empty until known). */
+.tiempo-total {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+
+.tiempo-total:empty {
+  display: none;
+}
+
+.tiempo-restante {
+  color: var(--color-texto-tenue);
+  white-space: nowrap;
+}
+
+.barra-progreso {
+  width: 100%;
+  height: 10px;
+  background: var(--color-borde);
+  border-radius: var(--radio-pastilla);
+  overflow: hidden;
+  margin-top: 1rem;
+}
+
+.barra-progreso-relleno {
+  height: 100%;
+  width: 0%;
+  background: var(--color-primario);
+  border-radius: var(--radio-pastilla);
+  /* Short + linear: js/procesando.js repaints this every 100ms with a simulated,
+     continuously advancing position (see pintarProgreso) -- a longer eased
+     transition would lag behind and stutter. */
+  transition: width 0.15s linear;
+}
+
+/* Information the user can't fix in the app (students without a Moodle id
+   or an exam, the confirm step's special-cases summary): neutral, not amber -- amber means "take a
+   look at this card", and what's fixable is in the HUD. */
+.info-colapsable,
+.info-simple {
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  color: var(--color-texto);
+  border-radius: var(--radio);
+  padding: 0.6rem 0.9rem;
+  font-size: var(--texto-medio);
+  margin: 0 0 0.5rem;
+}
+
+.info-colapsable summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.info-colapsable .info-detalle {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  font-weight: 400;
+}
+
+.info-colapsable .info-detalle li {
+  margin: 0.15rem 0;
+}
+
+/* Inside the students' information box: each list a plain fold, no box of
+   its own. */
+.info-anidada {
+  margin: 0.5rem 0 0 0.9rem;
+  font-weight: 400;
+}
+
+.info-anidada summary {
+  cursor: pointer;
+}
+
+.miniaturas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+/* The models screen (modelos.js): each cover's top, the words the model
+   was read from framed, and one button per model. */
+/* Each card shows only the line the model was read from (a crop of the
+   cover's top, modelos.js), in a grid -- a card without a reading spans
+   the grid, showing the whole top. */
+.modelos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.modelos-grid .tarjeta-modelo.ancha {
+  grid-column: 1 / -1;
+}
+
+.vista-modelo {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-superficie);
+}
+
+.vista-modelo img {
+  display: block;
+  width: 100%;
+}
+
+.vista-modelo.recortada img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+
+.marca-modelo {
+  position: absolute;
+  border: 2px solid var(--color-primario);
+  border-radius: var(--radio-pequeno);
+  pointer-events: none;
+}
+
+.selector-modelo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+  margin-top: 0.4rem;
+}
+
+.selector-modelo button {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: var(--texto-medio);
+  cursor: pointer;
+}
+
+.selector-modelo button:hover {
+  border-color: var(--color-primario);
+  background: var(--color-primario-fondo);
+}
+
+.selector-modelo button.activo {
+  border-color: var(--color-primario);
+  background: var(--color-primario);
+  color: var(--color-texto-inverso);
+}
+
+.asignaciones-grid {
+  /* Single column, deliberately -- unlike .miniaturas-grid (which only
+     needs to show a whole page small enough to judge page count/
+     outliers), this screen's entire point is reading a handwritten name
+     in a short, wide crop (~3.5:1 aspect ratio). Two side-by-side columns
+     at this app's width squeezed that crop down to illegibility; one full
+     card width keeps it readable (at main's 900px max-width). */
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+/* HUD (top right, fixed): the split counter (splits screen) and up to two
+   severity boxes -- "Problemas" (red) and "Para revisar" (amber) -- listing
+   what the user can fix on this screen. Fixed, so it never shifts the grid
+   as counts change. Placed below the header, level with the step's title.
+   Sits in the free space right of the 900px column; on windows too narrow
+   for that (media query below) it shrinks to dots + numbers and expands on
+   hover or keyboard focus. */
+.hud {
+  position: fixed;
+  top: 8.5rem;
+  right: 1rem;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 15rem;
+  font-size: var(--texto-medio);
+}
+
+.hud-caja {
+  padding: 0.45rem 0.55rem;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-flotante);
+}
+
+.hud-caja.error {
+  border-color: var(--color-error);
+  border-left-width: 4px;
+}
+
+.hud-caja.aviso {
+  border-color: var(--color-aviso);
+  border-left-width: 4px;
+}
+
+.hud-contador {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.hud-contador .hud-num {
+  display: none; /* the full text already has the numbers */
+}
+
+.hud-contador.neutro {
+  color: var(--color-texto);
+}
+
+.hud-contador.coincide {
+  color: var(--color-exito);
+}
+
+.hud-contador.discrepante {
+  color: var(--color-error);
+}
+
+.hud-titulo,
+.hud-fila {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.25rem 0.2rem;
+  border: none;
+  border-radius: var(--radio-pequeno);
+  background: none;
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+}
+
+/* The title only sums up its box; the rows below are what you click. */
+.hud-titulo {
+  font-weight: 700;
+}
+
+.hud-fila {
+  cursor: pointer;
+}
+
+.hud-caja.error .hud-titulo {
+  color: var(--color-error);
+}
+
+.hud-caja.aviso .hud-titulo {
+  color: var(--color-aviso-texto);
+}
+
+.hud-fila:hover:not(:disabled) {
+  background: var(--color-fondo);
+}
+
+.hud-fila:disabled {
+  cursor: default;
+}
+
+.hud-lista {
+  list-style: none;
+  margin: 0.15rem 0 0;
+  padding: 0;
+}
+
+.hud-fila {
+  padding-left: 1.25rem; /* rows sit under the title, past its dot */
+}
+
+.hud-punto {
+  flex-shrink: 0;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: var(--radio-circulo);
+}
+
+.hud-caja.error .hud-punto {
+  background: var(--color-error);
+}
+
+.hud-caja.aviso .hud-punto {
+  background: var(--color-aviso);
+}
+
+.hud-num {
+  font-weight: 700;
+}
+
+.hud-texto {
+  flex: 1;
+}
+
+.hud-flecha {
+  flex-shrink: 0;
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--color-texto-tenue);
+}
+
+/* Not enough room right of the column (900px + side space for the HUD):
+   compact HUD -- each box as a dot and its total, full on hover or while
+   navigating it with the keyboard. :has(:focus-visible), not :focus-within:
+   a mouse click leaves focus on the clicked row, which kept the HUD
+   expanded over the cards after the jump. The collapsed rows are only
+   visually hidden (not display: none), so Tab still reaches them -- the
+   titles aren't buttons, so the rows are the keyboard's way in. */
+@media (max-width: 1399px) {
+  .hud {
+    width: auto;
+    align-items: flex-end;
+  }
+
+  .hud:not(:hover):not(:has(:focus-visible)) .hud-titulo .hud-texto,
+  .hud:not(:hover):not(:has(:focus-visible)) .hud-contador .hud-texto {
+    display: none;
+  }
+
+  .hud:not(:hover):not(:has(:focus-visible)) .hud-lista {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .hud:not(:hover):not(:has(:focus-visible)) .hud-contador .hud-num {
+    display: inline;
+  }
+
+  .hud:hover,
+  .hud:has(:focus-visible) {
+    width: 15rem;
+    align-items: stretch;
+  }
+}
+
+/* Bottom-right "go to the end" arrow: jumps to the end of the list (where "Continuar" is) on
+   the two review screens; hides itself once you're there (ir-al-final.js). */
+/* Permanent undo (assign and splits steps), bottom-left, same round look as "go to end". */
+.btn-historial-deshacer {
+  position: fixed;
+  left: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 1000;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.65rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-circulo);
+  background: var(--color-superficie);
+  color: var(--color-primario);
+  line-height: 0;
+  cursor: pointer;
+  box-shadow: var(--sombra-flotante);
+}
+
+.btn-historial-deshacer svg {
+  width: 100%;
+  height: 100%;
+}
+
+.btn-historial-deshacer:hover:not(:disabled) {
+  border-color: var(--color-primario);
+}
+
+.btn-historial-deshacer:disabled {
+  color: var(--color-texto-tenue);
+  cursor: default;
+  box-shadow: none;
+}
+
+.btn-ir-final {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 1000;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.7rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-circulo);
+  background: var(--color-superficie);
+  color: var(--color-primario);
+  line-height: 0;
+  cursor: pointer;
+  box-shadow: var(--sombra-flotante);
+}
+
+.btn-ir-final svg {
+  width: 100%;
+  height: 100%;
+}
+
+.btn-ir-final:hover {
+  border-color: var(--color-primario);
+}
+
+.miniatura {
+  position: relative;
+  border: 2px solid var(--color-borde);
+  border-radius: var(--radio);
+  padding: 0.4rem;
+  text-align: center;
+  background: var(--color-fondo);
+}
+
+/* Only the splits and cleaning screens' cards are clickable (a click adds
+   or removes a split, or flips a page's switch); on the assign screen only
+   the "Asignar a…" box and the corner icon act,
+   so its cards don't get the hand cursor or the blue hover. :where() keeps
+   this at .miniatura:hover's specificity, so the amber/red rules below
+   still win on hover. */
+:where(.miniaturas-grid) .miniatura {
+  cursor: pointer;
+}
+
+:where(.miniaturas-grid) .miniatura:hover {
+  border-color: var(--color-primario);
+}
+
+.miniatura.activa {
+  border-color: var(--color-primario);
+  background: var(--color-primario-fondo);
+}
+
+.miniatura.activa.atipico,
+.miniatura.no-parece-portada,
+.miniatura.parece-portada,
+.miniatura.antes-primer-corte,
+.miniatura.zona-vacia,
+.miniatura.nombre-dudoso,
+.miniatura.modelo-dudoso,
+.miniatura.dudosa {
+  /* Amber = "take a look": an unusual page count or a split whose look
+     disagrees with it (screen 3), a name zone
+     with nothing written in it, a doubtful name reading (the assign step), a
+     model unread or contradicted (the models step), or a
+     doubtful blank page (the blank-pages step) -- all can be perfectly
+     fine. Kept subtle on purpose: border + light tint. */
+  border-color: var(--color-aviso);
+  background: var(--color-aviso-fondo);
+}
+
+.miniatura.sin-estudiante,
+.miniatura.sin-moodle {
+  /* Red = "this will cause a problem": an exam with no student, or a
+     student with no Moodle id -- neither goes into the Moodle zip. (Until
+     2026-10-27 "no student" was amber; amber now only means "take a
+     look".) Placed after the amber rule so red wins when both apply
+     (equal specificity, later rule wins). Not scoped to .activa: screen
+     4's cards never carry that class, it's a screen-3 concept.
+     The inset ring thickens the 2px border to ~3px without changing the
+     card's size (a wider border would shift the layout by a pixel). */
+  border-color: var(--color-error);
+  background: var(--color-error-fondo);
+  box-shadow: inset 0 0 0 1px var(--color-error);
+}
+
+.miniatura img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radio-pequeno);
+  display: block;
+}
+
+.miniatura p {
+  margin: 0.25rem 0 0;
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-secundario);
+}
+
+/* A status line's last word and its icon stay together (textoConIcono). */
+.sin-salto {
+  white-space: nowrap;
+}
+
+/* An icon inline with text (the warning triangle after "Sin ID de
+   Moodle"...): text-sized, in the text's colour. */
+.icono {
+  width: 1.1em;
+  height: 1.1em;
+  margin-left: 0.25em;
+  vertical-align: -0.2em;
+}
+
+.chip .icono {
+  width: 0.9em;
+  height: 0.9em;
+  margin: 0;
+  vertical-align: 0;
+}
+
+.miniatura .stat.atipico {
+  color: var(--color-aviso-texto);
+  font-weight: 600;
+}
+
+/* Doubtful name reading: the notice and its "Confirmar" on one row. */
+.fila-dudoso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 0.25rem;
+}
+
+.fila-dudoso .stat {
+  margin: 0;
+}
+
+.miniatura .stat.error {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.miniatura img.encabezado {
+  /* Only the top of the page is rendered server-side (where students write
+     their name; 25% or more, see zona-nombre.js altoCabecera) --
+     object-fit: contain just keeps that crop's own aspect ratio rather than
+     stretching it to a square-ish thumbnail slot. */
+  height: auto;
+  object-fit: contain;
+  background: var(--color-superficie);
+}
+
+/* Assign screen toolbar (name-zone controls). Not sticky: the HUD is what
+   follows the scroll. */
+.barra-herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+
+.barra-herramientas .btn-primario,
+.barra-herramientas .btn-secundario {
+  margin: 0;
+}
+
+/* The assign toolbar's two labelled groups, each a segmented control:
+   "Zona del nombre" (Ajustar/Redibujar, Quitar zoom) and "Cabecera"
+   (Menos, Más). */
+.grupo-herramientas {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-right: 0.75rem;
+}
+
+.titulo-herramientas {
+  font-size: var(--texto-medio);
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+}
+
+.segmentado {
+  display: inline-flex;
+}
+
+.segmentado .btn-secundario {
+  white-space: nowrap;
+}
+
+.segmentado .btn-secundario {
+  margin: 0;
+  border-radius: 0;
+  padding: 0.45rem 0.9rem;
+  font-size: var(--texto-medio);
+}
+
+.segmentado .btn-secundario + .btn-secundario {
+  border-left: 1px solid var(--color-superficie);
+}
+
+.segmentado .btn-secundario:first-child {
+  border-radius: var(--radio) 0 0 var(--radio);
+}
+
+.segmentado .btn-secundario:last-child,
+.segmentado .btn-secundario:has(+ .oculto) {
+  border-radius: 0 var(--radio) var(--radio) 0;
+}
+
+.segmentado .btn-secundario:only-child,
+.segmentado .btn-secundario:first-child:has(+ .oculto) {
+  border-radius: var(--radio);
+}
+
+.barra-herramientas .nota-ayuda {
+  flex-basis: 100%;
+  font-size: var(--texto-medio);
+}
+
+/* Step 4's student search: stays at the top while scrolling the cards,
+   so it's at hand after a correction anywhere in the list. */
+.buscador-alumno {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 800;
+  width: min(100%, 22rem);
+  margin: 0 0 0.75rem;
+}
+
+.buscador-alumno .icono-buscar {
+  position: absolute;
+  left: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  color: var(--color-texto-tenue);
+  pointer-events: none;
+}
+
+#input-buscar-alumno {
+  width: 100%;
+  padding: 0.5rem 0.65rem 0.5rem 2rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  font-size: var(--texto-normal);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-icono);
+}
+
+#input-buscar-alumno:focus {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -1px;
+}
+
+.lista-buscar {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-flotante);
+  font-size: var(--texto-medio);
+}
+
+.lista-buscar li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.65rem;
+  cursor: pointer;
+}
+
+.lista-buscar li.activo,
+.lista-buscar li:not(.sin-examen):not(.sin-resultados):not(.titulo-lista):hover {
+  background: var(--color-primario-fondo);
+}
+
+.lista-buscar .donde {
+  color: var(--color-texto-secundario);
+  white-space: nowrap;
+}
+
+.lista-buscar li.sin-examen,
+.lista-buscar li.sin-resultados {
+  cursor: default;
+  color: var(--color-texto-tenue);
+}
+
+/* The assign screen's per-card search (asignacion.js): the same list,
+   under the card's own box. */
+.buscar-en-tarjeta {
+  position: relative;
+  margin: 0.3rem 0;
+}
+
+.buscar-en-tarjeta input {
+  width: 100%;
+  font: inherit;
+  font-size: var(--texto-medio);
+  padding: 0.25rem 0.45rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pequeno);
+}
+
+.buscar-en-tarjeta .lista-buscar {
+  z-index: 900;
+  font-size: var(--texto-medio);
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+/* The list's section titles ("Sugeridos", "Sin asignar"): not choices. */
+.lista-buscar li.titulo-lista {
+  cursor: default;
+  padding-top: 0.5rem;
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: var(--color-texto-tenue);
+}
+
+/* Flags the real consequence of picking this one BEFORE the click: this
+   student is on a different exam, and picking them here steals them from
+   it (SplitPlan.set_assignment). */
+.lista-buscar li.opcion-asignada {
+  color: var(--color-error);
+}
+
+.lista-buscar li.sin-examen .donde {
+  color: var(--color-texto-tenue);
+}
+
+/* Assign screen header frame: fixed aspect ratio (set inline from the page
+   size and the shared side trim), so every card has the same height whether
+   it's zoomed into the name zone or showing the full header. The zoom is a
+   CSS transform of the same image (js/zona-nombre.js transformacionZoom). */
+.vista-encabezado {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-superficie);
+  line-height: 0;
+}
+
+/* The header image and the frames of what was read on it, one layer:
+   the zoom transforms the layer, so the frames follow the image. */
+.lienzo-encabezado {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  transform-origin: 0 0;
+  transition: transform 0.25s ease;
+}
+
+.miniatura .vista-encabezado img.encabezado {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+/* Where the student's name (solid) and the group (dashed) were read,
+   framed in blue like the models screen's words. */
+.marca-lectura {
+  position: absolute;
+  z-index: 1;
+  margin: -0.2% 0 0 -0.4%;
+  padding: 0.2% 0.4%;
+  box-sizing: content-box;
+  border: 2px solid var(--color-primario);
+  border-radius: var(--radio-pequeno);
+  pointer-events: none;
+}
+
+.marca-grupo {
+  border-style: dashed;
+}
+
+.vista-encabezado.dibujable {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.marco-zona {
+  position: absolute;
+  z-index: 2;
+  border: 2px solid var(--color-primario);
+  background: var(--color-primario-velo);
+  pointer-events: none;
+}
+
+/* Corner icon over the frame: shows the card's current state (zoomed in,
+   full header, or the amber "name not found in the zone" warning) and
+   switches it on click -- no extra row below the image. */
+.btn-vista {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 3;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.3rem;
+  border-radius: var(--radio-circulo);
+  border: 1px solid var(--color-borde);
+  background: color-mix(in srgb, var(--color-superficie) 92%, transparent);
+  color: var(--color-primario);
+  cursor: pointer;
+  line-height: 0;
+  box-shadow: var(--sombra-icono);
+}
+
+.btn-vista:hover {
+  background: var(--color-superficie);
+  border-color: var(--color-primario);
+}
+
+.btn-vista svg {
+  width: 100%;
+  height: 100%;
+}
+
+.btn-vista.aviso {
+  color: var(--color-aviso-texto);
+  border-color: var(--color-aviso);
+  background: var(--color-aviso-fondo);
+}
+
+/* Brief flash after a reassignment (no scrolling): blue on the exam just
+   changed, red on the exam that lost its student because of it. */
+.miniatura.destello {
+  animation: destello-azul 1.5s ease;
+}
+
+.miniatura.destello-error {
+  animation: destello-rojo 1.5s ease;
+}
+
+/* A zero-width ring is invisible (an outer shadow isn't drawn under the
+   element), so the start/end frames can use the halo colour as is. */
+@keyframes destello-azul {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--color-primario-halo);
+  }
+  25%,
+  60% {
+    box-shadow: 0 0 0 5px var(--color-primario-halo);
+  }
+}
+
+@keyframes destello-rojo {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--color-error-halo);
+  }
+  25%,
+  60% {
+    box-shadow: 0 0 0 5px var(--color-error-halo);
+  }
+}
+
+/* Brief pulse on the card a HUD row just jumped to. */
+.miniatura.resaltado {
+  animation: pulso-resaltado 1.2s ease;
+}
+
+@keyframes pulso-resaltado {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--color-primario-halo);
+  }
+  30% {
+    box-shadow: 0 0 0 6px var(--color-primario-halo);
+  }
+}
+
+/* Undo notice after a student reassignment (bottom-left, clear of the
+   bottom-right "↓" button). */
+/* Above the round undo button; narrow and taller so it covers less of the
+   exams: text, then "Deshacer" under it. */
+.aviso-deshacer {
+  position: fixed;
+  left: 1.5rem;
+  bottom: 5rem;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  max-width: min(90vw, 15rem);
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--radio);
+  background: var(--color-oscuro);
+  color: var(--color-texto-inverso);
+  font-size: var(--texto-medio);
+  box-shadow: var(--sombra-flotante);
+}
+
+.aviso-deshacer button {
+  flex-shrink: 0;
+  border: none;
+  background: none;
+  color: var(--color-primario-claro);
+  font-weight: 600;
+  font-size: var(--texto-medio);
+  cursor: pointer;
+}
+
+/* The assign screen's card: who the exam goes to, as text (the
+   "Asignar a…" box under it changes it). */
+/* The assign card's text, left-aligned like the "Asignar a…" box under
+   it: the student's name was asked for, the
+   lines around it follow so the card reads as one column. */
+#asignaciones .miniatura {
+  text-align: left;
+}
+
+#asignaciones .fila-dudoso {
+  justify-content: flex-start;
+}
+
+/* Large: it's read against the handwritten name right above it. */
+.miniatura .alumno-asignado {
+  margin: 0.35rem 0 0.2rem;
+  font-weight: 600;
+  font-size: var(--texto-nombre);
+  color: var(--color-texto);
+}
+
+/* The name on the left, the exam's page, model and group on the right of
+   the same row; on a narrow card the details drop under the name. */
+.fila-asignado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+
+.miniatura .datos-examen {
+  margin: 0;
+  text-align: right;
+}
+
+.miniatura .alumno-asignado.vacio {
+  color: var(--color-error);
+}
+
+/* Both dialogs share one look: no border, the dialog shadow, the same
+   backdrop. */
+#dialogo-acerca-de,
+.dialogo-pagina {
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: none;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-dialogo);
+}
+
+#dialogo-acerca-de::backdrop,
+.dialogo-pagina::backdrop {
+  background: var(--color-velo);
+}
+
+/* Centred, like a Mac "About" window; Esc or
+   a click outside close it, and so does its button. */
+#dialogo-acerca-de {
+  padding: 1.5rem;
+  max-width: 400px;
+  text-align: center;
+}
+
+#dialogo-acerca-de p {
+  margin: 0.4rem 0;
+}
+
+#dialogo-acerca-de .btn-secundario {
+  margin: 1rem 0 0;
+}
+
+/* The app's own question / notice (dialogo.js): the text, then the
+   buttons on the right, the action last. */
+.dialogo-pregunta {
+  max-width: min(92vw, 440px);
+  padding: 1.25rem 1.5rem;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  border: none;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-dialogo);
+}
+
+.dialogo-pregunta::backdrop {
+  background: var(--color-velo);
+}
+
+.dialogo-pregunta p {
+  margin: 0 0 1rem;
+  line-height: 1.45;
+}
+
+.botones-dialogo {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.botones-dialogo button {
+  margin: 0;
+}
+
+#dialogo-acerca-de h2 {
+  margin-top: 0;
+}
+
+.icono-acerca-de {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 0.75rem;
+  border-radius: var(--radio-icono);
+}
+
+/* Splits screen: the magnifier only shows on hover (it would clutter a
+   grid of dozens of thumbnails), and while focused for keyboard users. */
+.miniaturas-grid .btn-vista {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.miniaturas-grid .miniatura:hover .btn-vista,
+.miniaturas-grid .btn-vista:focus-visible {
+  opacity: 1;
+}
+
+.dialogo-pagina {
+  max-width: min(92vw, 1000px);
+  max-height: 94vh;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.cabecera-dialogo-pagina {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.cabecera-dialogo-pagina .btn-secundario {
+  margin: 0;
+}
+
+.dialogo-pagina img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(94vh - 5rem);
+  margin: 0 auto;
+  border: 1px solid var(--color-borde);
+}
+
+/* A clickable card reached with Tab (hacerPulsable): a clear ring. */
+.miniatura:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+/* Bottom rows wrap rather than squeeze their buttons into three lines. */
+.fila-navegacion {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fila-navegacion button {
+  white-space: nowrap;
+}
+
+/* Narrow windows (a Mac window at half the screen, a phone): the app's
+   name only, smaller round buttons, room at the bottom so they never sit
+   on the last row of buttons. */
+@media (max-width: 760px) {
+  .subtitulo-app {
+    display: none;
+  }
+
+  header {
+    padding: 0.75rem 1rem;
+  }
+
+  main {
+    padding: 1rem 0.75rem 4.5rem;
+  }
+
+  .paso {
+    padding: 1rem;
+  }
+
+  .btn-historial-deshacer,
+  .btn-ir-final {
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0.5rem;
+    bottom: 0.75rem;
+  }
+
+  .btn-historial-deshacer {
+    left: 0.75rem;
+  }
+
+  .btn-ir-final {
+    right: 0.75rem;
+  }
+
+  .aviso-deshacer {
+    left: 0.75rem;
+    bottom: 3.75rem;
+  }
+
+  /* No free space beside the column: the HUD sits at the bottom, left of
+     the "go to end" arrow, instead of over the step's title. */
+  .hud {
+    top: auto;
+    bottom: 0.75rem;
+    right: 3.75rem;
+    flex-direction: column-reverse;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   In-app help (ayuda.js, explicaciones.js): the "Ayuda" button beside each
+   screen's title, the side panel, "Cómo funciona esta pantalla", the ⓘ on
+   warnings and its box, and "Señálamelo".
+   --------------------------------------------------------------------------- */
+
+.cabecera-paso {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.cabecera-paso h2 {
+  margin: 0;
+}
+
+.btn-ayuda {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: var(--texto-medio);
+  cursor: pointer;
+}
+
+.btn-ayuda svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.btn-ayuda:hover,
+.btn-ayuda[aria-expanded="true"] {
+  border-color: var(--color-primario);
+  background: var(--color-primario-fondo);
+  color: var(--color-primario-oscuro);
+}
+
+.como-funciona {
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  padding: 0.6rem 0.9rem;
+  margin: 0 0 1rem;
+  font-size: var(--texto-medio);
+}
+
+.como-funciona summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.como-funciona ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  line-height: 1.45;
+}
+
+/* The panel: a column on the right; the page makes room for it. */
+.panel-ayuda {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1100;
+  width: 22rem;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 1.25rem 1.25rem 2rem;
+  background: var(--color-superficie);
+  border-left: 1px solid var(--color-borde);
+  box-shadow: var(--sombra-flotante);
+  font-size: var(--texto-medio);
+  line-height: 1.45;
+}
+
+body.ayuda-abierta {
+  padding-right: 22rem;
+}
+
+body.ayuda-abierta .hud {
+  right: 23rem;
+}
+
+body.ayuda-abierta .btn-ir-final {
+  right: 23.5rem;
+}
+
+/* With the panel open the column has no room beside it, whatever the
+   window: the HUD shrinks to dots and totals, as under 1400px. */
+body.ayuda-abierta .hud {
+  width: auto;
+  align-items: flex-end;
+}
+
+body.ayuda-abierta .hud:not(:hover):not(:has(:focus-visible)) .hud-titulo .hud-texto,
+body.ayuda-abierta .hud:not(:hover):not(:has(:focus-visible)) .hud-contador .hud-texto {
+  display: none;
+}
+
+body.ayuda-abierta .hud:not(:hover):not(:has(:focus-visible)) .hud-lista {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+body.ayuda-abierta .hud:not(:hover):not(:has(:focus-visible)) .hud-contador .hud-num {
+  display: inline;
+}
+
+body.ayuda-abierta .hud:hover,
+body.ayuda-abierta .hud:has(:focus-visible) {
+  width: 15rem;
+  align-items: stretch;
+}
+
+.cabecera-ayuda {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.cabecera-ayuda h2 {
+  margin: 0;
+  font-size: var(--texto-grande);
+}
+
+.cabecera-ayuda h2:focus {
+  outline: none;
+}
+
+.btn-cerrar-ayuda {
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  padding: 0.45rem;
+  border: none;
+  border-radius: var(--radio-circulo);
+  background: var(--color-secundario-fondo);
+  color: var(--color-texto);
+  cursor: pointer;
+}
+
+.btn-cerrar-ayuda:hover {
+  background: var(--color-secundario-fondo-hover);
+}
+
+.btn-cerrar-ayuda svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.ayuda-que-hacer {
+  margin: 0 0 1rem;
+}
+
+.ayuda-seccion {
+  margin-bottom: 1rem;
+}
+
+.ayuda-seccion h3 {
+  margin: 0 0 0.5rem;
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-texto-tenue);
+}
+
+.ayuda-elementos,
+.ayuda-atajos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ayuda-elementos li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.ayuda-elementos {
+  gap: 0.9rem;
+}
+
+.ayuda-cuerpo {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.ayuda-descripcion {
+  margin: 0;
+}
+
+.ayuda-ninguno {
+  font-size: var(--texto-pequeno);
+  color: var(--color-texto-tenue);
+}
+
+/* A sample of how each thing looks on the screen. */
+.ayuda-muestra {
+  flex: 0 0 auto;
+  margin-top: 0.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  height: 1.2rem;
+  color: var(--color-texto-secundario);
+}
+
+.ayuda-muestra svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.muestra-corte {
+  padding: 0 0.5rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-primario);
+  color: var(--color-texto-inverso);
+  font-size: var(--texto-pequeno);
+}
+
+.muestra-aviso,
+.muestra-error {
+  width: 1.6rem;
+  box-sizing: border-box;
+  border-radius: var(--radio-pequeno);
+}
+
+.muestra-aviso {
+  background: var(--color-aviso-fondo);
+  border: 2px solid var(--color-aviso);
+}
+
+.muestra-error {
+  background: var(--color-error-fondo);
+  border: 2px solid var(--color-error);
+}
+
+.muestra-interruptor {
+  gap: 0;
+}
+
+.muestra-interruptor span {
+  width: 0.8rem;
+  height: 1rem;
+}
+
+.muestra-interruptor span:first-child {
+  border-radius: var(--radio-pequeno) 0 0 var(--radio-pequeno);
+  background: var(--color-primario);
+}
+
+.muestra-interruptor span:last-child {
+  border-radius: 0 var(--radio-pequeno) var(--radio-pequeno) 0;
+  background: var(--color-error);
+}
+
+.ayuda-atajos kbd {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 1px solid var(--color-borde);
+  border-bottom-width: 2px;
+  border-radius: var(--radio-pequeno);
+  background: var(--color-fondo);
+  font: inherit;
+  font-size: var(--texto-pequeno);
+}
+
+.ayuda-problema {
+  margin-bottom: 0.4rem;
+}
+
+.ayuda-problema summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.ayuda-problema p {
+  margin: 0.3rem 0 0.6rem;
+  color: var(--color-texto-secundario);
+}
+
+/* "Señálamelo": a white veil over the whole window -- the screen, the HUD,
+   the round buttons, everything -- and what's pointed at lifted above it
+   with a blue ring (only dimming the cards
+   left the rest at full strength). Under the panel (1100), the pointing
+   notice and the ⓘ box; over the HUD (900) and the round buttons (1000).
+   Nothing between the page and a card makes a stacking context, so a
+   lifted switch inside a card rises above the veil on its own. */
+body.senalando::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: var(--color-velo-claro);
+  pointer-events: none;
+}
+
+.senalada {
+  z-index: 1055 !important;
+  box-shadow: var(--sombra-senalada) !important;
+  border-radius: var(--radio);
+  transition: box-shadow 0.2s;
+}
+
+/* An element that isn't positioned can't take a z-index: ayuda.js adds
+   this to those only, so a fixed one (the HUD) stays fixed. */
+.senalada-elevada {
+  position: relative;
+}
+
+.aviso-senalar {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  z-index: 1060;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: min(90vw, 36rem);
+  padding: 0.6rem 0.9rem;
+  border-radius: var(--radio);
+  background: var(--color-oscuro);
+  color: var(--color-texto-inverso);
+  box-shadow: var(--sombra-flotante);
+  font-size: var(--texto-medio);
+}
+
+.aviso-senalar button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-primario-claro);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The ⓘ on a card's warning line, and the box it opens. */
+.btn-explicar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-left: 0.2rem;
+  padding: 0.15rem;
+  border: none;
+  border-radius: var(--radio-circulo);
+  background: none;
+  color: inherit;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.btn-explicar:hover,
+.btn-explicar[aria-expanded="true"] {
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-icono);
+}
+
+.btn-explicar svg {
+  width: 100%;
+  height: 100%;
+}
+
+.explicacion {
+  position: fixed;
+  z-index: 1200;
+  width: min(20rem, calc(100vw - 16px));
+  box-sizing: border-box;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: var(--sombra-dialogo);
+  font-size: var(--texto-medio);
+  line-height: 1.45;
+}
+
+.explicacion p,
+.explicacion ul {
+  margin: 0 0 0.5rem;
+}
+
+.explicacion ul {
+  padding-left: 1.2rem;
+}
+
+.explicacion-titulo,
+.explicacion-subtitulo {
+  font-weight: 600;
+}
+
+.explicacion-botones {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+/* A narrow window: the panel covers the page instead of sharing it. */
+@media (max-width: 760px) {
+  .panel-ayuda {
+    width: 100%;
+  }
+
+  body.ayuda-abierta {
+    padding-right: 0;
+  }
+
+  .cabecera-paso {
+    flex-wrap: wrap;
+  }
+}
+
+/* "Reducir movimiento": no glides, flashes or pulses (the spinner still
+   turns: it says the work is going on). Scrolls: comportamientoDesplazamiento(). */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.rueda-progreso),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The assign card's header frame: ‹ › to step through the exam's front
+   pages, a button opening the whole exam, and the page shown when it
+   isn't the cover. Same round look as the
+   corner zoom icon. */
+.vista-encabezado .ir-anterior,
+.vista-encabezado .ir-siguiente {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.vista-encabezado .ir-anterior {
+  right: auto;
+  left: 0.4rem;
+}
+
+.vista-encabezado .ver-examen {
+  top: auto;
+  bottom: 0.4rem;
+}
+
+.btn-vista:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rotulo-pagina {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  z-index: 3;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-oscuro);
+  color: var(--color-texto-inverso);
+  font-size: var(--texto-pequeno);
+  line-height: 1.4;
+}
+
+/* The student's group, next to the name, not bold, smaller. */
+.grupo-asignado {
+  font-weight: 400;
+  font-size: var(--texto-normal);
+  color: var(--color-texto-secundario);
+}
+
+/* Where the name was read, when it isn't the cover: information. */
+.miniatura .nota-leido {
+  margin: 0.1rem 0 0.2rem;
+  color: var(--color-texto-secundario);
+}
+
+/* The enlarged page's ‹ › buttons. */
+.btn-icono {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+}
+
+.btn-icono svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.btn-secundario.activo {
+  background: var(--color-primario);
+  color: var(--color-texto-inverso);
+}
+
+/* The cleaning screen's folds (the doubtful pages and the blank ones under
+   the statement's roles): one look; the doubtful one with an amber dot
+   and its whole-pack buttons in the title row. */
+.pliegue-paginas > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+
+.pliegue-paginas > summary::before {
+  flex-shrink: 0;
+}
+
+.titulo-pliegue {
+  flex: 1;
+}
+
+.punto-aviso {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-right: 0.45rem;
+  border-radius: var(--radio-circulo);
+  background: var(--color-aviso);
+}
+
+.pliegue-paginas .miniaturas-grid {
+  margin: 0.75rem 0 0.25rem;
+}
+
+/* The answer faces' bulk switch and sort. */
+.fila-masivo {
+  justify-content: space-between;
+}
+
+.orden-caras {
+  font-size: var(--texto-medio);
+  cursor: pointer;
+}
+
+/* Splits screen: every page that starts an exam says so, in blue, even
+   on an amber or red card (whose colour hid the split's blue). */
+.etiqueta-corte {
+  display: none;
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  z-index: 2;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-primario);
+  color: var(--color-texto-inverso);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.miniatura.activa .etiqueta-corte {
+  display: block;
+}

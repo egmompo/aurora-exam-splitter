@@ -1,0 +1,311 @@
+---
+title: "Aurora — tutorial"
+date: 2026-12-01
+---
+
+# Aurora: tutorial
+
+Aurora separa un PDF con todos los exámenes escaneados en un PDF por
+estudiante y los prepara en un ZIP: para Moodle, con un PDF por estudiante
+o, sin tablas de Moodle, numerados. Esta guía explica qué
+preparar, qué hace cada pantalla y cómo funciona por dentro, sin entrar en
+fórmulas.
+
+## 1. Lo esencial
+
+- **Todo ocurre en tu ordenador.** Aurora abre una página en tu navegador,
+  pero ningún archivo sale de tu equipo. Al pulsar «Salir» (o una hora
+  después de cerrar la página) se borra todo lo que cargaste y generaste.
+- **No se escribe nada hasta el final.** Puedes revisar y corregir todo;
+  el ZIP solo se crea al pulsar «Generar y descargar ZIP».
+- **Aurora propone y tú confirmas.** Lo que no tiene claro sale en
+  **ámbar** («échale un vistazo»); lo que causaría un problema, en
+  **rojo**. El recuadro flotante de la derecha cuenta ambos y te lleva a
+  cada uno.
+- **La ayuda está en cada pantalla.** El botón **«Ayuda»**, junto al
+  título, abre a la derecha qué hacer ahí y qué significa cada cosa; con
+  **«Señálamelo»**, Aurora te lo señala en la pantalla. Cada aviso de una
+  tarjeta lleva una **ⓘ** que explica por qué sale y qué hacer. Las
+  pantallas de revisión empiezan con «Cómo funciona esta pantalla», abierto
+  la primera vez.
+
+## 2. Antes de empezar
+
+### Escanear
+
+- **A doble cara**, siempre: cada hoja son dos páginas del PDF, aunque una
+  cara esté en blanco. **No actives** en el escáner la opción de omitir
+  páginas en blanco: desplazaría todas las páginas siguientes.
+- **Cada examen empieza por su portada.** Sin el examen original, el PDF
+  debe empezar por una portada.
+- Puedes escanear el montón **en varias partes**: carga todos los PDF y
+  ordénalos en la lista; un examen puede empezar en un PDF y acabar en el
+  siguiente. Si un PDF que no es el último tiene un número impar de
+  páginas, Aurora te avisa: probablemente falta una cara en blanco.
+- No pasa nada si alguna hoja entra **del revés** o la portada **dada la
+  vuelta**: Aurora lo detecta, lo corrige y te lo indica.
+
+### Qué descargar de Moodle (opcional)
+
+| Archivo | De dónde | Qué aporta |
+|---|---|---|
+| **Tabla de grupos** | La lista de participantes del curso, exportada con las columnas Nombre, Apellido(s), Número de ID y **Grupos** | Los nombres de los estudiantes y su grupo |
+| **Tabla de la tarea** | La hoja de calificaciones descargada de la tarea | Los identificadores de Moodle para subir los PDF a la tarea |
+
+Valen `.ods`, `.xlsx`, `.xls` y `.csv`. Si el «Número de ID» viene como
+correo (`198412345@alumnos.universidad.es`), Aurora se queda con lo que va
+antes de la @.
+
+### Qué obtienes según lo que cargues
+
+| Cargas | Aurora… | El ZIP contiene |
+|---|---|---|
+| Solo el PDF | solo separa los exámenes | `0001.pdf`, `0002.pdf`… en el orden del escaneo |
+| + la tabla de grupos | lee los nombres | un PDF por estudiante, `Nombre Apellidos_ID.pdf`, que al final puedes separar en una carpeta por grupo |
+| + la tabla de la tarea | lee los nombres | carpetas listas para la subida masiva a la tarea de Moodle |
+| + las dos | lee los nombres y el grupo escrito | lo anterior; al final eliges si separarlo por grupo, en un ZIP por grupo o en uno solo |
+
+### Otros archivos (opcionales, en «Más opciones»)
+
+- **El examen original** (un PDF por modelo): Aurora busca en el escaneo
+  la página más parecida a su portada, así que el PDF ya no tiene que
+  empezar por una portada; además asocia cada examen a su modelo y limpia
+  mucho mejor el enunciado.
+- **Otras hojas impresas** (fórmulas, tablas…): para reconocerlas al
+  limpiar. Nunca se toman por un modelo ni por una portada.
+
+## 3. Pantalla a pantalla
+
+### 1. Cargar archivos
+
+Arrastra cada archivo a su recuadro (o haz clic en el recuadro para
+elegirlo). Cada uno se comprueba al momento: verás «28 páginas», «78
+estudiantes · 3 grupos»… o un error en ese recuadro. Un archivo aceptado
+aparece como una etiqueta con una **×** para quitarlo. Bajo las tablas de
+Moodle, una línea te dice qué vas a obtener.
+
+**Más opciones** (plegado): el examen original, otras hojas impresas, las
+palabras de los modelos y la limpieza de los PDF. Su título resume lo que
+has puesto dentro («· 2 originales · limpiar el enunciado»), y se abre solo
+si hay algo puesto.
+
+**Examen original, modelos y hojas adicionales** (dentro de «Más opciones»): primero
+el examen original (uno por modelo) y las otras hojas impresas; sin el
+original, el PDF debe empezar por una portada. Si la portada dice «Modelo A», «Tipo 2»,
+«Versión 1»…, Aurora lo reconoce sola. Si tus exámenes se distinguen por
+otras palabras, añádelas en «Palabras clave para distinguir los modelos» (cuentan
+salvo que haya dos originales de modelo o más, que mandan):
+
+- Escribe las palabras de cada modelo, por ejemplo **FINAL** y **PARCIAL**:
+  cada examen va al modelo cuya palabra lleva su portada.
+- Una palabra que está en casi todas las portadas se toma como etiqueta, y
+  el modelo es la palabra que la sigue: con **EXAMEN**, los modelos serán
+  «EXAMEN FINAL» y «EXAMEN PARCIAL» (si van justo detrás).
+- Con una sola palabra (por ejemplo, solo FINAL), los demás exámenes van a
+  «Otro».
+
+**Limpiar los PDF**: quitar del PDF de cada estudiante el
+enunciado (las páginas impresas, salvo la portada) y las caras en blanco de
+las hojas de respuesta. Antes de generar el ZIP verás qué se quitaría.
+
+**Modo de revisión**: una barra de menos a más revisión.
+
+| Nivel | Qué ves |
+|---|---|
+| Completa | todas las páginas y todos los exámenes |
+| Moderada (por defecto) | en cada pantalla, solo lo dudoso (ámbar) y los problemas (rojo); «Ver todo» enseña el resto |
+| Mínima | como la moderada, pero se salta las pantallas sin nada dudoso, y las páginas seguro en blanco se quitan sin enseñarlas |
+| Nadie al volante | ninguna pantalla de revisión: del análisis pasa directamente a «Confirmar» |
+
+Las dos últimas son arriesgadas: lo que Aurora da por bueno no lo verás.
+
+Pulsa **«Analizar los exámenes»**.
+
+### 2. Procesando
+
+Una barra por fase, cada una con su tiempo restante, y encima el tiempo
+restante en total (aproximado: se ajusta a la velocidad de tu equipo en
+los primeros segundos):
+
+- **Buscar las portadas**: lee la parte de arriba de cada página impar. Es
+  la fase larga (unos 11 minutos para 3.700 páginas en el equipo de
+  pruebas).
+- **Leer los nombres escritos** (con alguna tabla de Moodle): un par de
+  minutos más.
+- **Comparar con los originales** y/o **Buscar las páginas en blanco**
+  (con los originales o alguna opción de limpieza).
+
+Si te has equivocado de archivo, «Cancelar» te lleva a la carga.
+
+### 3. Revisar y editar los cortes
+
+Las páginas impares en miniatura; las que empiezan un examen, resaltadas,
+con el número de páginas del examen debajo.
+
+- **Un clic en una página** añade o quita un corte ahí. La lupa la amplía.
+- En **ámbar**: un corte que no parece una portada, una página sin corte
+  que sí lo parece, una de parecido dudoso, un examen con muchas más o
+  muchas menos páginas que los demás, o páginas antes del primer corte (no
+  irían en ningún PDF).
+- En **rojo**: más cortes que estudiantes.
+- Cada página donde empieza un examen lleva la etiqueta azul **«Corte»**,
+  aunque la tarjeta esté en ámbar. Al pulsar una página de parecido dudoso,
+  deja de estar en ámbar: ya lo has decidido tú.
+- Con el teclado: **Tab** llega a cada página e **Intro** hace lo mismo que
+  el clic.
+- **«Deshacer»** (en el aviso, el botón redondo de abajo a la izquierda, o
+  **⌘Z** en el Mac, **Ctrl+Z** en Windows y Linux) revierte los cambios
+  uno a uno, y lo deja todo como estaba, también lo que estaba en ámbar.
+  Funciona igual en los modelos, los estudiantes y la limpieza.
+- Unas notas indican las páginas que se han girado, las hojas que se han
+  dado la vuelta y, con varios PDF, dónde empieza cada uno.
+
+### Revisar los modelos (si hay dos modelos o más)
+
+Una tarjeta por examen, en cuadrícula: la línea de la portada donde se ha
+leído el modelo, enmarcada (si no se ha leído nada, la parte de arriba
+entera). Debajo, un botón por modelo y «Sin modelo». Con los originales,
+cada modelo se llama como dice su portada («Modelo A»), o, si no dice
+nada, como su archivo. Los modelos van por orden alfabético.
+
+- En **ámbar**: no se ha podido leer el modelo, o no coincide con el del
+  original. Pulsa el modelo correcto; pulsar el que ya está marcado lo
+  confirma.
+- Los exámenes «Sin modelo» van a su propio ZIP.
+
+### Asignar estudiantes (con alguna tabla de Moodle)
+
+Una tarjeta por examen: la cabecera de su portada y, debajo, en grande, el
+estudiante que Aurora ha leído, con su grupo, para compararlo con lo
+escrito. A la derecha, dónde está la portada en tu PDF («Página 52 de
+examenes102.pdf») y el modelo.
+
+- **Un recuadro azul** marca dónde ha leído Aurora el nombre (línea
+  continua) y el grupo (discontinua). Si una página no tiene recuadro, el
+  nombre no se ha leído ahí; un nombre dudoso suele no tenerlo.
+- **Las flechas ‹ ›** sobre la cabecera pasan por las demás páginas del
+  examen (las hojas de respuesta), por si el nombre está en otra hoja; el
+  botón de abajo a la derecha abre el examen entero, página a página.
+- Si el estudiante no escribió el nombre en la portada pero sí en una hoja,
+  la tarjeta se abre en esa hoja y lo dice («Nombre leído en esta página, no
+  en la portada»).
+
+- **Nombre dudoso** (ámbar, con su porcentaje): compara con lo escrito y
+  pulsa **«Confirmar»**, o elige otro.
+- Para cambiarlo, pulsa **«Asignar a…»**: aparecen los sugeridos (con su
+  probabilidad) y los estudiantes sin asignar; o escribe parte del nombre o
+  del ID, como en un buscador. Uno que ya está en otro examen sale en rojo
+  («ya en otro examen»): si lo eliges, ese otro examen recibe su siguiente
+  candidato más probable, en ámbar para que lo confirmes (o se queda sin
+  estudiante, en rojo).
+- **«Ir al examen de…»**, arriba, busca a un estudiante y salta a su
+  examen.
+- **«Zona del nombre: Ajustar / Redibujar»**: arrastra sobre una cabecera
+  para marcar dónde se escribe el nombre; todas las tarjetas se amplían
+  ahí («Quitar zoom» lo deshace). Aurora ya la propone a partir de los
+  nombres leídos.
+- **«Cabecera: Más / Menos»** enseña más o menos altura de la portada, por
+  si el nombre queda cortado.
+- **«Deshacer»** (o **⌘Z** / **Ctrl+Z**) revierte los cambios uno a uno.
+
+### Limpieza de los PDF (con alguna opción de limpieza)
+
+- **Enunciado**: una tarjeta por página del examen (la portada y cada
+  página del enunciado; con los originales, agrupadas por modelo), con
+  **Mantener | Quitar** para todos los exámenes a la vez. Si la mayoría
+  escribe en una página, se propone mantenerla. Las páginas con algo
+  escrito de lo que quitas aparecen en un apartado plegable, y se mantienen
+  salvo que las quites («Mantener todas» / «Quitar todas»).
+- **Caras en blanco de las hojas de respuesta**, todas juntas, cada una
+  con el estudiante al que pertenece y su página en tu PDF: las que están
+  en blanco se quitan; las dudosas (ámbar) se mantienen salvo que pulses su
+  mitad roja.
+- **«Dudosas: Mantener todas | Quitar todas»** cambia todas las dudosas a la
+  vez; luego corriges las pocas que no. Siguen en ámbar, porque aún no las
+  has mirado. Con **«Ordenar por lo escrito, de más a menos»**, las que
+  tienen más escrito quedan al principio, juntas.
+- La lupa amplía la página; con ‹ › (o las flechas del teclado) pasas a la
+  anterior o la siguiente.
+- Las miniaturas tienen el contraste aumentado para que se vea el lápiz
+  flojo.
+
+Quitar una página con una respuesta la pierde; mantener una en blanco no
+cuesta nada. Por eso, ante la duda, Aurora mantiene.
+
+### Confirmar
+
+Un resumen de lo que se va a generar: cuántos PDF o carpetas, por modelo y
+por grupo; cuántos exámenes van aparte y por qué; cuántas páginas se
+quitan; qué no se ha revisado según el modo elegido.
+
+- **«Cómo organizar la descarga»** (con modelos o grupos): separar por
+  modelo y/o por grupo y, en **«Formato»**, **un ZIP por cada grupo**
+  (listos para Moodle) o **un único ZIP con una carpeta por cada grupo**,
+  pensado para corregir (o «por cada modelo», «por cada grupo y modelo»,
+  según lo que separes); dentro, cada estudiante conserva su carpeta de Moodle.
+- **«Generar y descargar ZIP»** crea y descarga todos los ZIP (el
+  navegador puede pedir permiso para descargar varios archivos). Una nota
+  dice dónde quedan: en la carpeta de descargas del navegador (normalmente
+  «Descargas»), con el nombre de cada ZIP.
+- El ZIP de **casos especiales** recoge, aparte, los exámenes sin
+  estudiante y, para Moodle, los de estudiantes sin identificador de
+  Moodle, con nombres que empiezan por `00-` para que no se pasen por alto.
+
+«Empezar de nuevo» conserva las palabras de los modelos, los originales y
+las opciones, para procesar otro grupo del mismo examen. Si aún no has
+descargado algo, pregunta antes («Cancelar» o «Empezar de nuevo»); lo
+mismo «Salir».
+
+## 4. Cómo funciona por dentro
+
+- **Qué se lee y cuándo.** El análisis mira sobre todo las páginas impares
+  (en un escaneo a doble cara, ahí están todas las portadas): de cada una
+  se lee solo la parte de arriba, una vez. Es la fase larga, unos 11
+  minutos para 3.700 páginas en el equipo de pruebas. Leer los nombres
+  apenas añade un par de minutos, porque aprovecha lo ya leído.
+- **El OCR solo se usa para leer texto**: los nombres, el grupo y las
+  palabras del modelo. Todo lo demás (dónde empieza cada examen, si una
+  página está en blanco, a qué página del original corresponde) se decide
+  por el aspecto de las páginas, no leyendo.
+- **Las portadas se reconocen por su aspecto**, no leyendo texto: la parte
+  de arriba de cada página impar se reduce a una cuadrícula de tinta y se
+  compara con la de una portada (la primera página, o la del original).
+  Por eso no hace falta ninguna palabra clave.
+- **Los nombres se leen** en la portada y en las hojas de respuesta, y se
+  comparan con cada estudiante de la tabla de Moodle usando las
+  probabilidades del propio reconocedor de texto, letra a letra. De ahí sale
+  una probabilidad por estudiante; cada estudiante va a un solo examen, y lo
+  que no llega al 90 % queda como dudoso.
+- **El grupo escrito** (con la tabla de grupos) es una pista más, nunca un
+  filtro: si alguien se equivoca de grupo pero escribe bien su nombre,
+  manda el nombre.
+- **Corregir solo lo dudoso suele bastar:** cuando un examen se queda con
+  el estudiante de otro, al corregirlo ese otro examen pasa a ámbar, y así
+  sale a la luz la cadena entera.
+- **Las páginas en blanco** se miden comparando cada página con la plantilla
+  impresa de las de su tipo (la mediana de todas): lo que sobra es lo que
+  escribió el estudiante.
+
+- **Qué se guarda y dónde.** Mientras trabajas, los archivos cargados y lo
+  que se genera están en una carpeta temporal de tu ordenador; las
+  opciones que eliges (la zona del nombre, el modo de revisión…) se
+  recuerdan en el navegador. Nada se escribe donde tú no lo pidas: los
+  ZIP solo aparecen en tu carpeta de descargas al pulsar «Generar y
+  descargar ZIP». Al pulsar «Salir», o una hora después de cerrar la
+  página, la carpeta temporal se borra entera; si la aplicación se cerró
+  de golpe, se borra al abrirla la próxima vez.
+
+Para quien quiera el detalle técnico (en inglés): cada fase paso a paso en
+[`docs/development/WORKFLOW.md`](development/WORKFLOW.md) y las fórmulas en
+[`docs/development/MATHEMATICAL_MODEL.md`](development/MATHEMATICAL_MODEL.md).
+
+## 5. Problemas frecuentes
+
+| Ves… | Qué pasa | Qué hacer |
+|---|---|---|
+| «Solo se ha encontrado una portada» | el PDF no empieza por una portada | carga el examen original, o comprueba el escaneo |
+| Aviso de número impar de páginas en un PDF | el escáner omitió una cara en blanco | vuelve a escanear esa parte a doble cara, o revisa los cortes con cuidado |
+| Muchos cortes en ámbar | portadas muy distintas entre sí, o escaneo irregular | revisa esos cortes; con el original suele mejorar |
+| Muchos nombres dudosos | letra difícil, o una tabla de Moodle con muchos más estudiantes que exámenes | usa una tabla solo con los que se presentaron (o pocos más) |
+| Exámenes «Sin modelo» | no se leyó la palabra del modelo | elígelo en «Revisar los modelos», o añade las palabras clave de los modelos (en «Más opciones») |
+| Un examen con el doble de páginas | falta un corte: dos exámenes juntos | añade el corte en la portada que falta |

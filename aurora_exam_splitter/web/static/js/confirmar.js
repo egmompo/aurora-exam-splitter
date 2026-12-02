@@ -138,6 +138,7 @@ function renderizarResumenConfirmar() {
   document.getElementById("texto-varios-zips").textContent = `Un ZIP por cada ${cada}, listo para subir a Moodle`;
   document.getElementById("texto-un-zip").textContent = `Un único ZIP con una carpeta por cada ${cada}, listo para corregir`;
   document.getElementById("fila-formato-zip").classList.toggle("oculto", lotes.length < 2 || !aMoodle);
+  document.getElementById("fila-guia-subir").classList.toggle("oculto", !aMoodle);
   const textoZips = document.getElementById("texto-zips-confirmar");
   if (!aMoodle) {
     // One ZIP of PDFs: numbered, or named after each student.

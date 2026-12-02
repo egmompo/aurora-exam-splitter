@@ -12,6 +12,7 @@
 <header>
   <h1>Aurora<span class="subtitulo-app"> — Separador de exámenes</span></h1>
   <div class="header-acciones">
+    <button id="btn-ayuda" class="btn-secundario btn-ayuda" type="button" aria-controls="panel-ayuda" aria-expanded="false">Ayuda</button>
     <button id="btn-acerca-de" class="btn-secundario">Acerca de</button>
     <button id="btn-salir" class="btn-secundario btn-peligro">Salir</button>
   </div>
@@ -38,6 +39,7 @@
       <div class="dropzone compacta" id="drop-grupos" data-tipo="grupos">
         <p><strong>Tabla de grupos</strong></p>
         <p class="nota-ayuda">Los participantes del curso, con su columna «Grupos»: nombres y grupos.</p>
+        <button type="button" class="btn-enlace enlace-guia" data-guia="tabla-grupos">¿Cómo la descargo?</button>
         <p class="nombre-archivo" id="nombre-grupos">Ningún archivo</p>
         <p class="mensaje-campo" id="error-grupos"></p>
         <ul class="lista-originales" id="chip-grupos"></ul>
@@ -46,6 +48,7 @@
       <div class="dropzone compacta" id="drop-moodle" data-tipo="moodle">
         <p><strong>Tabla de la tarea</strong></p>
         <p class="nota-ayuda">La hoja de calificaciones de la tarea: para subir los exámenes a Moodle.</p>
+        <button type="button" class="btn-enlace enlace-guia" data-guia="tabla-tarea">¿Cómo la descargo?</button>
         <p class="nombre-archivo" id="nombre-moodle">Ningún archivo</p>
         <p class="mensaje-campo" id="error-moodle"></p>
         <ul class="lista-originales" id="chip-moodle"></ul>
@@ -53,6 +56,22 @@
       </div>
     </div>
     <p id="resumen-salida" class="info-simple"></p>
+
+    <fieldset class="caja-opciones opciones-revision">
+      <legend>Modo de revisión</legend>
+      <div class="control-revision">
+        <input type="range" id="rango-revision" min="0" max="3" step="1" value="2" aria-label="Modo de revisión">
+        <div class="ticks-revision" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="marcas-revision" aria-hidden="true">
+          <span data-nivel="0">Nadie al volante</span>
+          <span data-nivel="1">Mínima</span>
+          <span data-nivel="2">Moderada</span>
+          <span data-nivel="3">Completa</span>
+        </div>
+      </div>
+      <p id="descripcion-revision"></p>
+      <p id="aviso-revision" class="mensaje-aviso oculto"></p>
+    </fieldset>
 
     <details id="mas-opciones" class="mas-opciones">
       <summary>Más opciones <span id="resumen-mas-opciones" class="resumen-plegable"></span></summary>
@@ -97,22 +116,6 @@
         <p class="nota-ayuda sangria">Las caras que los estudiantes no han usado.</p>
       </fieldset>
     </details>
-
-    <fieldset class="caja-opciones opciones-revision">
-      <legend>Modo de revisión</legend>
-      <div class="control-revision">
-        <input type="range" id="rango-revision" min="0" max="3" step="1" value="2" aria-label="Modo de revisión">
-        <div class="ticks-revision" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-        <div class="marcas-revision" aria-hidden="true">
-          <span data-nivel="0">Nadie al volante</span>
-          <span data-nivel="1">Mínima</span>
-          <span data-nivel="2">Moderada</span>
-          <span data-nivel="3">Completa</span>
-        </div>
-      </div>
-      <p id="descripcion-revision"></p>
-      <p id="aviso-revision" class="mensaje-aviso oculto"></p>
-    </fieldset>
 
     <div class="fila-navegacion">
       <button id="btn-subir" class="btn-primario">Analizar los exámenes</button>
@@ -334,6 +337,7 @@
     <div class="mensajes-confirmar">
       <p id="resumen-confirmar" class="mensaje-exito"></p>
       <p id="nota-descargas" class="info-simple oculto"></p>
+      <p id="fila-guia-subir" class="oculto"><button type="button" class="btn-enlace enlace-guia" data-guia="subir-zip">Cómo subir los ZIP a Moodle</button></p>
       <p id="mensaje-confirmar" class="mensaje-error"></p>
     </div>
 

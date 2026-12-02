@@ -17,8 +17,9 @@ fórmulas.
   **ámbar** («échale un vistazo»); lo que causaría un problema, en
   **rojo**. El recuadro flotante de la derecha cuenta ambos y te lleva a
   cada uno.
-- **La ayuda está en cada pantalla.** El botón **«Ayuda»**, junto al
-  título, abre a la derecha qué hacer ahí y qué significa cada cosa; con
+- **La ayuda está en cada pantalla.** El botón **«Ayuda»**, arriba a la
+  derecha junto a «Acerca de» (o **⌘?** en el Mac, **F1** en Windows y
+  Linux), abre a la derecha qué hacer en la pantalla en la que estás y qué significa cada cosa; con
   **«Señálamelo»**, Aurora te lo señala en la pantalla. Cada aviso de una
   tarjeta lleva una **ⓘ** que explica por qué sale y qué hacer. Las
   pantallas de revisión empiezan con «Cómo funciona esta pantalla», abierto
@@ -51,6 +52,51 @@ Valen `.ods`, `.xlsx`, `.xls` y `.csv`. Si el «Número de ID» viene como
 correo (`198412345@alumnos.universidad.es`), Aurora se queda con lo que va
 antes de la @.
 
+En Aurora, el enlace **«¿Cómo la descargo?»** bajo cada recuadro abre
+estos mismos pasos en la ayuda. Si tu Moodle se ve distinto, busca
+«Participantes» en el curso y «Ver todas las entregas» en la tarea.
+
+#### La tabla de grupos
+
+1. En la página del curso: pulsa el engranaje de la derecha (1), despliega
+   «Usuarios» (2) y pulsa «Usuarios inscritos» (3).
+
+   <img src="../aurora_exam_splitter/web/static/ayuda/moodle-grupo-01.webp" width="413" alt="El menú del engranaje del curso, con «Usuarios inscritos»">
+
+2. Deja solo a los estudiantes: en el filtro, elige «Roles» (1) y
+   «Alumno» (2), y pulsa «Aplicar filtros» (3).
+
+   <img src="../aurora_exam_splitter/web/static/ayuda/moodle-grupo-02.webp" width="688" alt="El filtro de usuarios por rol «Alumno»">
+
+3. Al final de la lista: pulsa «Seleccione a todos los usuarios» (1) y
+   abre «Con los usuarios seleccionados…» (2).
+
+   <img src="../aurora_exam_splitter/web/static/ayuda/moodle-grupo-03.webp" width="523" alt="El botón para seleccionar a todos los usuarios">
+
+4. En «Descargar datos de tabla como», elige «Valores separados por comas
+   (.csv)» o «Microsoft Excel (.xlsx)» (1). La tabla trae la columna
+   «Grupos».
+
+   <img src="../aurora_exam_splitter/web/static/ayuda/moodle-grupo-04.webp" width="490" alt="Las opciones de descarga de la tabla">
+
+#### La tabla de la tarea
+
+1. Al crear la tarea (o en su «Configuración»): despliega «Tipos de
+   retroalimentación» (1) y marca «Archivos de retroalimentación» (2: así
+   podrás subir después el ZIP de Aurora) y «Hoja de calificaciones
+   externa» (3: es la tabla que vas a descargar). Guarda los cambios.
+
+   <img src="../aurora_exam_splitter/web/static/ayuda/moodle-tarea-01.webp" width="480" alt="Los tipos de retroalimentación de la tarea">
+
+2. Entra en la tarea: pulsa el engranaje de la derecha (1) y «Entregas» (2).
+
+   <img src="../aurora_exam_splitter/web/static/ayuda/moodle-tarea-02.webp" width="413" alt="El menú del engranaje de la tarea, con «Entregas»">
+
+3. En la lista de entregas: pulsa «Acciones» (1) y «Descargar la hoja de
+   calificaciones» (2).
+
+   <img src="../aurora_exam_splitter/web/static/ayuda/moodle-tarea-03.webp" width="457" alt="El menú «Acciones» de las entregas">
+
 ### Qué obtienes según lo que cargues
 
 | Cargas | Aurora… | El ZIP contiene |
@@ -82,7 +128,18 @@ estudiantes · 3 grupos»… o un error en ese recuadro. Un archivo aceptado
 aparece como una etiqueta con una **×** para quitarlo. Bajo las tablas de
 Moodle, una línea te dice qué vas a obtener.
 
-**Más opciones** (plegado): el examen original, otras hojas impresas, las
+**Modo de revisión**: una barra de menos a más revisión.
+
+| Nivel | Qué ves |
+|---|---|
+| Completa | todas las páginas y todos los exámenes |
+| Moderada (por defecto) | en cada pantalla, solo lo dudoso (ámbar) y los problemas (rojo); «Ver todo» enseña el resto |
+| Mínima | como la moderada, pero se salta las pantallas sin nada dudoso, y las páginas seguro en blanco se quitan sin enseñarlas |
+| Nadie al volante | ninguna pantalla de revisión: del análisis pasa directamente a «Confirmar» |
+
+Las dos últimas son arriesgadas: lo que Aurora da por bueno no lo verás.
+
+**Más opciones** (plegado, al final): el examen original, otras hojas impresas, las
 palabras de los modelos y la limpieza de los PDF. Su título resume lo que
 has puesto dentro («· 2 originales · limpiar el enunciado»), y se abre solo
 si hay algo puesto.
@@ -105,17 +162,6 @@ salvo que haya dos originales de modelo o más, que mandan):
 **Limpiar los PDF**: quitar del PDF de cada estudiante el
 enunciado (las páginas impresas, salvo la portada) y las caras en blanco de
 las hojas de respuesta. Antes de generar el ZIP verás qué se quitaría.
-
-**Modo de revisión**: una barra de menos a más revisión.
-
-| Nivel | Qué ves |
-|---|---|
-| Completa | todas las páginas y todos los exámenes |
-| Moderada (por defecto) | en cada pantalla, solo lo dudoso (ámbar) y los problemas (rojo); «Ver todo» enseña el resto |
-| Mínima | como la moderada, pero se salta las pantallas sin nada dudoso, y las páginas seguro en blanco se quitan sin enseñarlas |
-| Nadie al volante | ninguna pantalla de revisión: del análisis pasa directamente a «Confirmar» |
-
-Las dos últimas son arriesgadas: lo que Aurora da por bueno no lo verás.
 
 Pulsa **«Analizar los exámenes»**.
 
@@ -249,6 +295,24 @@ quitan; qué no se ha revisado según el modo elegido.
 - El ZIP de **casos especiales** recoge, aparte, los exámenes sin
   estudiante y, para Moodle, los de estudiantes sin identificador de
   Moodle, con nombres que empiezan por `00-` para que no se pasen por alto.
+
+#### Subir los ZIP a Moodle
+
+Cada ZIP para Moodle se sube a la tarea de la que descargaste la tabla; si
+hay varios (por modelo o por grupo), uno tras otro. El de casos especiales
+no: esos exámenes se suben a mano. En Aurora, el enlace **«Cómo subir los
+ZIP a Moodle»** de esta pantalla abre estos pasos.
+
+1. Entra en la tarea: pulsa el engranaje de la derecha y «Entregas» (como
+   en el paso 2 de la tabla de la tarea).
+2. En la lista de entregas: pulsa «Acciones» (1) y «Subir archivos de
+   retroalimentación en un ZIP» (2). Elige el ZIP de Aurora y confirma:
+   Moodle enseña a qué estudiante va cada archivo antes de guardarlo.
+
+   <img src="../aurora_exam_splitter/web/static/ayuda/moodle-subir-01.webp" width="457" alt="El menú «Acciones» con «Subir archivos de retroalimentación en un ZIP»">
+
+La opción solo aparece si la tarea tiene marcado «Archivos de
+retroalimentación».
 
 «Empezar de nuevo» conserva las palabras de los modelos, los originales y
 las opciones, para procesar otro grupo del mismo examen. Si aún no has

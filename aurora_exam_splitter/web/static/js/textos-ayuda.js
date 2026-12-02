@@ -17,6 +17,7 @@
 //     the item's name only.
 //     Only where the thing can be hard to find (a card among hundreds, the
 //     undo button): what's plainly in view needs no pointing.
+//   guias: the Moodle guides (GUIAS, below) this screen's panel links to.
 //   atajos, problemas: the panel's keyboard shortcuts and frequent problems.
 //     A shortcut's keys are named by role ("mod+Z", "tab", "intro") and
 //     shown as this system's own (ayuda.js: ⌘Z and Retorno on a Mac).
@@ -51,6 +52,7 @@ export const AYUDA = {
         texto: "El modo de revisión: de «Completa» (lo ves todo) a «Nadie al volante» (no revisas nada); «Moderada», la de por defecto, enseña solo lo dudoso y los problemas",
       },
     ],
+    guias: ["tabla-grupos", "tabla-tarea"],
     atajos: [],
     problemas: [
       {
@@ -215,6 +217,7 @@ export const AYUDA = {
       { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno" },
       { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está dudoso" },
     ],
+    guias: ["subir-zip"],
     atajos: [],
     problemas: [
       {
@@ -305,5 +308,92 @@ export const EXPLICACIONES = {
       "Ábrela con la lupa.",
       "Un clic en la tarjeta confirma lo que indica su interruptor (Mantener, salvo que hayas usado «Quitar todas»); la otra mitad del interruptor lo cambia.",
     ],
+  },
+};
+
+// The Moodle guides: where each table is downloaded, and how Aurora's ZIPs
+// are uploaded. Opened in the help panel from the links «¿Cómo la
+// descargo?» under the tables' boxes, «Cómo subirlos a Moodle» on the
+// confirm screen, and each screen's own panel (AYUDA's `guias`). Each step
+// is one screenshot (static/ayuda/<imagen>.webp, drawn at double
+// resolution, its numbers drawn on it) and its numbered actions, in the
+// same order as the numbers on the picture.
+export const GUIAS = {
+  "tabla-grupos": {
+    titulo: "Descargar la tabla de grupos",
+    enlace: "Dónde se descarga la tabla de grupos",
+    intro: "Los estudiantes del curso con su grupo, desde la página del curso en Moodle.",
+    pasos: [
+      {
+        imagen: "moodle-grupo-01",
+        texto: "En la página del curso:",
+        acciones: ["Pulsa el engranaje de la derecha.", "Despliega «Usuarios».", "Pulsa «Usuarios inscritos»."],
+      },
+      {
+        imagen: "moodle-grupo-02",
+        texto: "Deja solo a los estudiantes:",
+        acciones: ["En el filtro, elige «Roles».", "Elige «Alumno».", "Pulsa «Aplicar filtros»."],
+      },
+      {
+        imagen: "moodle-grupo-03",
+        texto: "Al final de la lista:",
+        acciones: ["Pulsa «Seleccione a todos los usuarios».", "Abre «Con los usuarios seleccionados…»."],
+      },
+      {
+        imagen: "moodle-grupo-04",
+        texto: "En «Descargar datos de tabla como»:",
+        acciones: ["Elige «Valores separados por comas (.csv)» o «Microsoft Excel (.xlsx)»."],
+        cierre: "La tabla trae la columna «Grupos», que es la que Aurora necesita.",
+      },
+    ],
+    nota: "Si tu Moodle se ve distinto, busca «Participantes» en la página del curso.",
+  },
+  "tabla-tarea": {
+    titulo: "Descargar la tabla de la tarea",
+    enlace: "Dónde se descarga la tabla de la tarea",
+    intro: "La hoja de calificaciones de la tarea donde subirás los exámenes. Antes, la tarea tiene que permitirla.",
+    pasos: [
+      {
+        imagen: "moodle-tarea-01",
+        texto: "Al crear la tarea (o en su «Configuración»):",
+        acciones: [
+          "Despliega «Tipos de retroalimentación».",
+          "Marca «Archivos de retroalimentación»: así podrás subir después el ZIP de Aurora.",
+          "Marca «Hoja de calificaciones externa»: es la tabla que vas a descargar.",
+        ],
+        cierre: "Guarda los cambios.",
+      },
+      {
+        imagen: "moodle-tarea-02",
+        texto: "Entra en la tarea:",
+        acciones: ["Pulsa el engranaje de la derecha.", "Pulsa «Entregas»."],
+      },
+      {
+        imagen: "moodle-tarea-03",
+        texto: "En la lista de entregas:",
+        acciones: ["Pulsa «Acciones».", "Pulsa «Descargar la hoja de calificaciones»."],
+      },
+    ],
+    nota: "Si tu Moodle se ve distinto, busca «Ver todas las entregas» en la tarea.",
+  },
+  "subir-zip": {
+    titulo: "Subir los ZIP a Moodle",
+    enlace: "Cómo subir los ZIP a Moodle",
+    intro:
+      "Cada ZIP para Moodle se sube a la tarea de la que descargaste la tabla; si hay varios (por modelo o por grupo), uno tras otro. El de casos especiales no: esos exámenes se suben a mano.",
+    pasos: [
+      {
+        imagen: "moodle-tarea-02",
+        texto: "Entra en la tarea:",
+        acciones: ["Pulsa el engranaje de la derecha.", "Pulsa «Entregas»."],
+      },
+      {
+        imagen: "moodle-subir-01",
+        texto: "En la lista de entregas:",
+        acciones: ["Pulsa «Acciones».", "Pulsa «Subir archivos de retroalimentación en un ZIP»."],
+        cierre: "Elige el ZIP de Aurora y confirma: Moodle enseña a qué estudiante va cada archivo antes de guardarlo.",
+      },
+    ],
+    nota: "La opción solo aparece si la tarea tiene marcado «Archivos de retroalimentación» (en sus «Tipos de retroalimentación»).",
   },
 };

@@ -1,15 +1,19 @@
 // In-app help (proposals B1 + B3):
-// - an "Ayuda" button beside each screen's title opens a side panel with
+// - the "Ayuda" button in the header (⌘? on a Mac, F1 elsewhere) opens a side panel with
 //   what to do there, what's on the screen -- each with "Señálamelo",
 //   which points at the matching cards -- shortcuts and frequent problems;
 // - on the review screens, "Cómo funciona esta pantalla": three points,
-//   open the first time the screen is shown, folded after (remembered).
+//   open the first time the screen is shown, folded after (remembered);
+// - the Moodle guides (GUIAS): screenshots with numbered steps, in the same
+//   panel, opened by any button with data-guia and from the panels that
+//   list them.
 // The texts are in textos-ayuda.js; the ⓘ on each warning, explicaciones.js.
 
 import { desplazarHasta, irASiguiente } from "./avisos.js";
 import { ES_MAC, comportamientoDesplazamiento } from "./estado.js";
 import { icono } from "./iconos.js";
-import { AYUDA } from "./textos-ayuda.js";
+import { abrirImagen } from "./visor.js";
+import { AYUDA, GUIAS } from "./textos-ayuda.js";
 
 const CLAVE_COMO_FUNCIONA = "aurora-como-funciona";
 // The keys by role (textos-ayuda.js), as this system calls them: Apple's
@@ -19,28 +23,31 @@ let pasoActual = null;
 let senalando = null; // the selector being pointed at, or null
 
 // ---------------------------------------------------------------------------
-// Set-up: the buttons beside the titles, the folds, the keys
+// Set-up: the header's button, the folds, the keys
 // ---------------------------------------------------------------------------
 
 export function configurarAyuda() {
   pasoActual = document.querySelector(".paso:not(.oculto)")?.id ?? null;
+  // One button, in the header, for whichever screen is showing (a fixed
+  // place, as help is on a Mac); over a guide, it brings back the
+  // screen's help instead of closing.
+  const boton = document.getElementById("btn-ayuda");
+  boton.innerHTML = `${icono("ayuda", "")}<span>Ayuda</span>`;
+  boton.title = `Ayuda de esta pantalla (${ES_MAC ? "⌘?" : "F1"})`;
+  boton.addEventListener("click", alternarAyuda);
+  boton.disabled = !AYUDA[pasoActual];
   for (const [idPaso, ayuda] of Object.entries(AYUDA)) {
-    const paso = document.getElementById(idPaso);
-    const titulo = paso.querySelector("h2");
-    // Beside the title, not inside it: mostrarPaso() rewrites the title's text.
-    const cabecera = document.createElement("div");
-    cabecera.className = "cabecera-paso";
-    titulo.replaceWith(cabecera);
-    const boton = document.createElement("button");
-    boton.type = "button";
-    boton.className = "btn-ayuda";
-    boton.setAttribute("aria-controls", "panel-ayuda");
-    boton.setAttribute("aria-expanded", "false");
-    boton.innerHTML = `${icono("ayuda", "")}<span>Ayuda</span>`;
-    boton.addEventListener("click", () => (panelAbierto() ? cerrarAyuda() : abrirAyuda()));
-    cabecera.append(titulo, boton);
-    if (ayuda.puntos) construirComoFunciona(paso, idPaso, ayuda.puntos);
+    if (ayuda.puntos) construirComoFunciona(document.getElementById(idPaso), idPaso, ayuda.puntos);
   }
+  // The guides' links in the page (under the tables' boxes, on the confirm
+  // screen). Their click mustn't reach a drop box, which opens the file
+  // picker.
+  document.querySelectorAll("[data-guia]").forEach((boton) =>
+    boton.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      abrirGuia(boton.dataset.guia);
+    }),
+  );
   document.getElementById("btn-cerrar-ayuda").innerHTML = icono("cerrar", "");
   document.getElementById("btn-cerrar-ayuda").addEventListener("click", cerrarAyuda);
   document.getElementById("btn-senalar-siguiente").addEventListener("click", () => senalando && irASiguiente(senalando));
@@ -51,6 +58,13 @@ export function configurarAyuda() {
     if (!senalando) return;
     if (ev.target.closest("#aviso-senalar, #panel-ayuda")) return;
     terminarSenalar();
+  });
+  // The system's help key: ⌘? on a Mac (the Help menu's), F1 elsewhere.
+  document.addEventListener("keydown", (ev) => {
+    const tecla = ES_MAC ? ev.metaKey && ev.key === "?" : ev.key === "F1";
+    if (!tecla || document.querySelector("dialog[open]") || !AYUDA[pasoActual]) return;
+    ev.preventDefault();
+    alternarAyuda();
   });
   document.addEventListener("keydown", (ev) => {
     if (ev.key !== "Escape" || document.querySelector("dialog[open]")) return;
@@ -63,8 +77,14 @@ export function configurarAyuda() {
 // Called by mostrarPaso(): the panel follows the screen (or closes where
 // there's no help), pointing stops, and the screen's fold opens the first
 // time it's shown.
+function alternarAyuda() {
+  if (panelAbierto() && !document.body.classList.contains("ayuda-guia")) cerrarAyuda();
+  else abrirAyuda();
+}
+
 export function alCambiarDePaso(idPaso) {
   pasoActual = idPaso;
+  document.getElementById("btn-ayuda").disabled = !AYUDA[idPaso];
   terminarSenalar();
   if (panelAbierto()) {
     if (AYUDA[idPaso]) rellenarPanel(idPaso);
@@ -100,7 +120,7 @@ function construirComoFunciona(paso, idPaso, puntos) {
     pliegue.dataset.porCodigo = String(pliegue.open);
     guardarComoFunciona(idPaso, pliegue.open ? "abierta" : "plegada");
   });
-  paso.querySelector(".cabecera-paso").after(pliegue);
+  paso.querySelector("h2").after(pliegue);
 }
 
 function leerComoFunciona() {
@@ -146,9 +166,13 @@ function panelAbierto() {
 export function abrirAyuda() {
   if (!AYUDA[pasoActual]) return;
   rellenarPanel(pasoActual);
+  mostrarPanel();
+}
+
+function mostrarPanel() {
   document.getElementById("panel-ayuda").classList.remove("oculto");
   document.body.classList.add("ayuda-abierta");
-  document.querySelectorAll(".btn-ayuda").forEach((b) => b.setAttribute("aria-expanded", "true"));
+  document.getElementById("btn-ayuda").setAttribute("aria-expanded", "true");
   document.getElementById("titulo-ayuda").focus({ preventScroll: true });
 }
 
@@ -157,9 +181,9 @@ export function cerrarAyuda() {
   if (panel.classList.contains("oculto")) return;
   const tenia = panel.contains(document.activeElement);
   panel.classList.add("oculto");
-  document.body.classList.remove("ayuda-abierta");
-  document.querySelectorAll(".btn-ayuda").forEach((b) => b.setAttribute("aria-expanded", "false"));
-  if (tenia) document.querySelector(`#${pasoActual} .btn-ayuda`)?.focus({ preventScroll: true });
+  document.body.classList.remove("ayuda-abierta", "ayuda-guia");
+  document.getElementById("btn-ayuda").setAttribute("aria-expanded", "false");
+  if (tenia) document.getElementById("btn-ayuda").focus({ preventScroll: true });
 }
 
 function visibles(selector) {
@@ -167,6 +191,8 @@ function visibles(selector) {
 }
 
 function rellenarPanel(idPaso) {
+  document.body.classList.remove("ayuda-guia");
+  document.getElementById("panel-ayuda").scrollTop = 0;
   const ayuda = AYUDA[idPaso];
   const titulo = document.querySelector(`#${idPaso} h2`);
   document.getElementById("titulo-ayuda").textContent = `Ayuda · ${titulo.dataset.titulo || titulo.textContent.replace(/^\d+\.\s*/, "")}`;
@@ -177,6 +203,16 @@ function rellenarPanel(idPaso) {
     lista.className = "ayuda-elementos";
     for (const elemento of ayuda.elementos) lista.appendChild(filaElemento(elemento));
     partes.push(seccion("En esta pantalla", lista));
+  }
+  if (ayuda.guias) {
+    const lista = document.createElement("ul");
+    lista.className = "ayuda-guias";
+    for (const clave of ayuda.guias) {
+      const li = document.createElement("li");
+      li.appendChild(botonGuia(clave, GUIAS[clave].enlace));
+      lista.appendChild(li);
+    }
+    partes.push(seccion("Moodle", lista));
   }
   if (ayuda.atajos.length > 0) {
     const lista = document.createElement("ul");
@@ -264,6 +300,71 @@ function conIconoInfo(texto) {
     nodos.push(marca, parte);
   }
   return nodos;
+}
+
+// ---------------------------------------------------------------------------
+// The Moodle guides: one screenshot per step, its actions numbered like the
+// numbers drawn on it; a click on the picture enlarges it. The panel widens
+// for them (the pictures are wide), and "Ayuda de esta pantalla" goes back.
+// ---------------------------------------------------------------------------
+
+function botonGuia(clave, texto) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "btn-enlace";
+  boton.textContent = texto;
+  boton.addEventListener("click", () => abrirGuia(clave));
+  return boton;
+}
+
+export function abrirGuia(clave) {
+  const guia = GUIAS[clave];
+  document.getElementById("titulo-ayuda").textContent = guia.titulo;
+  const partes = [];
+  if (AYUDA[pasoActual]) {
+    const volver = document.createElement("button");
+    volver.type = "button";
+    volver.className = "btn-enlace guia-volver";
+    volver.innerHTML = `${icono("anterior", "")}<span>Ayuda de esta pantalla</span>`;
+    volver.addEventListener("click", () => {
+      rellenarPanel(pasoActual);
+      document.getElementById("titulo-ayuda").focus({ preventScroll: true });
+    });
+    partes.push(volver);
+  }
+  partes.push(parrafo(guia.intro, "ayuda-que-hacer"));
+  const pasos = document.createElement("ol");
+  pasos.className = "guia-pasos";
+  for (const paso of guia.pasos) {
+    const li = document.createElement("li");
+    li.appendChild(parrafo(paso.texto, "guia-texto"));
+    const ampliar = document.createElement("button");
+    ampliar.type = "button";
+    ampliar.className = "guia-imagen";
+    ampliar.title = "Ampliar";
+    const img = document.createElement("img");
+    img.src = `/static/ayuda/${paso.imagen}.webp`;
+    img.alt = `Moodle: ${paso.texto.replace(/:$/, "")}`;
+    ampliar.appendChild(img);
+    ampliar.addEventListener("click", () => abrirImagen({ src: img.src, titulo: `${guia.titulo}: ${paso.texto.replace(/:$/, "")}` }));
+    li.appendChild(ampliar);
+    const acciones = document.createElement("ol");
+    acciones.className = "guia-acciones";
+    for (const accion of paso.acciones) {
+      const a = document.createElement("li");
+      a.textContent = accion;
+      acciones.appendChild(a);
+    }
+    li.appendChild(acciones);
+    if (paso.cierre) li.appendChild(parrafo(paso.cierre, "guia-texto"));
+    pasos.appendChild(li);
+  }
+  partes.push(pasos);
+  if (guia.nota) partes.push(parrafo(guia.nota, "nota-ayuda"));
+  document.getElementById("contenido-ayuda").replaceChildren(...partes);
+  document.getElementById("panel-ayuda").scrollTop = 0;
+  document.body.classList.add("ayuda-guia");
+  mostrarPanel();
 }
 
 function seccion(nombre, contenido) {

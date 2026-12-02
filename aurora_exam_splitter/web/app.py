@@ -387,6 +387,7 @@ def _ejecutar_deteccion(state: AppState, generation: int) -> None:
 # maps .js to text/plain -- which would leave the packaged app a blank page
 # there. Register it explicitly, before anything is served.
 mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("image/webp", ".webp")  # the help's Moodle screenshots; same registry risk
 
 
 def create_app() -> tuple[Flask, AppState]:

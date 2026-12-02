@@ -133,3 +133,28 @@ def test_la_ayuda_de_cada_pantalla_apunta_a_lo_que_existe():
     for selector in re.findall(r'selector: "([^"]+)"', ayuda):
         for id_usado in re.findall(r"#([\w-]+)", selector):
             assert id_usado in ids_html, f"«Señálamelo» points at #{id_usado}, missing from index.html"
+
+
+# The Moodle guides: every link (data-guia in the page, `guias` in a
+# screen's help) names a guide, every guide's screenshot is in
+# static/ayuda/, and every screenshot there is used -- by a guide or by
+# the tutorial, whose pictures must exist too.
+def test_las_guias_de_moodle_y_sus_capturas():
+    textos = _textos_ayuda()
+    guias = set(re.findall(r'^  "([\w-]+)": \{', _bloque(textos, "GUIAS"), re.M))
+    assert guias, "no guide found: the check is broken"
+    html = (STATIC / "index.html").read_text(encoding="utf-8")
+    enlazadas = set(re.findall(r'data-guia="([\w-]+)"', html))
+    for lista in re.findall(r"guias: \[([^\]]*)\]", _bloque(textos, "AYUDA")):
+        enlazadas |= set(re.findall(r'"([\w-]+)"', lista))
+    assert enlazadas - guias == set(), f"links to missing guides: {enlazadas - guias}"
+    assert guias - enlazadas == set(), f"guides nothing opens: {guias - enlazadas}"
+
+    carpeta = STATIC / "ayuda"
+    en_guias = set(re.findall(r'imagen: "([\w-]+)"', _bloque(textos, "GUIAS")))
+    hay = {f.stem for f in carpeta.glob("*.webp")}
+    assert en_guias - hay == set(), f"screenshots missing from static/ayuda: {en_guias - hay}"
+    tutorial = (STATIC.parents[2] / "docs" / "TUTORIAL.md").read_text(encoding="utf-8")
+    en_tutorial = set(re.findall(r"web/static/ayuda/([\w-]+)\.webp", tutorial))
+    assert en_tutorial - hay == set(), f"tutorial pictures missing: {en_tutorial - hay}"
+    assert hay - en_guias - en_tutorial == set(), f"unused screenshots: {hay - en_guias - en_tutorial}"

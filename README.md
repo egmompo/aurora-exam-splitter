@@ -94,7 +94,8 @@ el **[tutorial](docs/TUTORIAL.md)**. En resumen:
    que omite las páginas en blanco.
 2. **Carga el PDF** en Aurora. Si quieres que lea los nombres, añade
    también las tablas de Moodle: la de grupos (los participantes del
-   curso) y la de la tarea (la hoja de calificaciones).
+   curso) y la de la tarea (la hoja de calificaciones). El enlace
+   «¿Cómo la descargo?» de cada recuadro te enseña dónde está en Moodle.
 3. **Revisa** lo que Aurora propone: dónde empieza cada examen y de quién
    es. Lo dudoso sale en ámbar y los problemas en rojo.
 4. **Genera y descarga** los ZIP, y súbelos a la tarea de Moodle.

@@ -1,6 +1,7 @@
 // The enlarged-page dialog, with previous / next: the splits and cleaning screens' magnifier opens a page and
 // steps through its neighbours; the assign screen's opens the whole exam.
-// ← and → step too while it's open.
+// ← and → step too while it's open. It also shows one picture alone (the
+// Moodle guides' screenshots), with no stepping.
 
 import { estado, mayusculaInicial, referenciaPagina } from "./estado.js";
 import { icono } from "./iconos.js";
@@ -35,8 +36,31 @@ export function abrirVisor({ paginas, pagina, contraste = false, sufijo = null }
     ? (p) => `/api/pagina-contraste/${p}?dpi=110&v=${estado.generacion}`
     : (p) => `/api/pagina/${p}?v=${estado.generacion}`;
   actual = { paginas, indice: Math.max(0, paginas.indexOf(pagina)), url, sufijo };
+  pasos(true);
   pintar();
   document.getElementById("dialogo-pagina").showModal();
+}
+
+// One picture at its own size (`src` drawn at double resolution, for
+// sharp screens), with a title and no previous / next.
+export function abrirImagen({ src, titulo }) {
+  actual = null;
+  pasos(false);
+  document.getElementById("titulo-dialogo-pagina").textContent = titulo;
+  const img = document.getElementById("img-dialogo-pagina");
+  img.alt = titulo;
+  img.onload = () => (img.style.width = `${img.naturalWidth / 2}px`);
+  img.src = src;
+  document.getElementById("dialogo-pagina").showModal();
+}
+
+function pasos(visibles) {
+  document.querySelector("#dialogo-pagina .segmentado").classList.toggle("oculto", !visibles);
+  if (visibles) {
+    const img = document.getElementById("img-dialogo-pagina");
+    img.onload = null;
+    img.style.width = "";
+  }
 }
 
 // Every page of the stack, around `pagina` (the splits and cleaning

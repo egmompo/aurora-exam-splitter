@@ -143,7 +143,7 @@ def test_la_ayuda_de_cada_pantalla_apunta_a_lo_que_existe():
     # each thing to point at has the short name the pointing notice uses
     assert len(re.findall(r"selector: ", ayuda)) == len(re.findall(r'nombre: "', ayuda))
     # and what it points at, or highlights on hover, is in the page
-    for selector in re.findall(r'(?:selector|resaltar): "([^"]+)"', ayuda):
+    for selector in re.findall(r'(?:selector|resaltar|mostrarSi): "([^"]+)"', ayuda):
         for id_usado in re.findall(r"#([\w-]+)", selector):
             assert id_usado in ids_html, f"the help points at #{id_usado}, missing from index.html"
 

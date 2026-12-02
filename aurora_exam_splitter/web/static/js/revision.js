@@ -79,8 +79,14 @@ export function renderizarRevision() {
     // cover, a page without one that clearly does, or -- either way -- a
     // doubtful look, said once and the same whether or not it's a split
     // (it used to say "no parece" as a split and "parece" once removed).
-    // Amber: each can be fine.
-    const aspecto = revisados.has(pagina) || confirmado ? null : estado.aspectoPortada[pagina];
+    // Amber: each can be fine. A click on a page settles only a doubtful
+    // look (the click is the decision); a click against clear evidence --
+    // a split removed from a page that surely looks like a cover, or added
+    // where it surely doesn't -- keeps its amber (a misclick, maybe) until
+    // «Confirmar» or undo.
+    const aspectoLeido = estado.aspectoPortada[pagina];
+    const aspecto =
+      confirmado || (revisados.has(pagina) && aspectoLeido === "dudosa") ? null : aspectoLeido;
     const noPareceportada = activa && aspecto === "no";
     const pareceportada = !activa && aspecto === "portada";
     const portadaDudosa = aspecto === "dudosa";

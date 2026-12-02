@@ -210,7 +210,8 @@ function rellenarPanel(idPaso) {
     // no item: only things that can come and go ("Señálamelo"'s cards) say
     // "Ahora no hay".
     for (const elemento of ayuda.elementos) {
-      if (elemento.resaltar && visibles(elemento.resaltar).length === 0) continue;
+      const condicion = elemento.resaltar ?? elemento.mostrarSi;
+      if (condicion && visibles(condicion).length === 0) continue;
       lista.appendChild(filaElemento(elemento));
     }
     if (lista.children.length > 0) partes.push(seccion("En esta pantalla", lista));

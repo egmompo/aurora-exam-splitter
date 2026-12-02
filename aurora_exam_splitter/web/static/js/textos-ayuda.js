@@ -17,7 +17,9 @@
 //     undo button). `resaltar`: what's plainly in view -- no button, but
 //     hovering the item's bold name highlights it on the screen, as does
 //     hovering one with a selector; an item whose `resaltar` isn't on
-//     screen in this run is left out. `guia`: a Moodle guide (GUIAS)
+//     screen in this run is left out. `mostrarSi`: shown only while that
+//     is on screen, with nothing to highlight (a link that only opens
+//     this panel's own guide). `guia`: a Moodle guide (GUIAS)
 //     linked under the item.
 //     The words before the first ": " show in bold: keep the colon after
 //     the item's name only.
@@ -226,7 +228,7 @@ export const AYUDA = {
     elementos: [
       { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno", resaltar: "#opciones-descarga" },
       { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está dudoso", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
-      { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", resaltar: "#fila-guia-subir", guia: "subir-zip" },
+      { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
     ],
     atajos: [],
     problemas: [

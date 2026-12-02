@@ -198,7 +198,10 @@ con el número de páginas del examen debajo.
 - En **rojo**: más cortes que estudiantes.
 - Cada página donde empieza un examen lleva la etiqueta azul **«Corte»**,
   abajo a la izquierda, aunque la tarjeta esté en ámbar. Al pulsar una página de parecido dudoso,
-  deja de estar en ámbar: ya lo has decidido tú.
+  deja de estar en ámbar: ya lo has decidido tú. Pero si quitas el corte de
+  una página que claramente parece una portada (o lo pones en una que
+  claramente no lo parece), sigue en ámbar, por si ha sido sin querer:
+  «Confirmar» si era a propósito, o «Deshacer».
 - Con el teclado: **Tab** (**Tabulador** en el Mac) llega a cada página e
   **Intro** (**Retorno** en el Mac) hace lo mismo que el clic.
 - **«Deshacer»** (en el aviso, el botón redondo de abajo a la izquierda, o

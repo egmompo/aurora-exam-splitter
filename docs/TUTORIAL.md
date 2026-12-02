@@ -9,7 +9,7 @@ fórmulas.
 ## 1. Lo esencial
 
 - **Todo ocurre en tu ordenador.** Aurora abre una página en tu navegador,
-  pero ningún archivo sale de tu equipo. Al pulsar «Salir» (o una hora
+  pero ningún archivo sale de tu equipo. Al pulsar «Salir» (o hora y media
   después de cerrar la página) se borra todo lo que cargaste y generaste.
 - **No se escribe nada hasta el final.** Puedes revisar y corregir todo;
   el ZIP solo se crea al pulsar «Generar y descargar ZIP».
@@ -18,9 +18,9 @@ fórmulas.
   **rojo**. El recuadro flotante de la derecha cuenta ambos y te lleva a
   cada uno.
 - **La ayuda está en cada pantalla.** El botón **«Ayuda»**, arriba a la
-  derecha junto a «Acerca de» (o **⌘?** en el Mac, **F1** en Windows y
-  Linux), abre a la derecha qué hacer en la pantalla en la que estás y qué significa cada cosa; con
-  **«Señálamelo»**, Aurora te lo señala en la pantalla. Cada aviso de una
+  derecha junto a «Acerca de» (o **F1** en Windows y Linux), abre a la derecha qué hacer en la pantalla en la que estás y qué significa cada cosa; con
+  **«Señálamelo»**, o pasando el ratón por el nombre de cada cosa, Aurora te
+  lo señala en la pantalla. Cada aviso de una
   tarjeta lleva una **ⓘ** que explica por qué sale y qué hacer. Las
   pantallas de revisión empiezan con «Cómo funciona esta pantalla», abierto
   la primera vez.
@@ -52,7 +52,7 @@ Valen `.ods`, `.xlsx`, `.xls` y `.csv`. Si el «Número de ID» viene como
 correo (`198412345@alumnos.universidad.es`), Aurora se queda con lo que va
 antes de la @.
 
-En Aurora, el enlace **«¿Cómo la descargo?»** bajo cada recuadro abre
+En Aurora, el enlace **«¿Cómo la descargo?»** debajo de cada recuadro abre
 estos mismos pasos en la ayuda. Si tu Moodle se ve distinto, busca
 «Participantes» en el curso y «Ver todas las entregas» en la tarea.
 
@@ -301,7 +301,7 @@ quitan; qué no se ha revisado según el modo elegido.
 Cada ZIP para Moodle se sube a la tarea de la que descargaste la tabla; si
 hay varios (por modelo o por grupo), uno tras otro. El de casos especiales
 no: esos exámenes se suben a mano. En Aurora, el enlace **«Cómo subir los
-ZIP a Moodle»** de esta pantalla abre estos pasos.
+ZIP a Moodle»**, debajo de «Generar y descargar ZIP», abre estos pasos.
 
 1. Entra en la tarea: pulsa el engranaje de la derecha y «Entregas» (como
    en el paso 2 de la tabla de la tarea).
@@ -354,7 +354,7 @@ mismo «Salir».
   opciones que eliges (la zona del nombre, el modo de revisión…) se
   recuerdan en el navegador. Nada se escribe donde tú no lo pidas: los
   ZIP solo aparecen en tu carpeta de descargas al pulsar «Generar y
-  descargar ZIP». Al pulsar «Salir», o una hora después de cerrar la
+  descargar ZIP». Al pulsar «Salir», o hora y media después de cerrar la
   página, la carpeta temporal se borra entera; si la aplicación se cerró
   de golpe, se borra al abrirla la próxima vez.
 

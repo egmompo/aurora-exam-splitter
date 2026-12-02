@@ -13,11 +13,13 @@
 //     (muestra: "corte" | "aviso" | "error" | "interruptor" | an icon's
 //     name) and, with a selector, a "Señálamelo" button that points at the
 //     matching things; `nombre` is what the pointing notice calls them.
+//     Only where the thing can be hard to find (a card among hundreds, the
+//     undo button). `resaltar`: what's plainly in view -- no button, but
+//     hovering the item's bold name highlights it on the screen, as does
+//     hovering one with a selector. `guia`: a Moodle guide (GUIAS) linked
+//     under the item.
 //     The words before the first ": " show in bold: keep the colon after
 //     the item's name only.
-//     Only where the thing can be hard to find (a card among hundreds, the
-//     undo button): what's plainly in view needs no pointing.
-//   guias: the Moodle guides (GUIAS, below) this screen's panel links to.
 //   atajos, problemas: the panel's keyboard shortcuts and frequent problems.
 //     A shortcut's keys are named by role ("mod+Z", "tab", "intro") and
 //     shown as this system's own (ayuda.js: ⌘Z and Retorno on a Mac).
@@ -30,29 +32,36 @@ export const AYUDA = {
       {
         muestra: "pagina",
         texto: "El PDF escaneado: todos los exámenes, a doble cara. Si el montón se escaneó en partes, carga todos los PDF; se unen en el orden de la lista",
+        resaltar: "#drop-pdf",
       },
       {
         muestra: "alumno",
         texto: "Tabla de grupos (opcional): los participantes del curso exportados de Moodle, con su columna «Grupos». Con ella, Aurora lee los nombres escritos y da un PDF por estudiante, y puede separar por grupo",
+        resaltar: "#drop-grupos",
+        guia: "tabla-grupos",
       },
       {
         muestra: "idMoodle",
         texto: "Tabla de la tarea (opcional): la hoja de calificaciones descargada de la tarea de Moodle. Con ella, Aurora lee los nombres y prepara las carpetas para la subida masiva a esa tarea",
+        resaltar: "#drop-moodle",
+        guia: "tabla-tarea",
       },
       {
         muestra: "examen",
         texto: "Lo que obtendrás con las tablas que has cargado: PDF numerados, un PDF por estudiante o carpetas para Moodle",
-      },
-      {
-        muestra: "portada",
-        texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos y la limpieza de los PDF",
+        resaltar: "#resumen-salida",
       },
       {
         muestra: "zoomMas",
         texto: "El modo de revisión: de «Completa» (lo ves todo) a «Nadie al volante» (no revisas nada); «Moderada», la de por defecto, enseña solo lo dudoso y los problemas",
+        resaltar: ".opciones-revision",
+      },
+      {
+        muestra: "portada",
+        texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos y la limpieza de los PDF",
+        resaltar: "#mas-opciones",
       },
     ],
-    guias: ["tabla-grupos", "tabla-tarea"],
     atajos: [],
     problemas: [
       {
@@ -80,7 +89,7 @@ export const AYUDA = {
     queHacer:
       "Comprueba que cada examen empieza donde debe; empieza por lo que esté en ámbar o en rojo.",
     elementos: [
-      { muestra: "corte", texto: "Aquí empieza un examen" },
+      { muestra: "corte", texto: "Corte: aquí empieza un examen", resaltar: "#miniaturas .miniatura.activa" },
       {
         muestra: "aviso",
         texto: "Ámbar: échale un vistazo, puede estar bien",
@@ -121,7 +130,7 @@ export const AYUDA = {
       "Comprueba el modelo de cada examen y cámbialo si no es el suyo. Los exámenes «Sin modelo» van a su propio ZIP.",
     elementos: [
       { muestra: "aviso", texto: "Ámbar: el modelo no se ha leído, o no coincide con su original", nombre: "los exámenes en ámbar", selector: "#modelos-examenes .modelo-dudoso" },
-      { muestra: "portada", texto: "Los botones de cada examen: uno por modelo y «Sin modelo»" },
+      { muestra: "portada", texto: "Los botones de cada examen: uno por modelo y «Sin modelo»", resaltar: "#modelos-examenes .selector-modelo" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
     atajos: [{ teclas: ["mod+Z"], texto: "deshace el último cambio" }],
@@ -155,8 +164,8 @@ export const AYUDA = {
         selector: "#asignaciones .miniatura.zona-vacia:not(.sin-estudiante):not(.sin-moodle)",
       },
       { muestra: "error", texto: "Rojo: sin estudiante, o sin ID de Moodle", nombre: "los exámenes en rojo", selector: "#asignaciones .miniatura.sin-estudiante, #asignaciones .miniatura.sin-moodle" },
-      { muestra: "buscar", texto: "«Ir al examen de…»: busca a un estudiante y salta a su examen" },
-      { muestra: "zoomMas", texto: "Zona del nombre y Cabecera: qué parte de la portada se ve" },
+      { muestra: "buscar", texto: "«Ir al examen de…»: busca a un estudiante y salta a su examen", resaltar: ".buscador-alumno" },
+      { muestra: "zoomMas", texto: "Zona del nombre y Cabecera: qué parte de la portada se ve", resaltar: "#barra-zona-nombre" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
     atajos: [
@@ -190,7 +199,7 @@ export const AYUDA = {
       "Decide qué páginas del enunciado se quitan, para todos los exámenes a la vez, y qué caras en blanco de las hojas de respuesta.",
     elementos: [
       { muestra: "aviso", texto: "Ámbar: una página con poco escrito, o una del enunciado donde escribe la mayoría", nombre: "lo que está en ámbar", selector: "#paso-blancas .tarjeta-blanca.dudosa, #paso-blancas .tarjeta-rol .stat.atipico" },
-      { muestra: "interruptor", texto: "El interruptor de cada página: Mantener (azul) o Quitar (rojo)" },
+      { muestra: "interruptor", texto: "El interruptor de cada página: Mantener (azul) o Quitar (rojo)", resaltar: "#paso-blancas .interruptor" },
       { muestra: "pagina", texto: "Dudosas: cambiarlas todas a la vez, y ordenarlas por lo escrito", nombre: "los botones de las dudosas", selector: "#fila-masivo-caras" },
       { muestra: "examen", texto: "«No quitar ninguna» y «Restaurar la propuesta»: para empezar de cero", nombre: "la barra de la limpieza", selector: "#btn-blancas-ninguna" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
@@ -214,10 +223,10 @@ export const AYUDA = {
     queHacer:
       "Revisa el resumen y pulsa «Generar y descargar ZIP». Nada se escribe antes; los ZIP van a la carpeta de descargas del navegador.",
     elementos: [
-      { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno" },
-      { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está dudoso" },
+      { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno", resaltar: "#opciones-descarga" },
+      { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está dudoso", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
+      { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", guia: "subir-zip" },
     ],
-    guias: ["subir-zip"],
     atajos: [],
     problemas: [
       {
@@ -314,7 +323,8 @@ export const EXPLICACIONES = {
 // The Moodle guides: where each table is downloaded, and how Aurora's ZIPs
 // are uploaded. Opened in the help panel from the links «¿Cómo la
 // descargo?» under the tables' boxes, «Cómo subirlos a Moodle» on the
-// confirm screen, and each screen's own panel (AYUDA's `guias`). Each step
+// confirm screen, and the items of the panels that name them (AYUDA's
+// `guia`). Each step
 // is one screenshot (static/ayuda/<imagen>.webp, drawn at double
 // resolution, its numbers drawn on it) and its numbered actions, in the
 // same order as the numbers on the picture.

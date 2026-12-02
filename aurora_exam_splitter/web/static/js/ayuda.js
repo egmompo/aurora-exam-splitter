@@ -1,5 +1,6 @@
 // In-app help (proposals B1 + B3):
-// - the "Ayuda" button in the header (⌘? on a Mac, F1 elsewhere) opens a side panel with
+// - the "Ayuda" button in the header (F1 on Windows and Linux; no key on a
+//   Mac, where ⌘? belongs to the browser's Help menu) opens a side panel with
 //   what to do there, what's on the screen -- each with "Señálamelo",
 //   which points at the matching cards -- shortcuts and frequent problems;
 // - on the review screens, "Cómo funciona esta pantalla": three points,
@@ -21,6 +22,7 @@ const CLAVE_COMO_FUNCIONA = "aurora-como-funciona";
 const TECLAS = ES_MAC ? { "mod+Z": "⌘Z", tab: "Tabulador", intro: "Retorno" } : { "mod+Z": "Ctrl+Z", tab: "Tab", intro: "Intro" };
 let pasoActual = null;
 let senalando = null; // the selector being pointed at, or null
+let resaltando = null; // the selector highlighted while its name is hovered, or null
 
 // ---------------------------------------------------------------------------
 // Set-up: the header's button, the folds, the keys
@@ -33,7 +35,7 @@ export function configurarAyuda() {
   // screen's help instead of closing.
   const boton = document.getElementById("btn-ayuda");
   boton.innerHTML = `${icono("ayuda", "")}<span>Ayuda</span>`;
-  boton.title = `Ayuda de esta pantalla (${ES_MAC ? "⌘?" : "F1"})`;
+  boton.title = ES_MAC ? "Ayuda de esta pantalla" : "Ayuda de esta pantalla (F1)";
   boton.addEventListener("click", alternarAyuda);
   boton.disabled = !AYUDA[pasoActual];
   for (const [idPaso, ayuda] of Object.entries(AYUDA)) {
@@ -59,10 +61,10 @@ export function configurarAyuda() {
     if (ev.target.closest("#aviso-senalar, #panel-ayuda")) return;
     terminarSenalar();
   });
-  // The system's help key: ⌘? on a Mac (the Help menu's), F1 elsewhere.
+  // F1, the help key on Windows and Linux. A Mac has none a page can use
+  // (⌘? is the browser's Help menu, and "?" sits elsewhere on some keyboards).
   document.addEventListener("keydown", (ev) => {
-    const tecla = ES_MAC ? ev.metaKey && ev.key === "?" : ev.key === "F1";
-    if (!tecla || document.querySelector("dialog[open]") || !AYUDA[pasoActual]) return;
+    if (ES_MAC || ev.key !== "F1" || document.querySelector("dialog[open]") || !AYUDA[pasoActual]) return;
     ev.preventDefault();
     alternarAyuda();
   });
@@ -84,6 +86,7 @@ function alternarAyuda() {
 
 export function alCambiarDePaso(idPaso) {
   pasoActual = idPaso;
+  quitarResalte();
   document.getElementById("btn-ayuda").disabled = !AYUDA[idPaso];
   terminarSenalar();
   if (panelAbierto()) {
@@ -180,6 +183,7 @@ export function cerrarAyuda() {
   const panel = document.getElementById("panel-ayuda");
   if (panel.classList.contains("oculto")) return;
   const tenia = panel.contains(document.activeElement);
+  quitarResalte();
   panel.classList.add("oculto");
   document.body.classList.remove("ayuda-abierta", "ayuda-guia");
   document.getElementById("btn-ayuda").setAttribute("aria-expanded", "false");
@@ -191,6 +195,7 @@ function visibles(selector) {
 }
 
 function rellenarPanel(idPaso) {
+  quitarResalte();
   document.body.classList.remove("ayuda-guia");
   document.getElementById("panel-ayuda").scrollTop = 0;
   const ayuda = AYUDA[idPaso];
@@ -203,16 +208,6 @@ function rellenarPanel(idPaso) {
     lista.className = "ayuda-elementos";
     for (const elemento of ayuda.elementos) lista.appendChild(filaElemento(elemento));
     partes.push(seccion("En esta pantalla", lista));
-  }
-  if (ayuda.guias) {
-    const lista = document.createElement("ul");
-    lista.className = "ayuda-guias";
-    for (const clave of ayuda.guias) {
-      const li = document.createElement("li");
-      li.appendChild(botonGuia(clave, GUIAS[clave].enlace));
-      lista.appendChild(li);
-    }
-    partes.push(seccion("Moodle", lista));
   }
   if (ayuda.atajos.length > 0) {
     const lista = document.createElement("ul");
@@ -244,7 +239,7 @@ function rellenarPanel(idPaso) {
   document.getElementById("contenido-ayuda").replaceChildren(...partes);
 }
 
-function filaElemento({ muestra, texto, nombre, selector }) {
+function filaElemento({ muestra, texto, nombre, selector, resaltar, guia }) {
   const li = document.createElement("li");
   const ejemplo = document.createElement("span");
   ejemplo.className = `ayuda-muestra muestra-${muestra}`;
@@ -264,10 +259,19 @@ function filaElemento({ muestra, texto, nombre, selector }) {
     const fuerte = document.createElement("strong");
     fuerte.textContent = texto.slice(0, dosPuntos);
     descripcion.append(fuerte, texto.slice(dosPuntos));
+    // Hovering the name highlights the thing on the screen, as before
+    // "Señálamelo" (which stays only for what's hard to find).
+    const objetivo = selector ?? resaltar;
+    if (objetivo) {
+      fuerte.className = "ayuda-resaltable";
+      fuerte.addEventListener("pointerenter", () => resaltarAlPasar(objetivo));
+      fuerte.addEventListener("pointerleave", quitarResalte);
+    }
   } else {
     descripcion.textContent = texto;
   }
   cuerpo.appendChild(descripcion);
+  if (guia) cuerpo.appendChild(botonGuia(guia, GUIAS[guia].enlace));
   li.append(ejemplo, cuerpo);
   if (selector) {
     const hay = visibles(selector).length;
@@ -318,6 +322,7 @@ function botonGuia(clave, texto) {
 }
 
 export function abrirGuia(clave) {
+  quitarResalte();
   const guia = GUIAS[clave];
   document.getElementById("titulo-ayuda").textContent = guia.titulo;
   const partes = [];
@@ -388,16 +393,43 @@ function parrafo(texto, clase = "") {
 // a blue ring, and the first one comes into view
 // ---------------------------------------------------------------------------
 
-function senalar(selector, nombre) {
-  terminarSenalar();
+// Hovering an item's name: the same veil and ring, while the pointer
+// stays, with no scrolling and no notice (what's out of view isn't shown).
+function resaltarAlPasar(selector) {
+  if (senalando) return;
+  quitarResalte();
   const elementos = visibles(selector);
   if (elementos.length === 0) return;
-  senalando = selector;
+  resaltando = selector;
+  marcar(elementos);
+}
+
+function quitarResalte() {
+  if (!resaltando) return;
+  resaltando = null;
+  if (!senalando) desmarcar();
+}
+
+function marcar(elementos) {
   document.body.classList.add("senalando");
   elementos.forEach((el) => {
     el.classList.add("senalada");
     if (getComputedStyle(el).position === "static") el.classList.add("senalada-elevada");
   });
+}
+
+function desmarcar() {
+  document.body.classList.remove("senalando");
+  document.querySelectorAll(".senalada").forEach((el) => el.classList.remove("senalada", "senalada-elevada"));
+}
+
+function senalar(selector, nombre) {
+  quitarResalte();
+  terminarSenalar();
+  const elementos = visibles(selector);
+  if (elementos.length === 0) return;
+  senalando = selector;
+  marcar(elementos);
   // A narrow window: the panel covers the screen, so it steps aside.
   if (window.matchMedia("(max-width: 760px)").matches) cerrarAyuda();
   const fijo = getComputedStyle(elementos[0]).position === "fixed";
@@ -424,7 +456,6 @@ function senalar(selector, nombre) {
 export function terminarSenalar() {
   if (!senalando) return;
   senalando = null;
-  document.body.classList.remove("senalando");
-  document.querySelectorAll(".senalada").forEach((el) => el.classList.remove("senalada", "senalada-elevada"));
+  desmarcar();
   document.getElementById("aviso-senalar").classList.add("oculto");
 }

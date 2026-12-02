@@ -36,7 +36,7 @@
   --sombra-flotante: 0 4px 16px rgba(0, 0, 0, 0.15); /* HUD, "go to end", undo notice */
   --sombra-dialogo: 0 8px 32px rgba(0, 0, 0, 0.3);
   --sombra-senalada: 0 0 0 4px rgba(45, 108, 223, 0.6); /* the help's "Señálamelo" ring */
-  --sombra-borde-desplazable: rgba(0, 0, 0, 0.14); /* "more to read" at a scrolling panel's edge */
+  --sombra-borde-desplazable: rgba(0, 0, 0, 0.16); /* "more to read" at a scrolling panel's edge */
   /* Sizes and corners: four text sizes and three radii, so the screens
      match (there were eight sizes). */
   --texto-pequeno: 0.8rem; /* captions, help notes, small buttons */
@@ -75,8 +75,17 @@ header {
 }
 
 header h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   font-size: var(--texto-grande);
   margin: 0;
+}
+
+/* The app's icon, no taller than the header's buttons. */
+.icono-app {
+  width: 2rem;
+  height: 2rem;
 }
 
 .header-acciones {
@@ -2008,22 +2017,35 @@ details[open] > summary::before {
   margin: 0 0 0.75rem;
 }
 
-/* Like "Acerca de" beside it, with its icon; pressed while the panel is
-   open; greyed out where there's no help (processing). */
-.btn-ayuda {
+/* The size of "Acerca de" beside it, but white with a blue border: it's
+   the one to look for. Filled while the panel is open; greyed out where
+   there's no help (processing). The border is inside its padding, so it's
+   as tall as its neighbours. */
+.header-acciones .btn-ayuda {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  padding: calc(0.6rem - 1px) calc(1.1rem - 1px);
+  border: 1px solid var(--color-primario);
+  border-radius: var(--radio-pastilla);
+  background: var(--color-superficie);
+  color: var(--color-primario);
+}
+
+.header-acciones .btn-ayuda:hover:not(:disabled),
+.header-acciones .btn-ayuda[aria-expanded="true"] {
+  background: var(--color-primario-fondo);
+  color: var(--color-primario-oscuro);
+}
+
+.header-acciones .btn-ayuda:disabled {
+  border-color: var(--color-borde);
+  color: var(--color-texto-tenue);
 }
 
 .btn-ayuda svg {
   width: 1.1em;
   height: 1.1em;
-}
-
-.btn-ayuda[aria-expanded="true"] {
-  background: var(--color-primario-fondo);
-  color: var(--color-primario-oscuro);
 }
 
 .como-funciona {
@@ -2053,17 +2075,38 @@ details[open] > summary::before {
    text, its screenshot (a click enlarges it) and its actions, numbered in
    blue circles like the numbers drawn on the picture. */
 .enlace-guia {
-  margin-top: 0.3rem;
   font-size: var(--texto-pequeno);
 }
 
-.ayuda-guias {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* Each Moodle table's box with its guide's link under it, outside the box
+   (a link inside a clickable box was a target within a target). */
+.columna-tabla {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.columna-tabla .dropzone {
+  flex: 1 1 auto;
+  align-self: stretch;
+}
+
+/* The confirm screen's guide, under "Generar y descargar ZIP". */
+.guia-subir {
+  margin: 0.5rem 0 0;
+  text-align: right;
+}
+
+/* A Moodle guide's link under its item: left, like the text above it. */
+.ayuda-cuerpo .btn-enlace {
+  text-align: left;
+}
+
+/* An item's name that highlights its thing on the screen when hovered. */
+.ayuda-resaltable {
+  text-decoration: underline dotted var(--color-primario);
+  text-underline-offset: 0.2em;
 }
 
 .guia-volver {
@@ -2171,10 +2214,10 @@ details[open] > summary::before {
      the panel's colour scroll with the content (local) and hide the two
      fixed shadows (scroll) only once that end is reached. */
   background:
-    linear-gradient(var(--color-superficie) 30%, transparent) center top / 100% 2.5rem no-repeat local,
-    linear-gradient(transparent, var(--color-superficie) 70%) center bottom / 100% 2.5rem no-repeat local,
-    radial-gradient(farthest-side at 50% 0, var(--sombra-borde-desplazable), transparent) center top / 100% 1rem no-repeat scroll,
-    radial-gradient(farthest-side at 50% 100%, var(--sombra-borde-desplazable), transparent) center bottom / 100% 1rem no-repeat scroll,
+    linear-gradient(var(--color-superficie) 30%, transparent) center top / 100% 4rem no-repeat local,
+    linear-gradient(transparent, var(--color-superficie) 70%) center bottom / 100% 4rem no-repeat local,
+    linear-gradient(var(--sombra-borde-desplazable), transparent) center top / 100% 2.25rem no-repeat scroll,
+    linear-gradient(transparent, var(--sombra-borde-desplazable)) center bottom / 100% 2.25rem no-repeat scroll,
     var(--color-superficie);
   border-left: 1px solid var(--color-borde);
   box-shadow: var(--sombra-flotante);

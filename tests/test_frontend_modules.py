@@ -130,13 +130,14 @@ def test_la_ayuda_de_cada_pantalla_apunta_a_lo_que_existe():
     assert pasos and set(pasos) <= ids_html, f"help for screens not in index.html: {set(pasos) - ids_html}"
     # each thing to point at has the short name the pointing notice uses
     assert len(re.findall(r"selector: ", ayuda)) == len(re.findall(r'nombre: "', ayuda))
-    for selector in re.findall(r'selector: "([^"]+)"', ayuda):
+    # and what it points at, or highlights on hover, is in the page
+    for selector in re.findall(r'(?:selector|resaltar): "([^"]+)"', ayuda):
         for id_usado in re.findall(r"#([\w-]+)", selector):
-            assert id_usado in ids_html, f"«Señálamelo» points at #{id_usado}, missing from index.html"
+            assert id_usado in ids_html, f"the help points at #{id_usado}, missing from index.html"
 
 
-# The Moodle guides: every link (data-guia in the page, `guias` in a
-# screen's help) names a guide, every guide's screenshot is in
+# The Moodle guides: every link (data-guia in the page, `guia` on a help
+# item) names a guide, every guide's screenshot is in
 # static/ayuda/, and every screenshot there is used -- by a guide or by
 # the tutorial, whose pictures must exist too.
 def test_las_guias_de_moodle_y_sus_capturas():
@@ -145,8 +146,7 @@ def test_las_guias_de_moodle_y_sus_capturas():
     assert guias, "no guide found: the check is broken"
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     enlazadas = set(re.findall(r'data-guia="([\w-]+)"', html))
-    for lista in re.findall(r"guias: \[([^\]]*)\]", _bloque(textos, "AYUDA")):
-        enlazadas |= set(re.findall(r'"([\w-]+)"', lista))
+    enlazadas |= set(re.findall(r'guia: "([\w-]+)"', _bloque(textos, "AYUDA")))
     assert enlazadas - guias == set(), f"links to missing guides: {enlazadas - guias}"
     assert guias - enlazadas == set(), f"guides nothing opens: {guias - enlazadas}"
 

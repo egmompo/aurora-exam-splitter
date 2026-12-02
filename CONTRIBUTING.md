@@ -84,7 +84,7 @@ repository (`sample-data/` is git-ignored).
 
 Run it on each system: builds aren't portable across them. The app is
 **onedir** (a folder on Linux/Windows, a `.app` bundle with `LSUIElement`
-on macOS: no Dock icon; it quits from the web page or after 60 idle
+on macOS: no Dock icon; it quits from the web page or after 90 idle
 minutes). Keep `strip=False`: stripping invalidated `python312.dll`'s
 signature and a managed Windows machine refused to load it. The OCR
 models are fetched before PyInstaller and must be inside the bundle: the

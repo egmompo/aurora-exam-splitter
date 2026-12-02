@@ -15,7 +15,7 @@ from werkzeug.serving import make_server
 from .web.app import create_app
 from .web.state import limpiar_directorios_huerfanos
 
-IDLE_TIMEOUT_SECONDS = 60 * 60  # an hour (30 minutes was too short)
+IDLE_TIMEOUT_SECONDS = 90 * 60  # an hour and a half (30 minutes, then an hour, were too short)
 WATCHDOG_INTERVAL_SECONDS = 30
 
 

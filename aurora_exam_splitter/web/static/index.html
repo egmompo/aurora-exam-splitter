@@ -10,7 +10,7 @@
 </head>
 <body>
 <header>
-  <h1>Aurora<span class="subtitulo-app"> — Separador de exámenes</span></h1>
+  <h1><img class="icono-app" src="/static/icon-128.png" alt=""><span>Aurora<span class="subtitulo-app"> — Separador de exámenes</span></span></h1>
   <div class="header-acciones">
     <button id="btn-ayuda" class="btn-secundario btn-ayuda" type="button" aria-controls="panel-ayuda" aria-expanded="false">Ayuda</button>
     <button id="btn-acerca-de" class="btn-secundario">Acerca de</button>
@@ -36,23 +36,27 @@
 
     <p class="titulo-opcional">Tablas de Moodle (opcional)</p>
     <div class="fila-opcional">
-      <div class="dropzone compacta" id="drop-grupos" data-tipo="grupos">
-        <p><strong>Tabla de grupos</strong></p>
-        <p class="nota-ayuda">Los participantes del curso, con su columna «Grupos»: nombres y grupos.</p>
+      <div class="columna-tabla">
+        <div class="dropzone compacta" id="drop-grupos" data-tipo="grupos">
+          <p><strong>Tabla de grupos</strong></p>
+          <p class="nota-ayuda">Los participantes del curso, con su columna «Grupos»: nombres y grupos.</p>
+          <p class="nombre-archivo" id="nombre-grupos">Ningún archivo</p>
+          <p class="mensaje-campo" id="error-grupos"></p>
+          <ul class="lista-originales" id="chip-grupos"></ul>
+          <input type="file" id="input-grupos" hidden>
+        </div>
         <button type="button" class="btn-enlace enlace-guia" data-guia="tabla-grupos">¿Cómo la descargo?</button>
-        <p class="nombre-archivo" id="nombre-grupos">Ningún archivo</p>
-        <p class="mensaje-campo" id="error-grupos"></p>
-        <ul class="lista-originales" id="chip-grupos"></ul>
-        <input type="file" id="input-grupos" hidden>
       </div>
-      <div class="dropzone compacta" id="drop-moodle" data-tipo="moodle">
-        <p><strong>Tabla de la tarea</strong></p>
-        <p class="nota-ayuda">La hoja de calificaciones de la tarea: para subir los exámenes a Moodle.</p>
+      <div class="columna-tabla">
+        <div class="dropzone compacta" id="drop-moodle" data-tipo="moodle">
+          <p><strong>Tabla de la tarea</strong></p>
+          <p class="nota-ayuda">La hoja de calificaciones de la tarea: para subir los exámenes a Moodle.</p>
+          <p class="nombre-archivo" id="nombre-moodle">Ningún archivo</p>
+          <p class="mensaje-campo" id="error-moodle"></p>
+          <ul class="lista-originales" id="chip-moodle"></ul>
+          <input type="file" id="input-moodle" hidden>
+        </div>
         <button type="button" class="btn-enlace enlace-guia" data-guia="tabla-tarea">¿Cómo la descargo?</button>
-        <p class="nombre-archivo" id="nombre-moodle">Ningún archivo</p>
-        <p class="mensaje-campo" id="error-moodle"></p>
-        <ul class="lista-originales" id="chip-moodle"></ul>
-        <input type="file" id="input-moodle" hidden>
       </div>
     </div>
     <p id="resumen-salida" class="info-simple"></p>
@@ -337,7 +341,6 @@
     <div class="mensajes-confirmar">
       <p id="resumen-confirmar" class="mensaje-exito"></p>
       <p id="nota-descargas" class="info-simple oculto"></p>
-      <p id="fila-guia-subir" class="oculto"><button type="button" class="btn-enlace enlace-guia" data-guia="subir-zip">Cómo subir los ZIP a Moodle</button></p>
       <p id="mensaje-confirmar" class="mensaje-error"></p>
     </div>
 
@@ -351,6 +354,7 @@
         <button id="btn-confirmar" class="btn-primario">Generar y descargar ZIP</button>
       </div>
     </div>
+    <p id="fila-guia-subir" class="guia-subir oculto"><button type="button" class="btn-enlace enlace-guia" data-guia="subir-zip">Cómo subir los ZIP a Moodle</button></p>
   </section>
 
 </main>

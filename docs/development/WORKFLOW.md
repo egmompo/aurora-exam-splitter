@@ -24,7 +24,7 @@ looks at, what is read with OCR and what is only the pages' **look** or
   recogniser again on those lines, never the whole OCR.
 - **Nothing is written to disk** until "Generar y descargar ZIP". Everything
   lives in memory and in a temporary folder that is deleted on "Salir" or
-  60 minutes after the page is closed (an open page keeps the app alive).
+  90 minutes after the page is closed (an open page keeps the app alive).
 
 | Step | Pages it looks at | OCR? | What it uses |
 |---|---|---|---|
@@ -191,7 +191,7 @@ descargar ZIP".
 
 ## When it ends
 
-"Salir", or 60 minutes with no request from the page (an open page pings
+"Salir", or 90 minutes with no request from the page (an open page pings
 the app every minute), deletes the temporary folder
 with every uploaded file and output. If the app was killed instead, the next
 start removes leftover folders older than two hours.

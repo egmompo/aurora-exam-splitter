@@ -42,7 +42,7 @@ def limpiar_directorios_huerfanos(excluir: Path, umbral_segundos: int = ORPHAN_S
     still alive" check (which would need cross-platform file locking this
     project doesn't have and can't fully validate from this sandbox): a
     directory is only removed if its mtime is older than `umbral_segundos`
-    (default 2 hours -- well past the 60-minute idle-timeout, so any
+    (default 2 hours -- past the 90-minute idle-timeout, so any
     legitimately still-running session should already have shut itself down
     and self-cleaned within that window). The narrow accepted risk: a
     second app instance launched while a first one has sat genuinely idle

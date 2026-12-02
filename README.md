@@ -68,7 +68,7 @@ quita la marca que macOS pone a lo descargado de internet.)
 Aurora se ejecuta en segundo plano, sin icono en el Dock ni menú, y abre
 automáticamente una pestaña del navegador. Por eso no se cierra con ⌘Q:
 pulsa **«Salir»** en la página. Si cierras la pestaña sin más, sigue en
-marcha una hora y luego se cierra sola.
+marcha hora y media y luego se cierra sola.
 
 **Windows:** descarga `AuroraExamSplitter-<versión>-windows.zip`,
 descomprímelo por completo y ejecuta `AuroraExamSplitter.exe` desde la
@@ -95,7 +95,7 @@ el **[tutorial](docs/TUTORIAL.md)**. En resumen:
 2. **Carga el PDF** en Aurora. Si quieres que lea los nombres, añade
    también las tablas de Moodle: la de grupos (los participantes del
    curso) y la de la tarea (la hoja de calificaciones). El enlace
-   «¿Cómo la descargo?» de cada recuadro te enseña dónde está en Moodle.
+   «¿Cómo la descargo?» debajo de cada recuadro te enseña dónde está en Moodle.
 3. **Revisa** lo que Aurora propone: dónde empieza cada examen y de quién
    es. Lo dudoso sale en ámbar y los problemas en rojo.
 4. **Genera y descarga** los ZIP, y súbelos a la tarea de Moodle.
@@ -104,7 +104,7 @@ el **[tutorial](docs/TUTORIAL.md)**. En resumen:
 
 **¿Mis exámenes o los datos de mis estudiantes salen de mi ordenador?**
 No. Aurora funciona en tu navegador, pero todo ocurre en tu equipo. Al
-pulsar «Salir», o una hora después de cerrar la página, se borra todo lo
+pulsar «Salir», o hora y media después de cerrar la página, se borra todo lo
 que cargaste y generaste.
 
 **¿Necesito Moodle?** No. Sin tablas de Moodle, Aurora separa los
@@ -119,8 +119,8 @@ correcto en una lista. Nada se genera hasta que tú confirmas.
 y Aurora los une en el orden de la lista; un examen puede empezar en un
 PDF y acabar en el siguiente.
 
-**¿Cómo se cierra?** Con el botón «Salir» de la página, o sola tras una
-hora sin usarla.
+**¿Cómo se cierra?** Con el botón «Salir» de la página, o sola tras hora
+y media sin usarla.
 
 **¿Cuesta algo?** No. Es software libre (licencia AGPL).
 

@@ -15,47 +15,40 @@
 //     matching things; `nombre` is what the pointing notice calls them.
 //     The words before the first ": " show in bold: keep the colon after
 //     the item's name only.
+//     Only where the thing can be hard to find (a card among hundreds, the
+//     undo button): what's plainly in view needs no pointing.
 //   atajos, problemas: the panel's keyboard shortcuts and frequent problems.
+//     A shortcut's keys are named by role ("mod+Z", "tab", "intro") and
+//     shown as this system's own (ayuda.js: ⌘Z and Retorno on a Mac).
+//   An "ⓘ" in a text shows as the info icon (ayuda.js).
 export const AYUDA = {
   "paso-subir": {
     queHacer:
-      "Arrastra cada archivo a su recuadro, o haz clic en el recuadro para elegirlo. Solo el PDF escaneado es obligatorio; cada archivo se comprueba al momento y su recuadro dice qué contiene. Nada sale de tu ordenador.",
+      "Solo el PDF escaneado es obligatorio. Cada archivo se comprueba al momento y su recuadro dice qué contiene. Nada sale de tu ordenador.",
     elementos: [
       {
         muestra: "pagina",
         texto: "El PDF escaneado: todos los exámenes, a doble cara. Si el montón se escaneó en partes, carga todos los PDF; se unen en el orden de la lista",
-        nombre: "el recuadro del PDF",
-        selector: "#drop-pdf",
       },
       {
         muestra: "alumno",
         texto: "Tabla de grupos (opcional): los participantes del curso exportados de Moodle, con su columna «Grupos». Con ella, Aurora lee los nombres escritos y da un PDF por estudiante, y puede separar por grupo",
-        nombre: "la tabla de grupos",
-        selector: "#drop-grupos",
       },
       {
         muestra: "idMoodle",
         texto: "Tabla de la tarea (opcional): la hoja de calificaciones descargada de la tarea de Moodle. Con ella, Aurora lee los nombres y prepara las carpetas para la subida masiva a esa tarea",
-        nombre: "la tabla de la tarea",
-        selector: "#drop-moodle",
       },
       {
         muestra: "examen",
         texto: "Lo que obtendrás con las tablas que has cargado: PDF numerados, un PDF por estudiante o carpetas para Moodle",
-        nombre: "el resumen de lo que obtendrás",
-        selector: "#resumen-salida",
       },
       {
         muestra: "portada",
         texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos y la limpieza de los PDF",
-        nombre: "«Más opciones»",
-        selector: "#mas-opciones",
       },
       {
         muestra: "zoomMas",
         texto: "El modo de revisión: de «Completa» (lo ves todo) a «Nadie al volante» (no revisas nada); «Moderada», la de por defecto, enseña solo lo dudoso y los problemas",
-        nombre: "el modo de revisión",
-        selector: ".opciones-revision",
       },
     ],
     atajos: [],
@@ -83,9 +76,9 @@ export const AYUDA = {
       "Lo que sale en ámbar pide un vistazo: su ⓘ explica por qué.",
     ],
     queHacer:
-      "Comprueba que cada examen empieza donde debe. Un clic en una página añade o quita un corte; la lupa la amplía.",
+      "Comprueba que cada examen empieza donde debe; empieza por lo que esté en ámbar o en rojo.",
     elementos: [
-      { muestra: "corte", texto: "Aquí empieza un examen", nombre: "los cortes", selector: "#miniaturas .miniatura.activa" },
+      { muestra: "corte", texto: "Aquí empieza un examen" },
       {
         muestra: "aviso",
         texto: "Ámbar: échale un vistazo, puede estar bien",
@@ -94,11 +87,11 @@ export const AYUDA = {
       },
       { muestra: "error", texto: "Rojo: más cortes que estudiantes", nombre: "los cortes sobrantes", selector: "#miniaturas .miniatura.sin-estudiante" },
       { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente página de ese tipo", nombre: "el recuadro de avisos", selector: "#hud" },
-      { muestra: "deshacer", texto: "Deshacer, tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
+      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
     atajos: [
-      { teclas: ["⌘Z"], texto: "deshace el último cambio (Ctrl+Z en Windows y Linux)" },
-      { teclas: ["Tab", "Intro"], texto: "recorren las páginas y las pulsan" },
+      { teclas: ["mod+Z"], texto: "deshace el último cambio" },
+      { teclas: ["tab", "intro"], texto: "recorren las páginas y las pulsan" },
     ],
     problemas: [
       {
@@ -126,10 +119,10 @@ export const AYUDA = {
       "Comprueba el modelo de cada examen y cámbialo si no es el suyo. Los exámenes «Sin modelo» van a su propio ZIP.",
     elementos: [
       { muestra: "aviso", texto: "Ámbar: el modelo no se ha leído, o no coincide con su original", nombre: "los exámenes en ámbar", selector: "#modelos-examenes .modelo-dudoso" },
-      { muestra: "portada", texto: "Los botones de cada examen: uno por modelo y «Sin modelo»", nombre: "los botones de modelo", selector: "#modelos-examenes .selector-modelo" },
-      { muestra: "deshacer", texto: "Deshacer, tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
+      { muestra: "portada", texto: "Los botones de cada examen: uno por modelo y «Sin modelo»" },
+      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
-    atajos: [{ teclas: ["⌘Z"], texto: "deshace el último cambio (Ctrl+Z en Windows y Linux)" }],
+    atajos: [{ teclas: ["mod+Z"], texto: "deshace el último cambio" }],
     problemas: [
       {
         pregunta: "Muchos exámenes «Sin modelo»",
@@ -145,7 +138,7 @@ export const AYUDA = {
       "Cada aviso de una tarjeta lleva una ⓘ que explica por qué sale y qué hacer.",
     ],
     queHacer:
-      "Comprueba el nombre escrito en cada examen y corrígelo si no coincide con el estudiante asignado. Un recuadro azul marca dónde se leyó el nombre (línea continua) y, con la tabla de grupos, el grupo (discontinua); si no hay recuadro, el nombre no se leyó en esa página.",
+      "Que cada examen quede con su estudiante. Un recuadro azul marca dónde se leyó el nombre (línea continua) y, con la tabla de grupos, el grupo (discontinua); si no hay recuadro, el nombre no se leyó en esa página.",
     elementos: [
       {
         muestra: "aviso",
@@ -160,13 +153,13 @@ export const AYUDA = {
         selector: "#asignaciones .miniatura.zona-vacia:not(.sin-estudiante):not(.sin-moodle)",
       },
       { muestra: "error", texto: "Rojo: sin estudiante, o sin ID de Moodle", nombre: "los exámenes en rojo", selector: "#asignaciones .miniatura.sin-estudiante, #asignaciones .miniatura.sin-moodle" },
-      { muestra: "buscar", texto: "«Ir al examen de…»: busca a un estudiante y salta a su examen", nombre: "el buscador", selector: ".buscador-alumno" },
-      { muestra: "zoomMas", texto: "Zona del nombre y Cabecera: qué parte de la portada se ve", nombre: "la barra de la zona del nombre", selector: "#barra-zona-nombre" },
-      { muestra: "deshacer", texto: "Deshacer, tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
+      { muestra: "buscar", texto: "«Ir al examen de…»: busca a un estudiante y salta a su examen" },
+      { muestra: "zoomMas", texto: "Zona del nombre y Cabecera: qué parte de la portada se ve" },
+      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
     atajos: [
-      { teclas: ["⌘Z"], texto: "deshace el último cambio (Ctrl+Z en Windows y Linux)" },
-      { teclas: ["↑", "↓", "Intro"], texto: "eligen en la lista de «Asignar a…»" },
+      { teclas: ["mod+Z"], texto: "deshace el último cambio" },
+      { teclas: ["↑", "↓", "intro"], texto: "eligen en la lista de «Asignar a…»" },
     ],
     problemas: [
       {
@@ -192,17 +185,17 @@ export const AYUDA = {
       "Ante la duda, mantén: quitar una página con una respuesta la pierde.",
     ],
     queHacer:
-      "Decide qué páginas del enunciado quitar, para todos los exámenes a la vez, y qué caras en blanco de las hojas de respuesta se van.",
+      "Decide qué páginas del enunciado se quitan, para todos los exámenes a la vez, y qué caras en blanco de las hojas de respuesta.",
     elementos: [
       { muestra: "aviso", texto: "Ámbar: una página con poco escrito, o una del enunciado donde escribe la mayoría", nombre: "lo que está en ámbar", selector: "#paso-blancas .tarjeta-blanca.dudosa, #paso-blancas .tarjeta-rol .stat.atipico" },
-      { muestra: "interruptor", texto: "El interruptor de cada página: Mantener (azul) o Quitar (rojo)", nombre: "los interruptores", selector: "#paso-blancas .interruptor" },
+      { muestra: "interruptor", texto: "El interruptor de cada página: Mantener (azul) o Quitar (rojo)" },
       { muestra: "pagina", texto: "Dudosas: cambiarlas todas a la vez, y ordenarlas por lo escrito", nombre: "los botones de las dudosas", selector: "#fila-masivo-caras" },
       { muestra: "examen", texto: "«No quitar ninguna» y «Restaurar la propuesta»: para empezar de cero", nombre: "la barra de la limpieza", selector: "#btn-blancas-ninguna" },
-      { muestra: "deshacer", texto: "Deshacer, tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
+      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
     atajos: [
-      { teclas: ["⌘Z"], texto: "deshace el último cambio (Ctrl+Z en Windows y Linux)" },
-      { teclas: ["Tab", "Intro"], texto: "recorren las páginas y las pulsan" },
+      { teclas: ["mod+Z"], texto: "deshace el último cambio" },
+      { teclas: ["tab", "intro"], texto: "recorren las páginas y las pulsan" },
     ],
     problemas: [
       {
@@ -219,8 +212,8 @@ export const AYUDA = {
     queHacer:
       "Revisa el resumen y pulsa «Generar y descargar ZIP». Nada se escribe antes; los ZIP van a la carpeta de descargas del navegador.",
     elementos: [
-      { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno", nombre: "las opciones de descarga", selector: "#opciones-descarga" },
-      { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está dudoso", nombre: "las notas sobre los exámenes", selector: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
+      { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno" },
+      { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está dudoso" },
     ],
     atajos: [],
     problemas: [
@@ -261,7 +254,7 @@ export const EXPLICACIONES = {
   },
   "paginas-inusuales": {
     titulo: "Número de páginas inusual",
-    que: "Este examen tiene el doble de páginas que lo normal, o la mitad: suele faltar un corte (dos exámenes juntos) o sobrar uno.",
+    que: "Este examen tiene muchas más páginas que la mayoría (el doble o más) o muchas menos (la mitad o menos): suele faltar un corte (dos exámenes juntos) o sobrar uno.",
     hacer: ["Mira las páginas de este examen y las del siguiente.", "Añade o quita el corte que falte o sobre."],
   },
   "antes-primer-corte": {

@@ -2062,6 +2062,17 @@ details[open] > summary::before {
   line-height: 1.45;
 }
 
+/* The cards' ⓘ, named inside a help text. */
+.icono-en-texto {
+  display: inline-flex;
+  vertical-align: -0.15em;
+}
+
+.icono-en-texto svg {
+  width: 1.05em;
+  height: 1.05em;
+}
+
 /* The panel: a column on the right; the page makes room for it. */
 .panel-ayuda {
   position: fixed;
@@ -2224,7 +2235,9 @@ body.ayuda-abierta .hud:has(:focus-visible) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.6rem;
+  /* One width for every sample, so the texts line up in one column
+     (the "Corte" label is the widest). */
+  width: 3.25rem;
   height: 1.2rem;
   color: var(--color-texto-secundario);
 }
@@ -2244,7 +2257,9 @@ body.ayuda-abierta .hud:has(:focus-visible) {
 
 .muestra-aviso,
 .muestra-error {
+  flex-basis: 1.6rem;
   width: 1.6rem;
+  margin-inline: 0.825rem;
   box-sizing: border-box;
   border-radius: var(--radio-pequeno);
 }
@@ -2416,11 +2431,11 @@ body.senalando::after {
   font-weight: 600;
 }
 
-.explicacion-botones {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
+.explicacion:focus {
+  outline: none;
+}
+
+#btn-explicacion-mas {
   margin-top: 0.25rem;
 }
 

@@ -52,17 +52,23 @@ Descarga la versión para tu sistema desde la
 [última versión publicada](https://github.com/egmompo/aurora-exam-splitter/releases/latest).
 
 **macOS:** descarga `AuroraExamSplitter-<versión>-macos.zip`, descomprímelo
-y quita la marca de cuarentena que macOS pone a todo lo descargado de
-internet (si no, se niega a abrirlo):
+y haz doble clic en `AuroraExamSplitter.app`. La primera vez, macOS se
+niega a abrirla porque no está firmada por un desarrollador identificado
+por Apple. Para permitirla (solo hace falta una vez):
 
-```
-xattr -d com.apple.quarantine AuroraExamSplitter.app
-```
+1. Cierra el aviso, sin trasladar la app a la papelera.
+2. Abre **Ajustes del Sistema → Privacidad y seguridad**, baja hasta
+   **Seguridad** y pulsa **«Abrir igualmente»** junto al nombre de la app.
+3. Vuelve a hacer doble clic y confirma con **«Abrir igualmente»** y tu
+   contraseña.
 
-(Alternativa sin terminal: Control + clic sobre la `.app` → **Abrir** →
-confirma **Abrir igualmente**.) Después, haz doble clic. Se ejecuta en
-segundo plano, sin icono en el Dock ni ventana de Terminal, y abre
-automáticamente una pestaña del navegador.
+(Alternativa en Terminal: `xattr -d com.apple.quarantine AuroraExamSplitter.app`
+quita la marca que macOS pone a lo descargado de internet.)
+
+Aurora se ejecuta en segundo plano, sin icono en el Dock ni menú, y abre
+automáticamente una pestaña del navegador. Por eso no se cierra con ⌘Q:
+pulsa **«Salir»** en la página. Si cierras la pestaña sin más, sigue en
+marcha una hora y luego se cierra sola.
 
 **Windows:** descarga `AuroraExamSplitter-<versión>-windows.zip`,
 descomprímelo por completo y ejecuta `AuroraExamSplitter.exe` desde la

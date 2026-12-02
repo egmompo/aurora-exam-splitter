@@ -6,7 +6,7 @@
 // (POST /api/deshacer) -- ambers and confirmations as they were (undoing by the opposite action left them settled). ⌘Z (Ctrl+Z
 // elsewhere) undoes too, wherever the round button shows -- except in a text box, which keeps its own undo.
 
-import { estado, llamarApi } from "./estado.js";
+import { ES_MAC, estado, llamarApi } from "./estado.js";
 import { icono } from "./iconos.js";
 import { avisar } from "./dialogo.js";
 
@@ -18,7 +18,6 @@ const historial = [];
 
 let temporizadorAviso = null;
 
-const ES_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const ATAJO = ES_MAC ? "⌘Z" : "Ctrl+Z";
 
 function actualizarBoton() {

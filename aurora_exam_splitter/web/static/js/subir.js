@@ -1,6 +1,6 @@
 // Step 1 -- dropzones (with an immediate server-side check of each file), model words, options.
 
-import { PALABRAS_SUGERIDAS, estado, llamarApi } from "./estado.js";
+import { ES_MAC, PALABRAS_SUGERIDAS, estado, llamarApi } from "./estado.js";
 import { icono } from "./iconos.js";
 import { mostrarPaso } from "./pasos.js";
 import { iniciarSondeoProgreso, prepararEtapas } from "./procesando.js";
@@ -418,6 +418,7 @@ export function renderizarPalabrasModelo() {
 export function configurarPalabrasModelo() {
   renderizarPalabrasModelo();
   const input = document.getElementById("input-nueva-palabra");
+  if (ES_MAC) input.placeholder = "Añadir una palabra y pulsar Retorno"; // Apple's name for the key
   input.addEventListener("keydown", (ev) => {
     if (ev.key !== "Enter") return;
     ev.preventDefault();

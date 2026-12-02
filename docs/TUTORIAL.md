@@ -1,8 +1,3 @@
----
-title: "Aurora — tutorial"
-date: 2026-12-01
----
-
 # Aurora: tutorial
 
 Aurora separa un PDF con todos los exámenes escaneados en un PDF por
@@ -76,7 +71,10 @@ antes de la @.
 
 ## 3. Pantalla a pantalla
 
-### 1. Cargar archivos
+Las pantallas aparecen en este orden; las de revisión solo cuando hacen
+falta (por eso su número en la aplicación cambia según lo que cargues).
+
+### Cargar archivos
 
 Arrastra cada archivo a su recuadro (o haz clic en el recuadro para
 elegirlo). Cada uno se comprueba al momento: verás «28 páginas», «78
@@ -121,15 +119,15 @@ Las dos últimas son arriesgadas: lo que Aurora da por bueno no lo verás.
 
 Pulsa **«Analizar los exámenes»**.
 
-### 2. Procesando
+### Procesando
 
 Una barra por fase, cada una con su tiempo restante, y encima el tiempo
 restante en total (aproximado: se ajusta a la velocidad de tu equipo en
 los primeros segundos):
 
 - **Buscar las portadas**: lee la parte de arriba de cada página impar. Es
-  la fase larga (unos 11 minutos para 3.700 páginas en el equipo de
-  pruebas).
+  la fase larga (en un portátil reciente, unos 11 minutos para 3.700
+  páginas).
 - **Leer los nombres escritos** (con alguna tabla de Moodle): un par de
   minutos más.
 - **Comparar con los originales** y/o **Buscar las páginas en blanco**
@@ -137,7 +135,7 @@ los primeros segundos):
 
 Si te has equivocado de archivo, «Cancelar» te lleva a la carga.
 
-### 3. Revisar y editar los cortes
+### Revisar y editar los cortes
 
 Las páginas impares en miniatura; las que empiezan un examen, resaltadas,
 con el número de páginas del examen debajo.
@@ -151,8 +149,8 @@ con el número de páginas del examen debajo.
 - Cada página donde empieza un examen lleva la etiqueta azul **«Corte»**,
   aunque la tarjeta esté en ámbar. Al pulsar una página de parecido dudoso,
   deja de estar en ámbar: ya lo has decidido tú.
-- Con el teclado: **Tab** llega a cada página e **Intro** hace lo mismo que
-  el clic.
+- Con el teclado: **Tab** (**Tabulador** en el Mac) llega a cada página e
+  **Intro** (**Retorno** en el Mac) hace lo mismo que el clic.
 - **«Deshacer»** (en el aviso, el botón redondo de abajo a la izquierda, o
   **⌘Z** en el Mac, **Ctrl+Z** en Windows y Linux) revierte los cambios
   uno a uno, y lo deja todo como estaba, también lo que estaba en ámbar.
@@ -260,8 +258,8 @@ mismo «Salir».
 
 - **Qué se lee y cuándo.** El análisis mira sobre todo las páginas impares
   (en un escaneo a doble cara, ahí están todas las portadas): de cada una
-  se lee solo la parte de arriba, una vez. Es la fase larga, unos 11
-  minutos para 3.700 páginas en el equipo de pruebas. Leer los nombres
+  se lee solo la parte de arriba, una vez. Es la fase larga: en un
+  portátil reciente, unos 11 minutos para 3.700 páginas. Leer los nombres
   apenas añade un par de minutos, porque aprovecha lo ya leído.
 - **El OCR solo se usa para leer texto**: los nombres, el grupo y las
   palabras del modelo. Todo lo demás (dónde empieza cada examen, si una

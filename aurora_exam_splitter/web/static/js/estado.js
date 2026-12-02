@@ -12,6 +12,9 @@ export function hayModelos() {
   return (estado.modelos?.modelos || []).length >= 2;
 }
 
+// A Mac (or iPad): its own key names, ⌘ instead of Ctrl.
+export const ES_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+
 export const EXTENSIONES_HOJA_CALCULO = [".ods", ".xlsx", ".xls", ".csv"];
 
 // The words that tell the exam's models apart (core/model_words.py):

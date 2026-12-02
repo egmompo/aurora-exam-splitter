@@ -1,7 +1,8 @@
 // "Why is this amber?" (proposal B3): an ⓘ on a
 // card's warning line opens a small box beside it -- what the warning
 // means and what to do -- with "Más en la ayuda" for the screen's panel.
-// One box for the whole page, placed under (or above) the ⓘ pressed.
+// One box for the whole page, placed under (or above) the ⓘ pressed. Like
+// a popover, it has no close button: a click elsewhere or Escape closes it.
 
 import { abrirAyuda } from "./ayuda.js";
 import { icono } from "./iconos.js";
@@ -47,7 +48,7 @@ function abrirExplicacion(boton, clave) {
   colocar(caja, boton);
   botonAbierto = boton;
   boton.setAttribute("aria-expanded", "true");
-  document.getElementById("btn-explicacion-entendido").focus({ preventScroll: true });
+  caja.focus({ preventScroll: true }); // read out by screen readers; Tab reaches "Más en la ayuda"
 }
 
 // Under the ⓘ, inside the window; above it when there's no room below.
@@ -70,7 +71,7 @@ export function cerrarExplicacion() {
   botonAbierto = null;
   if (boton) {
     boton.setAttribute("aria-expanded", "false");
-    if (boton.isConnected && caja.contains(document.activeElement)) boton.focus({ preventScroll: true });
+    if (boton.isConnected && (caja === document.activeElement || caja.contains(document.activeElement))) boton.focus({ preventScroll: true });
   }
 }
 
@@ -80,7 +81,6 @@ export function explicacionAbierta() {
 
 export function configurarExplicaciones() {
   const caja = document.getElementById("explicacion");
-  document.getElementById("btn-explicacion-entendido").addEventListener("click", cerrarExplicacion);
   document.getElementById("btn-explicacion-mas").addEventListener("click", () => {
     cerrarExplicacion();
     abrirAyuda();

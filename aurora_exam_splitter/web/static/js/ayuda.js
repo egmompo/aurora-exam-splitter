@@ -7,11 +7,14 @@
 // The texts are in textos-ayuda.js; the ⓘ on each warning, explicaciones.js.
 
 import { desplazarHasta, irASiguiente } from "./avisos.js";
-import { comportamientoDesplazamiento } from "./estado.js";
+import { ES_MAC, comportamientoDesplazamiento } from "./estado.js";
 import { icono } from "./iconos.js";
 import { AYUDA } from "./textos-ayuda.js";
 
 const CLAVE_COMO_FUNCIONA = "aurora-como-funciona";
+// The keys by role (textos-ayuda.js), as this system calls them: Apple's
+// Spanish keyboards and manuals say Retorno and Tabulador.
+const TECLAS = ES_MAC ? { "mod+Z": "⌘Z", tab: "Tabulador", intro: "Retorno" } : { "mod+Z": "Ctrl+Z", tab: "Tab", intro: "Intro" };
 let pasoActual = null;
 let senalando = null; // the selector being pointed at, or null
 
@@ -85,7 +88,7 @@ function construirComoFunciona(paso, idPaso, puntos) {
   lista.append(
     ...puntos.map((punto) => {
       const li = document.createElement("li");
-      li.textContent = punto;
+      li.append(...conIconoInfo(punto));
       return li;
     }),
   );
@@ -182,7 +185,7 @@ function rellenarPanel(idPaso) {
       const li = document.createElement("li");
       atajo.teclas.forEach((tecla) => {
         const kbd = document.createElement("kbd");
-        kbd.textContent = tecla;
+        kbd.textContent = TECLAS[tecla] ?? tecla;
         li.append(kbd, " ");
       });
       li.append(atajo.texto);
@@ -233,7 +236,7 @@ function filaElemento({ muestra, texto, nombre, selector }) {
   if (selector) {
     const hay = visibles(selector).length;
     if (hay === 0) {
-      cuerpo.appendChild(Object.assign(document.createElement("span"), { className: "ayuda-ninguno", textContent: "Ninguno ahora" }));
+      cuerpo.appendChild(Object.assign(document.createElement("span"), { className: "ayuda-ninguno", textContent: "Ahora no hay" }));
     } else {
       const boton = document.createElement("button");
       boton.type = "button";
@@ -245,6 +248,22 @@ function filaElemento({ muestra, texto, nombre, selector }) {
     }
   }
   return li;
+}
+
+// A text's "ⓘ" as the info icon the cards show (a font's ⓘ differs per
+// system, and screen readers spell it out), named for screen readers.
+function conIconoInfo(texto) {
+  const partes = texto.split("ⓘ");
+  const nodos = [partes[0]];
+  for (const parte of partes.slice(1)) {
+    const marca = document.createElement("span");
+    marca.className = "icono-en-texto";
+    marca.setAttribute("role", "img");
+    marca.setAttribute("aria-label", "botón de información");
+    marca.innerHTML = icono("info", "");
+    nodos.push(marca, parte);
+  }
+  return nodos;
 }
 
 function seccion(nombre, contenido) {

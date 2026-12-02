@@ -107,6 +107,9 @@ class AppState:
         self.deshacer: list[tuple[int, dict]] = []
         self.numero_deshacer = 0
         self.cortes_revisados: set[int] = set()
+        # The splits screen's cards the user confirmed as they are
+        # («Confirmar»): none of their ambers shows any more.
+        self.cortes_confirmados: set[int] = set()
         # Leaving blank pages out (upload screen's options, core/blank_pages.py):
         # the statement beyond the cover, and unused answer-sheet faces.
         self.quitar_enunciado = False
@@ -231,6 +234,7 @@ class AppState:
         self.cache_palabras = None
         self.deshacer = []
         self.cortes_revisados = set()
+        self.cortes_confirmados = set()
         self.originales = []
         self.extras = []
         self.coincidencias = {}

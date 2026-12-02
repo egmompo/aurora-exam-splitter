@@ -384,14 +384,12 @@ function crearTarjeta(pagina) {
   textos.className = "textos-tarjeta";
   el.appendChild(textos);
   el.appendChild(pieTarjeta());
-  // A click anywhere on the card: toggles it -- except a doubtful one,
-  // where it confirms what the switch shows (clearing the amber). About
-  // half the doubtful answer sheets in the samples are fine as they are,
-  // half could go: each costs one click, and a stray click never removes
-  // a page that may hold an answer (that takes the red half).
+  // A click anywhere on the card flips its switch, amber or not, as a
+  // click changes things on every review screen; a doubtful card's
+  // «Confirmar» keeps it as it is (one rule everywhere).
   hacerPulsable(el, () => {
-    const { datos, dudosa } = el._datos;
-    elegirPagina(datos.pagina, dudosa ? datos.quitar : !datos.quitar);
+    const { datos } = el._datos;
+    elegirPagina(datos.pagina, !datos.quitar);
   });
   return el;
 }
@@ -409,9 +407,7 @@ function actualizarTarjeta(el, datos, { sinAviso = false, examen = null } = {}) 
   // amber (doubtful) and red (problem) cards still stand out.
   fijarClases(el, "miniatura tarjeta-blanca" + (dudosa ? " dudosa" : ""));
   el.dataset.pagina = datos.pagina;
-  el.title = dudosa
-    ? "Clic para confirmar lo que indica el interruptor; para cambiarlo, pulsa su otra mitad"
-    : datos.quitar ? "Clic para mantenerla" : "Clic para quitarla";
+  el.title = datos.quitar ? "Clic para mantenerla" : "Clic para quitarla";
   const [, , textos, pie] = el.children;
   const deQuien = examen ? textoExamen(examen) : null;
   const rotulo = `${mayusculaInicial(referenciaPagina(datos.pagina))} · ${datos.nombre_tipo}`;
@@ -436,6 +432,20 @@ function actualizarTarjeta(el, datos, { sinAviso = false, examen = null } = {}) 
       textoConIcono(aviso, "Dudosa: tiene algo escrito", "pagina");
       conExplicacion(aviso, "pagina-dudosa");
       partes.push(aviso);
+    }
+    if (dudosa) {
+      // «Confirmar»: fine as the switch says; above the switch, so the
+      // switches of a row stay level. Its click isn't the card's.
+      const confirmar = document.createElement("button");
+      confirmar.type = "button";
+      confirmar.className = "btn-secundario btn-pequeno btn-confirmar-pagina";
+      confirmar.textContent = "Confirmar";
+      confirmar.title = datos.quitar ? "Está bien quitarla: quitar la duda" : "Está bien mantenerla: quitar la duda";
+      confirmar.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        elegirPagina(datos.pagina, datos.quitar);
+      });
+      partes.push(confirmar);
     }
     partes.push(interruptor(datos.quitar, mayusculaInicial(referenciaPagina(datos.pagina)), (quitar) => {
       if (dudosa || quitar !== datos.quitar) elegirPagina(datos.pagina, quitar); // on a doubtful one, either half decides

@@ -42,7 +42,9 @@ function construirAsignado(examen) {
     conExplicacion(linea, "sin-estudiante");
     return linea;
   }
-  linea.textContent = nombreDe(examen.alumno);
+  // The student's icon first: the name is Aurora's choice, not the scan's.
+  linea.innerHTML = `<span class="icono-asignado" aria-hidden="true">${icono("alumno", "")}</span>`;
+  linea.append(nombreDe(examen.alumno));
   if (examen.grupo) {
     // Its class group, next to the name, not bold.
     const grupo = document.createElement("span");

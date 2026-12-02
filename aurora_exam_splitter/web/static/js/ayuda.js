@@ -206,8 +206,14 @@ function rellenarPanel(idPaso) {
   if (ayuda.elementos.length > 0) {
     const lista = document.createElement("ul");
     lista.className = "ayuda-elementos";
-    for (const elemento of ayuda.elementos) lista.appendChild(filaElemento(elemento));
-    partes.push(seccion("En esta pantalla", lista));
+    // What this run's screen doesn't show (no groups: no ZIP options) has
+    // no item: only things that can come and go ("Señálamelo"'s cards) say
+    // "Ahora no hay".
+    for (const elemento of ayuda.elementos) {
+      if (elemento.resaltar && visibles(elemento.resaltar).length === 0) continue;
+      lista.appendChild(filaElemento(elemento));
+    }
+    if (lista.children.length > 0) partes.push(seccion("En esta pantalla", lista));
   }
   if (ayuda.atajos.length > 0) {
     const lista = document.createElement("ul");

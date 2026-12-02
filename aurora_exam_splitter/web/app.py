@@ -417,6 +417,7 @@ def create_app() -> tuple[Flask, AppState]:
             **serialize_plan(state.plan, modelos_por_examen(state, state.plan.boundaries), state.grupos,
                              salida=state.salida),
             "cortes_revisados": sorted(state.cortes_revisados),
+            "cortes_confirmados": sorted(state.cortes_confirmados),
         }
 
     # -- undo ---------------------------------------------------------------
@@ -434,6 +435,7 @@ def create_app() -> tuple[Flask, AppState]:
             "aspecto": state.aspecto_portada,
             "modelos": dict(state.modelos_elegidos),
             "revisados": set(state.cortes_revisados),
+            "confirmados": set(state.cortes_confirmados),
             "blancas": (blancas, blancas.choices_snapshot()) if blancas is not None else None,
         }
 
@@ -459,6 +461,7 @@ def create_app() -> tuple[Flask, AppState]:
             state.aspecto_portada = instantanea["aspecto"]
             state.modelos_elegidos = instantanea["modelos"]
             state.cortes_revisados = instantanea["revisados"]
+            state.cortes_confirmados = instantanea["confirmados"]
             if instantanea["blancas"] is not None:
                 revision, elecciones = instantanea["blancas"]
                 revision.restore_choices(elecciones)
@@ -768,6 +771,20 @@ def create_app() -> tuple[Flask, AppState]:
         _aspecto_tras_editar()
         state.cortes_revisados.add(int(pagina.get("pagina")))  # clicked: its look's doubt settled
         return jsonify({"ok": True, "plan": _plan(), "aspecto_portada": _aspecto(), "deshacer": _guardar(antes)})
+
+    @app.post("/api/plan/confirmar-corte")
+    def confirmar_corte():
+        """The splits screen's «Confirmar»: {pagina} -> that card is fine as
+        it is (no amber: its look, its page count, before the first split)."""
+        if state.plan is None:
+            return _error("Todavía no se han detectado los cortes.", 404)
+        try:
+            pagina = int((request.get_json(silent=True) or {}).get("pagina"))
+        except (TypeError, ValueError):
+            return _error("Falta la página.")
+        antes = _instantanea()
+        state.cortes_confirmados.add(pagina)
+        return jsonify({"ok": True, "plan": _plan(), "deshacer": _guardar(antes)})
 
     def _modelos() -> dict:
         """The models screen: the models found and each exam's."""

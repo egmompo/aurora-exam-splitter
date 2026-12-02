@@ -57,6 +57,10 @@ export function renderizarRevision() {
   // Pages the user clicked: their look's doubt is settled (an amber "parecido dudoso" card looked the same with or
   // without its split). Undo brings the amber back (the server's copy).
   const revisados = new Set(estado.plan.cortes_revisados || []);
+  // «Confirmar»: the user looked and it's fine as it is -- no amber of any
+  // kind on that card (a red one isn't confirmable: it will cause a problem).
+  const confirmados = new Set(estado.plan.cortes_confirmados || []);
+  const habituales = estado.plan.paginas_habituales;
   const contenedor = document.getElementById("miniaturas");
   reconciliar(contenedor, estado.paginasCandidatas, crearTarjetaCorte, (tarjeta, pagina) => {
     const activa = splitsActivos.has(pagina);
@@ -68,24 +72,26 @@ export function renderizarRevision() {
     const sinEstudiante = activa && !examen && conNombres();
     // Its length and outlier flag, with or without a student.
     const corte = activa ? estado.plan.cortes?.[pagina] : null;
+    const confirmado = confirmados.has(pagina);
+    const atipico = Boolean(corte?.atipico) && !confirmado;
     // Second opinion, by the page's look against the median look of the
     // covers (core/cover_look.py): a split that clearly doesn't look like a
     // cover, a page without one that clearly does, or -- either way -- a
     // doubtful look, said once and the same whether or not it's a split
     // (it used to say "no parece" as a split and "parece" once removed).
     // Amber: each can be fine.
-    const aspecto = revisados.has(pagina) ? null : estado.aspectoPortada[pagina];
+    const aspecto = revisados.has(pagina) || confirmado ? null : estado.aspectoPortada[pagina];
     const noPareceportada = activa && aspecto === "no";
     const pareceportada = !activa && aspecto === "portada";
     const portadaDudosa = aspecto === "dudosa";
     // Before the first split: in no exam, so in no PDF. Possible when the
     // scan doesn't start with a cover (the original gave the reference).
-    const antesDelPrimero = pagina < (estado.plan.boundaries[0] ?? 0);
+    const antesDelPrimero = !confirmado && pagina < (estado.plan.boundaries[0] ?? 0);
     fijarClases(
       tarjeta,
       "miniatura" +
         (activa ? " activa" : "") +
-        (corte?.atipico ? " atipico" : "") +
+        (atipico ? " atipico" : "") +
         (sinEstudiante ? " sin-estudiante" : "") +
         (noPareceportada ? " no-parece-portada" : "") +
         (pareceportada ? " parece-portada" : "") +
@@ -109,11 +115,16 @@ export function renderizarRevision() {
     if (corte && !sinEstudiante) {
       // Its own icon: a page-count symptom (the cause may be a neighbouring
       // split), unlike the look's line below.
+      // An outlier says which way, against the usual length: too many
+      // pages (a missing split) and too few (a split too many) read alike.
+      const muchas = corte.num_paginas > habituales;
       lineas.push([
-        "stat" + (corte.atipico ? " atipico" : ""),
-        `${corte.num_paginas} páginas`,
-        corte.atipico ? "paginas" : null,
-        corte.atipico ? "paginas-inusuales" : null,
+        "stat" + (atipico ? " atipico" : ""),
+        atipico
+          ? `${corte.num_paginas} páginas: muchas ${muchas ? "más" : "menos"} que la mayoría (${Math.round(habituales)})`
+          : `${corte.num_paginas} páginas`,
+        atipico ? "paginas" : null,
+        atipico ? (muchas ? "paginas-muchas" : "paginas-pocas") : null,
       ]);
     }
     if (noPareceportada || pareceportada || portadaDudosa) {
@@ -133,11 +144,17 @@ export function renderizarRevision() {
     if (antesDelPrimero && !pareceportada) {
       lineas.push(["stat atipico", "Antes del primer corte: no irá en ningún PDF", "paginas", "antes-primer-corte"]);
     }
+    // Amber, not red: «Confirmar» says it's fine as it is, without a click
+    // on the card (which adds or removes a split).
+    if (!sinEstudiante && (atipico || noPareceportada || pareceportada || portadaDudosa || antesDelPrimero)) {
+      lineas.push(["confirmar", "", null, null]);
+    }
     // A split beyond the number of students (sinEstudiante) is only marked
     // red, with no text: students are assigned on the next screen, so
     // "Sin estudiante asociado" here read as an error too early. The HUD's "cortes sobrantes" row explains it.
     fijarContenido(tarjeta.querySelector(".info-tarjeta"), JSON.stringify(lineas), () =>
       lineas.map(([clase, texto, nombreIcono, explicacion]) => {
+        if (clase === "confirmar") return botonConfirmar(pagina);
         const linea = document.createElement("p");
         linea.className = clase;
         if (nombreIcono) textoConIcono(linea, texto, nombreIcono);
@@ -294,7 +311,11 @@ function crearTarjetaCorte(pagina) {
   if (estado.tamanoPagina) img.style.aspectRatio = `${estado.tamanoPagina[0]} / ${estado.tamanoPagina[1]}`;
   img.src = `/api/miniatura/${pagina}?v=${estado.generacion}`;
   img.alt = mayusculaInicial(referenciaPagina(pagina));
-  tarjeta.appendChild(img);
+  // The picture and its "Corte" tag (bottom left) in one frame.
+  const marco = document.createElement("div");
+  marco.className = "marco-miniatura";
+  marco.appendChild(img);
+  tarjeta.appendChild(marco);
 
   // Same magnifier icon as the assign screen's frames. Its own click must
   // not toggle the split (the card's click).
@@ -315,13 +336,42 @@ function crearTarjetaCorte(pagina) {
   const etiqueta = document.createElement("span");
   etiqueta.className = "etiqueta-corte";
   etiqueta.textContent = "Corte";
-  tarjeta.appendChild(etiqueta);
+  marco.appendChild(etiqueta);
 
   const info = document.createElement("div");
   info.className = "info-tarjeta";
   tarjeta.appendChild(info);
   hacerPulsable(tarjeta, () => alternarSplit(pagina, estado.plan.boundaries.includes(pagina)));
   return tarjeta;
+}
+
+// «Confirmar» on an amber card: fine as it is. Its click isn't the card's.
+function botonConfirmar(pagina) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "btn-secundario btn-pequeno btn-confirmar-corte";
+  boton.textContent = "Confirmar";
+  boton.title = "Está bien así: quitar el aviso";
+  boton.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    confirmarCorte(pagina);
+  });
+  return boton;
+}
+
+async function confirmarCorte(pagina) {
+  try {
+    const respuesta = await llamarApi("/api/plan/confirmar-corte", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pagina }),
+    });
+    estado.plan = respuesta.plan;
+    mostrarDeshacer(`${mayusculaInicial(referenciaPagina(pagina))}: confirmada.`, respuesta.deshacer, renderizarRevision);
+    renderizarRevision();
+  } catch (error) {
+    avisar(error.message);
+  }
 }
 
 async function alternarSplit(pagina, estaActiva) {

@@ -22,6 +22,10 @@ def test_version_para_acerca_de(client):
     assert datos["version"].startswith("v")
 
 
+def test_confirmar_un_corte_sin_cortes_da_404(client):
+    assert client.post("/api/plan/confirmar-corte", json={"pagina": 0}).status_code == 404
+
+
 def test_paginas_en_blanco_sin_pedirlas_da_404(client):
     assert client.get("/api/paginas-blanco").status_code == 404
     assert client.post("/api/paginas-blanco/ninguna", json={}).status_code == 404

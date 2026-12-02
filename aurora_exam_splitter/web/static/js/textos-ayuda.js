@@ -16,8 +16,9 @@
 //     Only where the thing can be hard to find (a card among hundreds, the
 //     undo button). `resaltar`: what's plainly in view -- no button, but
 //     hovering the item's bold name highlights it on the screen, as does
-//     hovering one with a selector. `guia`: a Moodle guide (GUIAS) linked
-//     under the item.
+//     hovering one with a selector; an item whose `resaltar` isn't on
+//     screen in this run is left out. `guia`: a Moodle guide (GUIAS)
+//     linked under the item.
 //     The words before the first ": " show in bold: keep the colon after
 //     the item's name only.
 //   atajos, problemas: the panel's keyboard shortcuts and frequent problems.
@@ -84,7 +85,7 @@ export const AYUDA = {
     puntos: [
       "Cada página con la etiqueta azul «Corte» empieza un examen.",
       "Un clic en una página pone o quita un corte; la lupa la amplía.",
-      "Lo que sale en ámbar pide un vistazo: su ⓘ explica por qué.",
+      "Lo que sale en ámbar pide un vistazo: su ⓘ explica por qué; si está bien así, «Confirmar».",
     ],
     queHacer:
       "Comprueba que cada examen empieza donde debe; empieza por lo que esté en ámbar o en rojo.",
@@ -192,7 +193,7 @@ export const AYUDA = {
   "paso-blancas": {
     puntos: [
       "Cada página lleva un interruptor: Mantener (azul) o Quitar (rojo); un clic en la página lo cambia.",
-      "Las dudosas (en ámbar) se mantienen salvo que las quites con su mitad roja.",
+      "Las dudosas (en ámbar) se mantienen salvo que las quites; si están bien como dice su interruptor, «Confirmar».",
       "Ante la duda, mantén: quitar una página con una respuesta la pierde.",
     ],
     queHacer:
@@ -211,7 +212,7 @@ export const AYUDA = {
     problemas: [
       {
         pregunta: "Una página con una respuesta sale como dudosa",
-        respuesta: "Es lo esperado: una respuesta muy corta queda como dudosa, y las dudosas se mantienen salvo que las quites. Un clic en la tarjeta confirma lo que indica su interruptor.",
+        respuesta: "Es lo esperado: una respuesta muy corta queda como dudosa, y las dudosas se mantienen salvo que las quites. «Confirmar» la deja como indica su interruptor.",
       },
       {
         pregunta: "Muchas dudosas iguales (una marca, el calco de la otra cara)",
@@ -225,7 +226,7 @@ export const AYUDA = {
     elementos: [
       { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno", resaltar: "#opciones-descarga" },
       { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está dudoso", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
-      { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", guia: "subir-zip" },
+      { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", resaltar: "#fila-guia-subir", guia: "subir-zip" },
     ],
     atajos: [],
     problemas: [
@@ -248,33 +249,54 @@ export const EXPLICACIONES = {
   "no-parece-portada": {
     titulo: "No parece portada",
     que: "Esta página tiene un corte, pero no se parece a las demás portadas: puede ser una hoja de respuestas.",
-    hacer: ["Ábrela con la lupa.", "Si no es el inicio de un examen, haz clic para quitar el corte."],
+    hacer: [
+      "Ábrela con la lupa.",
+      "Si no es el inicio de un examen, haz clic para quitar el corte.",
+      "Si lo es, pulsa «Confirmar».",
+    ],
   },
   "parece-portada": {
     titulo: "Parece portada",
     que: "Esta página se parece a las portadas pero no tiene corte: puede que ahí empiece un examen que se ha juntado con el anterior.",
-    hacer: ["Ábrela con la lupa.", "Si es una portada, haz clic para añadir el corte."],
+    hacer: [
+      "Ábrela con la lupa.",
+      "Si es una portada, haz clic para añadir el corte.",
+      "Si no lo es, pulsa «Confirmar».",
+    ],
   },
   "portada-dudosa": {
     titulo: "Parecido dudoso a una portada",
     que: "Se parece a las portadas, pero no lo bastante para estar seguros: una portada con mucho escrito, o una hoja parecida.",
     hacer: [
       "Ábrela con la lupa.",
-      "Si ya está bien (portada con corte, u hoja sin él), déjala así: el ámbar solo pide que la mires.",
+      "Si ya está bien (portada con corte, u hoja sin él), pulsa «Confirmar».",
       "Si no, haz clic para poner o quitar el corte; al decidirlo tú, deja de estar en ámbar.",
     ],
   },
-  "paginas-inusuales": {
-    titulo: "Número de páginas inusual",
-    que: "Este examen tiene muchas más páginas que la mayoría (el doble o más) o muchas menos (la mitad o menos): suele faltar un corte (dos exámenes juntos) o sobrar uno.",
-    hacer: ["Mira las páginas de este examen y las del siguiente.", "Añade o quita el corte que falte o sobre."],
+  "paginas-muchas": {
+    titulo: "Muchas más páginas que la mayoría",
+    que: "Este examen tiene el doble de páginas que la mayoría, o más. Lo habitual es que falte un corte: dos exámenes van juntos en uno.",
+    hacer: [
+      "Busca, entre las páginas que siguen a esta, una portada sin corte (suele salir como «Parece portada»).",
+      "Haz clic en ella para añadir el corte.",
+      "Si el examen es así de largo, pulsa «Confirmar».",
+    ],
+  },
+  "paginas-pocas": {
+    titulo: "Muchas menos páginas que la mayoría",
+    que: "Este examen tiene la mitad de páginas que la mayoría, o menos. Puede sobrar un corte que parte un examen en dos, o ser un examen corto de verdad (alguien que entregó solo la portada, por ejemplo).",
+    hacer: [
+      "Mira esta página y las del examen anterior: ¿es una portada?",
+      "Si no lo es, haz clic en ella para quitar el corte.",
+      "Si el examen está bien así, pulsa «Confirmar».",
+    ],
   },
   "antes-primer-corte": {
     titulo: "Antes del primer corte",
     que: "Esta página va antes del primer examen: no irá en ningún PDF.",
     hacer: [
       "Si es una portada, haz clic para que empiece un examen.",
-      "Si es una hoja suelta que sobra, puedes dejarla así: no irá en ningún PDF.",
+      "Si es una hoja suelta que sobra, pulsa «Confirmar»: no irá en ningún PDF.",
     ],
   },
   "modelo-sin-leer": {
@@ -315,7 +337,8 @@ export const EXPLICACIONES = {
     que: "Tiene poco escrito: un tachón, una marca, el calco de la otra cara o una respuesta muy corta.",
     hacer: [
       "Ábrela con la lupa.",
-      "Un clic en la tarjeta confirma lo que indica su interruptor (Mantener, salvo que hayas usado «Quitar todas»); la otra mitad del interruptor lo cambia.",
+      "Si está bien como indica su interruptor (Mantener, salvo que hayas usado «Quitar todas»), pulsa «Confirmar».",
+      "Si no, un clic en la tarjeta (o en la otra mitad del interruptor) lo cambia.",
     ],
   },
 };

@@ -73,6 +73,7 @@ in-memory `AppState` (`web/state.py`).
 | processing | (background job) | -- | -- | OCR: `RapidOcrBoundaryDetector.detect` through `detector_lectura_nombres` (the names' band too), thumbnails, ink extents; `NameReader.prepare` (with a Moodle table; else `NoReading`); then `SplitPlan(...)`; options on: `PdfSource.darkness` per page, with originals `Originals.match` on each, `score_pages`, `BlankPages` | at the end, if `upload_generation` is unchanged: `plan`, `thumbnails`, `extensiones_tinta`, `aspecto_portada`, `lineas_paginas`, `oscuridades`, `coincidencias`, `paginas_blanco`, `progress`; pages turned in `pdf` |
 | processing | (polling, ~400 ms) | `procesando.js` | `GET /api/progreso`, then `GET /api/plan` | `serialize_plan` | none |
 | splits | click a page | `revision.js` | `POST /api/plan/anadir-split` / `/api/plan/eliminar-split` | `SplitPlan.add_split` / `remove_split` (assignment recomputed, manual picks lost: the JS asks first) | `plan` |
+| splits | «Confirmar» on an amber card | `revision.js` | `POST /api/plan/confirmar-corte` | none: the card is fine as it is (no amber of any kind) | `cortes_confirmados` (undoable) |
 | splits | (cards appear) | `revision.js` | `GET /api/miniatura/<p>` | thumbnails cached during detection, else `PdfSource.thumbnail` | none |
 | splits | magnifier | `revision.js` | `GET /api/pagina/<p>` | `PdfSource.thumbnail(dpi=110)` | none |
 | models | Continuar on the splits | `main.js` -> `modelos.js` | `GET /api/modelos` | `lecturas_de_modelo` (originals, `read_models` on `lineas_paginas`, choices) | none |
@@ -179,6 +180,7 @@ What each one takes and returns: its handler's docstring in `web/app.py`.
 | GET | `/api/paginas-candidatas` | `paginas_candidatas` | `subir.js` |
 | POST | `/api/plan/anadir-split` | `anadir_split` | `revision.js` |
 | POST | `/api/plan/eliminar-split` | `eliminar_split` | `revision.js` |
+| POST | `/api/plan/confirmar-corte` | `confirmar_corte` | `revision.js` |
 | GET | `/api/modelos` | `obtener_modelos` | `modelos.js` |
 | POST | `/api/modelos/elegir` | `elegir_modelo` | `modelos.js` |
 | POST | `/api/plan/reasignar` | `reasignar` | `asignacion.js` |

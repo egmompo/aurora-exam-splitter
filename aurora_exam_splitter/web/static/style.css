@@ -1614,8 +1614,10 @@ details[open] > summary::before {
 .vista-encabezado {
   position: relative;
   overflow: hidden;
+  border: 1px solid var(--color-borde);
   border-radius: var(--radio-pequeno);
   background: var(--color-superficie);
+  box-shadow: var(--sombra-icono);
   line-height: 0;
 }
 
@@ -1799,9 +1801,30 @@ details[open] > summary::before {
   justify-content: flex-start;
 }
 
-/* Large: it's read against the handwritten name right above it. */
+/* Large: it's read against the handwritten name right above it. The
+   student's icon in front and the frame round the picture say at a
+   glance that the name is Aurora's, not part of the scan, whatever the
+   scan's colour. */
+.icono-asignado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6em;
+  height: 1.6em;
+  margin-right: 0.4em;
+  border-radius: var(--radio-circulo);
+  background: var(--color-primario);
+  color: var(--color-texto-inverso);
+  vertical-align: -0.35em;
+}
+
+.icono-asignado svg {
+  width: 1em;
+  height: 1em;
+}
+
 .miniatura .alumno-asignado {
-  margin: 0.35rem 0 0.2rem;
+  margin: 0.6rem 0 0.2rem;
   font-weight: 600;
   font-size: var(--texto-nombre);
   color: var(--color-texto);
@@ -2717,11 +2740,16 @@ body.senalando::after {
 }
 
 /* Splits screen: every page that starts an exam says so, in blue, even
-   on an amber or red card (whose colour hid the split's blue). */
+   on an amber or red card (whose colour hid the split's blue): at the
+   picture's bottom left, clear of its header and of the magnifier. */
+.marco-miniatura {
+  position: relative;
+}
+
 .etiqueta-corte {
   display: none;
   position: absolute;
-  top: 0.4rem;
+  bottom: 0.4rem;
   left: 0.4rem;
   z-index: 2;
   padding: 0.1rem 0.5rem;
@@ -2735,4 +2763,14 @@ body.senalando::after {
 
 .miniatura.activa .etiqueta-corte {
   display: block;
+}
+
+/* «Confirmar» on an amber card (splits, cleaning): fine as it is. On the
+   cleaning cards it sits above the switch. */
+.btn-confirmar-corte {
+  margin: 0.4rem 0 0;
+}
+
+.btn-confirmar-pagina {
+  margin: 0.2rem 0 0.4rem;
 }

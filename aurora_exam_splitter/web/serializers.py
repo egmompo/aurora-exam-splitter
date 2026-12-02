@@ -1,6 +1,7 @@
 """Converts core domain objects into the JSON shapes the frontend expects."""
 
 import re
+import statistics
 from bisect import bisect_right
 from pathlib import Path
 
@@ -78,6 +79,7 @@ def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None
         key=lambda s: (str(s["apellidos"]).lower(), str(s["nombre"]).lower()),
     )
 
+    cortes = plan.split_stats()
     return {
         "boundaries": plan.boundaries,
         # The models in play, by name (orden_modelo), with how many exams
@@ -89,7 +91,10 @@ def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None
         "examenes": examenes,
         # Every split's length and outlier flag, with or without a student
         # (without names, "examenes" is empty).
-        "cortes": {str(p): {"num_paginas": n, "atipico": a} for p, (n, a) in plan.split_stats().items()},
+        "cortes": {str(p): {"num_paginas": n, "atipico": a} for p, (n, a) in cortes.items()},
+        # The usual length (the median, the outlier rule's yardstick): an
+        # outlier's card says how far off it is, and which way.
+        "paginas_habituales": statistics.median(n for n, _ in cortes.values()) if cortes else None,
         # Every split's model, with or without a student (without names
         # the exams are exported numbered, by model: "examenes" is empty).
         "modelo_por_corte": {str(p): modelos.get(p) for p in plan.boundaries},

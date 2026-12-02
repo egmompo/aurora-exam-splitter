@@ -191,11 +191,13 @@ con el número de páginas del examen debajo.
 - **Un clic en una página** añade o quita un corte ahí. La lupa la amplía.
 - En **ámbar**: un corte que no parece una portada, una página sin corte
   que sí lo parece, una de parecido dudoso, un examen con muchas más o
-  muchas menos páginas que los demás, o páginas antes del primer corte (no
-  irían en ningún PDF).
+  muchas menos páginas que la mayoría (la tarjeta dice cuántas tiene la
+  mayoría), o páginas antes del primer corte (no irían en ningún PDF).
+- Si una tarjeta en ámbar está bien así, pulsa su **«Confirmar»**: deja de
+  estar en ámbar sin tocar los cortes (también se puede deshacer).
 - En **rojo**: más cortes que estudiantes.
 - Cada página donde empieza un examen lleva la etiqueta azul **«Corte»**,
-  aunque la tarjeta esté en ámbar. Al pulsar una página de parecido dudoso,
+  abajo a la izquierda, aunque la tarjeta esté en ámbar. Al pulsar una página de parecido dudoso,
   deja de estar en ámbar: ya lo has decidido tú.
 - Con el teclado: **Tab** (**Tabulador** en el Mac) llega a cada página e
   **Intro** (**Retorno** en el Mac) hace lo mismo que el clic.
@@ -221,8 +223,9 @@ nada, como su archivo. Los modelos van por orden alfabético.
 
 ### Asignar estudiantes (con alguna tabla de Moodle)
 
-Una tarjeta por examen: la cabecera de su portada y, debajo, en grande, el
-estudiante que Aurora ha leído, con su grupo, para compararlo con lo
+Una tarjeta por examen: la cabecera de su portada, enmarcada, y, debajo, en
+grande y con el icono de estudiante delante, el estudiante que Aurora ha
+leído, con su grupo, para compararlo con lo
 escrito. A la derecha, dónde está la portada en tu PDF («Página 52 de
 examenes102.pdf») y el modelo.
 
@@ -265,8 +268,11 @@ examenes102.pdf») y el modelo.
   «Quitar todas»).
 - **Caras en blanco de las hojas de respuesta**, todas juntas, cada una
   con el estudiante al que pertenece y su página en tu PDF: las que están
-  en blanco se quitan; las dudosas (ámbar) se mantienen salvo que pulses su
-  mitad roja.
+  en blanco se quitan; las dudosas (ámbar) se mantienen salvo que las
+  quites. Un clic en una página cambia su interruptor, también en las
+  dudosas; si una dudosa está bien como dice su interruptor, pulsa
+  **«Confirmar»**. Es la misma regla en todas las pantallas: un clic
+  cambia, «Confirmar» deja las cosas como están.
 - **«Dudosas: Mantener todas | Quitar todas»** cambia todas las dudosas a la
   vez; luego corriges las pocas que no. Siguen en ámbar, porque aún no las
   has mirado. Con **«Ordenar por lo escrito, de más a menos»**, las que

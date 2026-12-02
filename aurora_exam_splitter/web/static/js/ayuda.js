@@ -179,7 +179,7 @@ function mostrarPanel() {
   document.getElementById("titulo-ayuda").focus({ preventScroll: true });
 }
 
-export function cerrarAyuda() {
+function cerrarAyuda() {
   const panel = document.getElementById("panel-ayuda");
   if (panel.classList.contains("oculto")) return;
   const tenia = panel.contains(document.activeElement);
@@ -321,7 +321,7 @@ function botonGuia(clave, texto) {
   return boton;
 }
 
-export function abrirGuia(clave) {
+function abrirGuia(clave) {
   quitarResalte();
   const guia = GUIAS[clave];
   document.getElementById("titulo-ayuda").textContent = guia.titulo;
@@ -453,7 +453,7 @@ function senalar(selector, nombre) {
   document.getElementById("aviso-senalar").classList.remove("oculto");
 }
 
-export function terminarSenalar() {
+function terminarSenalar() {
   if (!senalando) return;
   senalando = null;
   desmarcar();

@@ -56,7 +56,7 @@ async function elegir(pagina, modelo) {
   renderizarModelos();
 }
 
-export function renderizarModelos() {
+function renderizarModelos() {
   const { modelos, examenes } = estado.modelos;
   const cuenta = (m) => examenes.filter((e) => e.modelo === m).length;
   const partes = [...modelos, null].map((m) => [m ?? SIN_MODELO, cuenta(m)]).filter(([m, n]) => n > 0 || m !== SIN_MODELO);

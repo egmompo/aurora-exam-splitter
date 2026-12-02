@@ -63,7 +63,7 @@ function colocar(caja, boton) {
   caja.style.top = `${abajo ? r.bottom + margen : Math.max(margen, r.top - margen - alto)}px`;
 }
 
-export function cerrarExplicacion() {
+function cerrarExplicacion() {
   const caja = document.getElementById("explicacion");
   if (caja.classList.contains("oculto")) return;
   caja.classList.add("oculto");
@@ -73,10 +73,6 @@ export function cerrarExplicacion() {
     boton.setAttribute("aria-expanded", "false");
     if (boton.isConnected && (caja === document.activeElement || caja.contains(document.activeElement))) boton.focus({ preventScroll: true });
   }
-}
-
-export function explicacionAbierta() {
-  return botonAbierto !== null;
 }
 
 export function configurarExplicaciones() {

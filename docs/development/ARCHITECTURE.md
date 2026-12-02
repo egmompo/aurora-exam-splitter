@@ -87,7 +87,7 @@ in-memory `AppState` (`web/state.py`).
 | confirm | "Generar y descargar ZIP" (with the download options: by model/group, one ZIP or one per part) | `confirmar.js` | `POST /api/confirmar` (`separar_modelo`, `separar_grupo`, `un_zip`), then `GET /api/descargar-zip?n=` per main ZIP (and `/api/descargar-zip-casos-especiales`) | `write_moodle_folders` (per group and/or model, or into their folders of one ZIP), `write_special_cases`, `zip_output`, `PdfSource.extract_range` (skipping removed pages) | `zips`, `zip_casos_especiales_path`; files in `work_dir` |
 | confirm | back after generating | `confirmar.js` | `POST /api/confirmar/limpiar` | deletes the output folders and ZIPs | both ZIP paths cleared |
 | any | (page load, for "Acerca de") | `main.js` | `GET /api/version` | `version.app_version` | none |
-| any but processing | "Ayuda", "Señálamelo", a warning's ⓘ, "Cómo funciona esta pantalla" | `ayuda.js`, `explicaciones.js` (texts: `textos-ayuda.js`) | none | none | the browser only: which folds were seen (`localStorage`) |
+| any but processing | "Ayuda", hovering an item's name, "Señálamelo", a warning's ⓘ, "Cómo funciona esta pantalla" | `ayuda.js`, `explicaciones.js` (texts: `textos-ayuda.js`) | none | none | the browser only: which folds were seen (`localStorage`) |
 | upload, confirm | "¿Cómo la descargo?", "Cómo subir los ZIP a Moodle": a Moodle guide in the help panel; a click on a screenshot enlarges it | `ayuda.js` (`abrirGuia`), `visor.js` (`abrirImagen`); texts in `textos-ayuda.js` (`GUIAS`), screenshots in `static/ayuda/` | none (static files) | none | none |
 | any | tab open | `confirmar.js` | `POST /api/heartbeat` | resets the idle watchdog | `last_activity` |
 | any | "Salir" | `confirmar.js` | `POST /api/salir` | `launcher`: `cleanup()`, then `os._exit` | everything gone |
@@ -152,7 +152,7 @@ have the details.
 | `modelos.js` | models | the models step: a grid of cards, each the line its model was read from (framed, cropped from the cover's top; the whole top when nothing was read), a button per model and "Sin modelo", HUD |
 | `asignacion.js` | students | assignment cards (the student and group, the page in its file, ‹ › through the exam's pages, where the name was read, the "Asignar a…" box), assign HUD |
 | `deshacer.js` | splits, models, students, cleaning | undo history (the server's change numbers), notice, round button, ⌘Z / Ctrl+Z |
-| `visor.js` | splits, students, cleaning | the enlarged page with ‹ › and ← →: a page's neighbours (splits, cleaning, contrast-stretched there) or a whole exam (students) |
+| `visor.js` | splits, students, cleaning, help | the enlarged page with ‹ › and ← →: a page's neighbours (splits, cleaning, contrast-stretched there) or a whole exam (students); or one picture alone, a Moodle guide's screenshot (`abrirImagen`) |
 | `dialogo.js` | all | the app's own question and notice dialog (`preguntar`, `avisar`), instead of `confirm()`/`alert()` |
 | `ayuda.js` | all but processing | in-app help: the "Ayuda" button in the header (F1 on Windows and Linux; greyed out while processing) and its side panel (what to do, what's on the screen -- hovering an item's name highlights it, "Señálamelo" for what's hard to find, a Moodle guide's link under its item --, shortcuts, frequent problems), "Cómo funciona esta pantalla" on the review screens (open the first time, folded after) |
 | `explicaciones.js` | splits, models, students, cleaning | the ⓘ on a card's warning line and the box it opens: what the warning means and what to do |

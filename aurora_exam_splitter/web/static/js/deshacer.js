@@ -59,7 +59,7 @@ export function mostrarDeshacer(texto, numero, alDeshacer) {
   actualizarBoton();
 }
 
-export async function ejecutarDeshacer() {
+async function ejecutarDeshacer() {
   const entrada = historial.pop();
   ocultarDeshacer();
   actualizarBoton();

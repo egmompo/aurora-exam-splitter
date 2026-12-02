@@ -380,7 +380,7 @@ function quitarPalabra(indice) {
   renderizarPalabrasModelo();
 }
 
-export function renderizarPalabrasModelo() {
+function renderizarPalabrasModelo() {
   // Folded while there are none ("Modelo A/B..." is read on its own);
   // open whenever there are some, so they're never hidden.
   if (estado.palabrasModelo.length > 0) document.getElementById("plegable-palabras").open = true;

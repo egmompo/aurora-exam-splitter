@@ -125,8 +125,10 @@ falta (por eso su número en la aplicación cambia según lo que cargues).
 Arrastra cada archivo a su recuadro (o haz clic en el recuadro para
 elegirlo). Cada uno se comprueba al momento: verás «28 páginas», «78
 estudiantes · 3 grupos»… o un error en ese recuadro. Un archivo aceptado
-aparece como una etiqueta con una **×** para quitarlo. Bajo las tablas de
-Moodle, una línea te dice qué vas a obtener.
+aparece como una etiqueta con una **×** para quitarlo. Debajo de cada tabla
+de Moodle, **«¿Cómo la descargo?»** enseña dónde está en Moodle (los pasos
+están en «Qué descargar de Moodle», arriba), y una línea te dice qué vas a
+obtener.
 
 **Modo de revisión**: una barra de menos a más revisión.
 
@@ -288,7 +290,7 @@ quitan; qué no se ha revisado según el modo elegido.
   (listos para Moodle) o **un único ZIP con una carpeta por cada grupo**,
   pensado para corregir (o «por cada modelo», «por cada grupo y modelo»,
   según lo que separes); dentro, cada estudiante conserva su carpeta de Moodle.
-- **«Generar y descargar ZIP»** crea y descarga todos los ZIP (el
+- **«Generar y descargar ZIP»** («…los ZIP» si hay varios) crea y descarga todos los ZIP (el
   navegador puede pedir permiso para descargar varios archivos). Una nota
   dice dónde quedan: en la carpeta de descargas del navegador (normalmente
   «Descargas»), con el nombre de cada ZIP.

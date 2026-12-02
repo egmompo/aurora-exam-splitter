@@ -6,7 +6,6 @@ __pycache__/
 build/
 dist/
 *.egg-info/
-carpetas_para_moodle/
 
 # Real exam data for local testing (students' names, IDs, scans) -- never
 # committed anywhere.

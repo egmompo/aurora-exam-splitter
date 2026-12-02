@@ -39,6 +39,18 @@ def test_cada_importacion_apunta_a_un_nombre_exportado():
             assert not faltan, f"{modulo.name} imports {faltan} not exported by {destino}"
 
 
+# And the other way round: a module exports only what another imports (an
+# export nobody uses is dead code that looks alive). main.js is the entry.
+def test_cada_exportacion_se_importa_en_algun_modulo():
+    importados: dict[str, set[str]] = {}
+    for modulo in MODULOS:
+        for destino, nombres in _importaciones(modulo).items():
+            importados.setdefault(destino, set()).update(nombres)
+    for modulo in MODULOS:
+        sobran = set(EXPORTACION.findall(modulo.read_text(encoding="utf-8"))) - importados.get(modulo.name, set())
+        assert not sobran, f"{modulo.name} exports {sobran}, which no module imports"
+
+
 def test_sin_ciclos_de_importacion():
     grafo = {m.name: set(_importaciones(m)) for m in MODULOS}
 

@@ -125,4 +125,10 @@ Bump `version` in `pyproject.toml` to match.
   (may be fine), red = will cause a problem or deletes work, grey =
   information.
 - Every card warning has an explanation, and every screen its help, in
-  `textos-ayuda.js`; keep them in step with `docs/TUTORIAL.md`.
+  `textos-ayuda.js`; keep them in step with `docs/TUTORIAL.md`. In a
+  screen's help, each item names what it highlights on hover
+  (`resaltar`), or, if it's hard to find, gets «Señálamelo» (`selector`).
+- The Moodle guides (`GUIAS`) show screenshots from
+  `aurora_exam_splitter/web/static/ayuda/`: cropped, double resolution,
+  numbered in the app's blue, WebP, and showing no real people.
+  `test_frontend_modules.py` checks every guide's link and picture.

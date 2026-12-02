@@ -338,6 +338,10 @@ function tarjetaRol(rol, esPortada) {
 
   const elegir = (quitar) => {
     if (quitar !== rol.quitar) {
+      // Removing a page brings its written-on copies into the doubtful
+      // fold: open it (whatever its size or earlier state), or they'd go
+      // unseen. The user can fold it again.
+      if (quitar) abiertosPorUsuario.set("dudosas", true);
       pedir("/api/paginas-blanco/tipo", { tipo: rol.tipo, quitar },
         `«${rol.nombre}»: ${quitar ? "se quita" : "se mantiene"} en todos los exámenes.`);
     }

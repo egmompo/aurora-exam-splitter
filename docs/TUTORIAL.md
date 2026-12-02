@@ -212,8 +212,9 @@ examenes102.pdf») y el modelo.
   página del enunciado; con los originales, agrupadas por modelo), con
   **Mantener | Quitar** para todos los exámenes a la vez. Si la mayoría
   escribe en una página, se propone mantenerla. Las páginas con algo
-  escrito de lo que quitas aparecen en un apartado plegable, y se mantienen
-  salvo que las quites («Mantener todas» / «Quitar todas»).
+  escrito de lo que quitas aparecen en un apartado plegable, que se abre al
+  quitar una página, y se mantienen salvo que las quites («Mantener todas» /
+  «Quitar todas»).
 - **Caras en blanco de las hojas de respuesta**, todas juntas, cada una
   con el estudiante al que pertenece y su página en tu PDF: las que están
   en blanco se quitan; las dudosas (ámbar) se mantienen salvo que pulses su

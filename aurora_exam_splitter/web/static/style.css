@@ -36,6 +36,7 @@
   --sombra-flotante: 0 4px 16px rgba(0, 0, 0, 0.15); /* HUD, "go to end", undo notice */
   --sombra-dialogo: 0 8px 32px rgba(0, 0, 0, 0.3);
   --sombra-senalada: 0 0 0 4px rgba(45, 108, 223, 0.6); /* the help's "Señálamelo" ring */
+  --sombra-borde-desplazable: rgba(0, 0, 0, 0.14); /* "more to read" at a scrolling panel's edge */
   /* Sizes and corners: four text sizes and three radii, so the screens
      match (there were eight sizes). */
   --texto-pequeno: 0.8rem; /* captions, help notes, small buttons */
@@ -2084,7 +2085,16 @@ details[open] > summary::before {
   box-sizing: border-box;
   overflow-y: auto;
   padding: 1.25rem 1.25rem 2rem;
-  background: var(--color-superficie);
+  /* "There's more to read": a soft shadow at the edge with more content
+     (macOS hides scrollbars until you scroll). Pure CSS: two covers in
+     the panel's colour scroll with the content (local) and hide the two
+     fixed shadows (scroll) only once that end is reached. */
+  background:
+    linear-gradient(var(--color-superficie) 30%, transparent) center top / 100% 2.5rem no-repeat local,
+    linear-gradient(transparent, var(--color-superficie) 70%) center bottom / 100% 2.5rem no-repeat local,
+    radial-gradient(farthest-side at 50% 0, var(--sombra-borde-desplazable), transparent) center top / 100% 1rem no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, var(--sombra-borde-desplazable), transparent) center bottom / 100% 1rem no-repeat scroll,
+    var(--color-superficie);
   border-left: 1px solid var(--color-borde);
   box-shadow: var(--sombra-flotante);
   font-size: var(--texto-medio);

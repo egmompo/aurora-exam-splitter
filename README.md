@@ -51,6 +51,23 @@ ningún archivo salga de tu ordenador**.
 Descarga la versión para tu sistema desde la
 [última versión publicada](https://github.com/egmompo/aurora-exam-splitter/releases/latest).
 
+**Windows:** descarga `AuroraExamSplitter-<versión>-windows.zip`,
+descomprímelo por completo y ejecuta `AuroraExamSplitter.exe` desde la
+carpeta extraída (no desde dentro del zip).
+
+La primera vez, Windows puede mostrar una ventana azul, **«Windows protegió
+su PC»**: avisa de todo programa descargado que no está firmado
+digitalmente (Aurora no lo está), no de que sea peligroso. Para abrirlo:
+
+1. Pulsa **«Más información»** (el enlace bajo el texto).
+2. Pulsa **«Ejecutar de todas formas»**.
+
+Solo hace falta una vez (con imágenes, en el
+[tutorial](docs/TUTORIAL.md#abrir-aurora-la-primera-vez)). Para que no
+aparezca: **antes de descomprimir**, haz clic derecho en el ZIP →
+**Propiedades** → marca **«Desbloquear»** (abajo, en «Seguridad») →
+**Aceptar**, y descomprímelo después.
+
 **macOS:** descarga `AuroraExamSplitter-<versión>-macos.zip`, descomprímelo
 y haz doble clic en `AuroraExamSplitter.app`. La primera vez, macOS se
 niega a abrirla porque no está firmada por un desarrollador identificado
@@ -69,21 +86,6 @@ Aurora se ejecuta en segundo plano, sin icono en el Dock ni menú, y abre
 automáticamente una pestaña del navegador. Por eso no se cierra con ⌘Q:
 pulsa **«Salir»** en la página. Si cierras la pestaña sin más, sigue en
 marcha hora y media y luego se cierra sola.
-
-**Windows:** descarga `AuroraExamSplitter-<versión>-windows.zip`,
-descomprímelo por completo y ejecuta `AuroraExamSplitter.exe` desde la
-carpeta extraída (no desde dentro del zip).
-
-La primera vez, Windows puede mostrar una ventana azul, **«Windows protegió
-su PC»**: avisa de todo programa descargado que no está firmado
-digitalmente (Aurora no lo está), no de que sea peligroso. Para abrirlo:
-
-1. Pulsa **«Más información»** (el enlace bajo el texto).
-2. Pulsa **«Ejecutar de todas formas»**.
-
-Solo hace falta una vez. Para que no aparezca: **antes de descomprimir**,
-haz clic derecho en el ZIP → **Propiedades** → marca **«Desbloquear»**
-(abajo, en «Seguridad») → **Aceptar**, y descomprímelo después.
 
 **Linux:** descarga `AuroraExamSplitter-<versión>-linux.zip`, descomprímelo
 y ejecuta `AuroraExamSplitter` desde la carpeta extraída (si hace falta,

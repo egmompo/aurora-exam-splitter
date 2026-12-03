@@ -32,9 +32,19 @@ fórmulas.
 Aurora no está firmada digitalmente, así que la primera vez el sistema
 avisa (no porque sea peligrosa, sino porque no la reconoce):
 
-- **Windows** muestra una ventana azul, «Windows protegió su PC»: pulsa
-  **«Más información»** y después **«Ejecutar de todas formas»**. Para
-  que no aparezca, antes de descomprimir el ZIP: clic derecho →
+- **Windows** muestra una ventana azul, «Windows protegió su PC». No
+  pulses «No ejecutar»:
+
+  1. Pulsa **«Más información»**, el enlace bajo el texto.
+
+     <img src="imagenes/windows-smartscreen-1.png" width="400" alt="La ventana «Windows protegió su PC», con el enlace «Más información» señalado">
+
+  2. Aparecen el nombre de la aplicación y un botón nuevo: pulsa
+     **«Ejecutar de todas formas»**.
+
+     <img src="imagenes/windows-smartscreen-2.png" width="400" alt="La misma ventana con el botón «Ejecutar de todas formas» señalado">
+
+  Para que no aparezca: antes de descomprimir el ZIP, clic derecho →
   **Propiedades** → marca **«Desbloquear»** → **Aceptar**.
 - **macOS** no la deja abrir: ve a **Ajustes del Sistema → Privacidad y
   seguridad** y pulsa **«Abrir igualmente»** junto a su nombre.

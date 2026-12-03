@@ -63,10 +63,7 @@ digitalmente (Aurora no lo está), no de que sea peligroso. Para abrirlo:
 2. Pulsa **«Ejecutar de todas formas»**.
 
 Solo hace falta una vez (con imágenes, en el
-[tutorial](docs/TUTORIAL.md#abrir-aurora-la-primera-vez)). Para que no
-aparezca: **antes de descomprimir**, haz clic derecho en el ZIP →
-**Propiedades** → marca **«Desbloquear»** (abajo, en «Seguridad») →
-**Aceptar**, y descomprímelo después.
+[tutorial](docs/TUTORIAL.md#abrir-aurora-la-primera-vez)).
 
 **macOS:** descarga `AuroraExamSplitter-<versión>-macos.zip`, descomprímelo
 y haz doble clic en `AuroraExamSplitter.app`. La primera vez, macOS se

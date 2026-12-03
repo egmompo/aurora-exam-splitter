@@ -43,9 +43,6 @@ avisa (no porque sea peligrosa, sino porque no la reconoce):
      **«Ejecutar de todas formas»**.
 
      <img src="imagenes/windows-smartscreen-2.png" width="400" alt="La misma ventana con el botón «Ejecutar de todas formas» señalado">
-
-  Para que no aparezca: antes de descomprimir el ZIP, clic derecho →
-  **Propiedades** → marca **«Desbloquear»** → **Aceptar**.
 - **macOS** no la deja abrir: ve a **Ajustes del Sistema → Privacidad y
   seguridad** y pulsa **«Abrir igualmente»** junto a su nombre.
 

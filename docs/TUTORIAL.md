@@ -27,6 +27,21 @@ fórmulas.
 
 ## 2. Antes de empezar
 
+### Abrir Aurora la primera vez
+
+Aurora no está firmada digitalmente, así que la primera vez el sistema
+avisa (no porque sea peligrosa, sino porque no la reconoce):
+
+- **Windows** muestra una ventana azul, «Windows protegió su PC»: pulsa
+  **«Más información»** y después **«Ejecutar de todas formas»**. Para
+  que no aparezca, antes de descomprimir el ZIP: clic derecho →
+  **Propiedades** → marca **«Desbloquear»** → **Aceptar**.
+- **macOS** no la deja abrir: ve a **Ajustes del Sistema → Privacidad y
+  seguridad** y pulsa **«Abrir igualmente»** junto a su nombre.
+
+Los pasos completos están en el
+[README](../README.md#descarga). Solo hace falta una vez.
+
 ### Escanear
 
 - **A doble cara**, siempre: cada hoja son dos páginas del PDF, aunque una

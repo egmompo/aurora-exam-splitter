@@ -72,9 +72,18 @@ marcha hora y media y luego se cierra sola.
 
 **Windows:** descarga `AuroraExamSplitter-<versión>-windows.zip`,
 descomprímelo por completo y ejecuta `AuroraExamSplitter.exe` desde la
-carpeta extraída (no desde dentro del zip). Es posible que Windows avise de
-que procede de un editor desconocido (no está firmada digitalmente): elige
-«Ejecutar de todas formas».
+carpeta extraída (no desde dentro del zip).
+
+La primera vez, Windows puede mostrar una ventana azul, **«Windows protegió
+su PC»**: avisa de todo programa descargado que no está firmado
+digitalmente (Aurora no lo está), no de que sea peligroso. Para abrirlo:
+
+1. Pulsa **«Más información»** (el enlace bajo el texto).
+2. Pulsa **«Ejecutar de todas formas»**.
+
+Solo hace falta una vez. Para que no aparezca: **antes de descomprimir**,
+haz clic derecho en el ZIP → **Propiedades** → marca **«Desbloquear»**
+(abajo, en «Seguridad») → **Aceptar**, y descomprímelo después.
 
 **Linux:** descarga `AuroraExamSplitter-<versión>-linux.zip`, descomprímelo
 y ejecuta `AuroraExamSplitter` desde la carpeta extraída (si hace falta,
@@ -121,6 +130,11 @@ PDF y acabar en el siguiente.
 
 **¿Cómo se cierra?** Con el botón «Salir» de la página, o sola tras hora
 y media sin usarla.
+
+**¿Por qué avisa Windows (o macOS) al abrirla?** Porque Aurora no está
+firmada digitalmente, como muchos programas libres: el sistema avisa de
+todo lo descargado que no reconoce. Se abre una vez como se explica en
+[Descarga](#descarga), y no vuelve a avisar.
 
 **¿Cuesta algo?** No. Es software libre (licencia AGPL).
 

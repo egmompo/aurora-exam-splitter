@@ -124,11 +124,17 @@ Bump `version` in `pyproject.toml` to match.
 - Colour by meaning: blue = interactive or selected, amber = take a look
   (may be fine), red = will cause a problem or deletes work, grey =
   information.
+- One rule on every review screen: a click changes (a split, a switch),
+  and an amber card's «Confirmar» accepts it as it is. Never a click that
+  changes on one card and confirms on another.
 - Every card warning has an explanation, and every screen its help, in
   `textos-ayuda.js`; keep them in step with `docs/TUTORIAL.md`. In a
   screen's help, each item names what it highlights on hover
-  (`resaltar`), or, if it's hard to find, gets «Señálamelo» (`selector`).
+  (`resaltar`), or, if it's hard to find, gets «Señálamelo» (`selector`);
+  an item whose thing isn't on screen in a run is left out (`resaltar`,
+  or `mostrarSi` when there's nothing to highlight).
 - The Moodle guides (`GUIAS`) show screenshots from
   `aurora_exam_splitter/web/static/ayuda/`: cropped, double resolution,
   numbered in the app's blue, WebP, and showing no real people.
-  `test_frontend_modules.py` checks every guide's link and picture.
+  `test_frontend_modules.py` checks every guide's link and picture. The
+  tutorial's own pictures (`docs/imagenes/`) follow the same rules.

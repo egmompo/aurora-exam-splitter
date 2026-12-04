@@ -125,12 +125,18 @@ is rendered at 60 dpi as darkness (no OCR) and kept in memory (compressed):
 ## 3. Revisar y editar los cortes
 
 **The user:** checks the splits on the odd pages' thumbnails; a click adds or
-removes a split; amber cards ask for a look.
+removes a split; amber cards ask for a look, and «Confirmar» settles one as
+it is. (The same rule on every review screen: a click changes, «Confirmar»
+accepts.)
 
 **Underneath:**
 - Amber is the **look's second opinion**: a split that doesn't look like a
   cover, a page without one that does, or a doubtful look. Recomputed
   against the median cover of the current splits after every edit (no OCR).
+  A click settles a doubtful look; a click against a clear one (a split
+  removed from a sure cover, added on a sure non-cover) stays amber.
+- An exam at least double or at most half the median length is amber too,
+  saying which way and the usual length.
 - Each edit proposes the students again from scratch (only newly needed line
   scores are computed: usually none) and, with cleaning, re-scores the pages
   when leaving the screen.
@@ -169,7 +175,8 @@ written on its cover; confirms doubtful ones or picks another with
 ## Limpieza de los PDF (with a cleaning option)
 
 **The user:** decides which statement pages to remove for every exam at once
-and which blank answer faces go; doubtful pages stay unless removed.
+and which blank answer faces go; doubtful pages stay unless removed. A click
+flips a page's switch; «Confirmar» keeps a doubtful page as its switch says.
 
 **Underneath:** the darkness measured in 2c; if the splits changed, every
 page is re-scored for the new exams (seconds). Thumbnails have their

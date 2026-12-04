@@ -42,9 +42,11 @@ ningún archivo salga de tu ordenador**.
 - **Limpia los PDF**, si quieres: quita el enunciado y las caras en blanco
   de las hojas de respuesta, siempre con tu revisión.
 - **Te deja revisar tanto como quieras**, de verlo todo a no revisar nada,
-  y todo se puede deshacer.
+  y todo se puede deshacer. Un clic cambia; lo que está bien así se
+  confirma con su botón «Confirmar».
 - **Ayuda en cada pantalla**: un botón «Ayuda» que explica qué hacer y te
-  señala cada cosa, y una ⓘ en cada aviso que dice por qué sale.
+  señala cada cosa, una ⓘ en cada aviso que dice por qué sale, y guías
+  con capturas para descargar las tablas de Moodle y subir los ZIP.
 
 ## Descarga
 

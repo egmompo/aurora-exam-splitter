@@ -17,13 +17,17 @@ fórmulas.
   **ámbar** («échale un vistazo»); lo que causaría un problema, en
   **rojo**. El recuadro flotante de la derecha cuenta ambos y te lleva a
   cada uno.
+- **Un clic cambia, «Confirmar» deja las cosas como están.** En todas las
+  pantallas de revisión: un clic pone o quita un corte, o cambia el
+  interruptor de una página; si algo en ámbar está bien así, su botón
+  «Confirmar» quita el aviso.
 - **La ayuda está en cada pantalla.** El botón **«Ayuda»**, arriba a la
-  derecha junto a «Acerca de» (o **F1** en Windows y Linux), abre a la derecha qué hacer en la pantalla en la que estás y qué significa cada cosa; con
-  **«Señálamelo»**, o pasando el ratón por el nombre de cada cosa, Aurora te
-  lo señala en la pantalla. Cada aviso de una
-  tarjeta lleva una **ⓘ** que explica por qué sale y qué hacer. Las
-  pantallas de revisión empiezan con «Cómo funciona esta pantalla», abierto
-  la primera vez.
+  derecha junto a «Acerca de» (o **F1** en Windows y Linux), abre a la
+  derecha qué hacer en la pantalla en la que estás y qué significa cada
+  cosa; con **«Señálamelo»**, o pasando el ratón por el nombre de cada
+  cosa, Aurora te la señala en la pantalla. Cada aviso de una tarjeta lleva
+  una **ⓘ** que explica por qué sale y qué hacer. Las pantallas de revisión
+  empiezan con «Cómo funciona esta pantalla», abierto la primera vez.
 
 ## 2. Antes de empezar
 

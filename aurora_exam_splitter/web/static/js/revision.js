@@ -54,8 +54,8 @@ export function renderizarRevision() {
 
   // The cards stay; only what each one says and its colours are updated
   // (reconciliar: a click used to rebuild every card and image).
-  // Pages the user clicked: their look's doubt is settled (an amber "parecido dudoso" card looked the same with or
-  // without its split). Undo brings the amber back (the server's copy).
+  // Pages the user clicked: a doubtful look ("¿Es una portada?") is settled by the click (it looked the same with
+  // or without its split); a clear one isn't (below). Undo brings the amber back (the server's copy).
   const revisados = new Set(estado.plan.cortes_revisados || []);
   // «Confirmar»: the user looked and it's fine as it is -- no amber of any
   // kind on that card (a red one isn't confirmable: it will cause a problem).

@@ -30,8 +30,8 @@ ningún archivo salga de tu ordenador**.
 - **Separa los exámenes** reconociendo sus portadas por su aspecto. Con
   el examen original, el PDF no tiene que empezar por una portada.
 - **Lee los nombres escritos a mano** y propone a qué estudiante de
-  Moodle pertenece cada examen, con un porcentaje de confianza. Lo que no
-  tiene claro sale en ámbar para que lo confirmes.
+  Moodle pertenece cada examen. Lo que no tiene claro sale en ámbar
+  («Nombre poco seguro») para que lo confirmes.
 - **Distingue modelos de examen y grupos de clase**: un ZIP por modelo y
   por grupo, listos para Moodle, o uno solo con carpetas para corregir.
 - **Funciona con o sin Moodle**: sin tablas de Moodle, los exámenes salen
@@ -121,8 +121,8 @@ que cargaste y generaste.
 exámenes y los numera en el orden del escaneo. Con las tablas, además
 lee los nombres y prepara los archivos para Moodle.
 
-**¿Y si lee mal un nombre?** Lo que no tiene claro sale en ámbar, con su
-porcentaje, para que lo compruebes; para cambiarlo, eliges el estudiante
+**¿Y si lee mal un nombre?** Lo que no tiene claro sale en ámbar
+(«Nombre poco seguro»), para que lo compruebes; para cambiarlo, eliges el estudiante
 correcto en una lista. Nada se genera hasta que tú confirmas.
 
 **¿Sirve si escaneé el montón en varias partes?** Sí: carga todos los PDF

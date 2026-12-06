@@ -140,19 +140,19 @@ have the details.
 
 | Module | Screen | What it does |
 |---|---|---|
-| `main.js` | all | entry: wires every button, the flow between screens by review mode and "Volver", version dialog |
+| `main.js` | all | entry: wires every button, the flow between screens by review mode and "Volver", version dialog, the first screen through `mostrarPaso` |
 | `estado.js` | all | shared state (`estado`), `llamarApi`, small text helpers, `referenciaPagina` (a page in its own file), `reconciliar` / `fijarContenido` / `fijarClases` (cards updated in place), `hacerPulsable` (keyboard-clickable cards), `comportamientoDesplazamiento` (reduced motion) |
 | `pasos.js` | all | shows one screen at a time, and the side list of the steps this run has (names, numbers only when narrow, or numbered titles when there is no room) |
 | `iconos.js` | all | inline SVG icons, `textoConIcono` |
-| `avisos.js` | splits, models, students, cleaning | information lists, the HUD, `desplazarHasta` |
+| `avisos.js` | splits, models, students, cleaning | information lists (one box, named by what it holds: «Estudiantes sin examen (72)»), the HUD, `desplazarHasta` |
 | `ir-al-final.js` | splits, models, students, cleaning | the go-to-end arrow |
 | `solo-dudoso.js` | splits, models, students, cleaning | the review modes' filter: "moderada" and "mínima" show only a screen's flagged cards (amber and red), "Ver todo" to see the rest |
-| `subir.js` | upload | drop zones (a checked file as a removable chip), file checks, "Más opciones" (folded; its title sums up what's set), model words, options, upload and start |
+| `subir.js` | upload | drop zones (a checked file as a removable chip; reachable with Tab and Intro, `hacerElegible`), file checks, why "Analizar" is greyed out, "Más opciones" (folded; its title sums up what's set), model words, options, upload and start |
 | `procesando.js` | processing | progress polling; one row and bar per stage; time left per stage (pace over the last 30 units, highest of the last 10 estimates) and in total |
-| `revision.js` | splits | split cards, second opinion, splits HUD, enlarged page |
+| `revision.js` | splits | split cards (outlier counts by direction, «Confirmar» on amber ones), second opinion, splits HUD, enlarged page |
 | `zona-nombre.js` | students | name zone drawing, header crops, empty-zone check |
-| `modelos.js` | models | the models step: a grid of cards, each the line its model was read from (framed, cropped from the cover's top; the whole top when nothing was read), a button per model and "Sin modelo", HUD |
-| `asignacion.js` | students | assignment cards (the student and group, the page in its file, ‹ › through the exam's pages, where the name was read, the "Asignar a…" box), assign HUD |
+| `modelos.js` | models | the models step: a grid of cards, each the line its model was read from (framed, cropped from the cover's top; the whole top when nothing was read), one joined control with the models and "Sin modelo", HUD |
+| `asignacion.js` | students | assignment cards (the student and group, the page in its file, ‹ › through the exam's pages, where the name was read, the "Asignar a…" box; the student's icon before the name), assign HUD with its count |
 | `deshacer.js` | splits, models, students, cleaning | undo history (the server's change numbers), notice, round button, ⌘Z / Ctrl+Z |
 | `visor.js` | splits, students, cleaning, help | the enlarged page with ‹ › and ← →: a page's neighbours (splits, cleaning, contrast-stretched there) or a whole exam (students); or one picture alone, a Moodle guide's screenshot (`abrirImagen`) |
 | `dialogo.js` | all | the app's own question and notice dialog (`preguntar`, `avisar`), instead of `confirm()`/`alert()` |
@@ -160,8 +160,8 @@ have the details.
 | `explicaciones.js` | splits, models, students, cleaning | the ⓘ on a card's warning line and the box it opens: what the warning means and what to do |
 | `textos-ayuda.js` | all but processing | the help's texts: per screen (`AYUDA`), per card warning (`EXPLICACIONES`) and the Moodle guides (`GUIAS`, with their screenshots in `static/ayuda/`, numbers drawn on them); no logic |
 | `buscar-alumno.js` | students | student search |
-| `blancas.js` | cleaning | the cleaning step: statement roles and their folds of pages, answer-sheet faces (bulk "Dudosas" switch, sort by marks), each card with its Mantener/Quitar switch |
-| `confirmar.js` | confirm | summary, generate and download, heartbeat, quit |
+| `blancas.js` | cleaning | the cleaning step: statement roles and their folds of pages, answer-sheet faces (bulk "Por revisar" switch, hidden when there's none; sort by marks), each card with its Mantener/Quitar switch and, when amber, «Confirmar» |
+| `confirmar.js` | confirm («Exportar») | summary, generate and download (then the result alone), heartbeat, quit (a closing card) |
 
 ## 4. API routes (*generated*)
 

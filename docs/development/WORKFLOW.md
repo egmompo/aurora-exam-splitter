@@ -43,7 +43,8 @@ looks at, what is read with OCR and what is only the pages' **look** or
 **The user:** drops the scanned PDF(s), optionally Moodle's two tables and,
 under "Más opciones", the exam's originals and other printed sheets, the
 model words and the cleaning options; sets the review mode, and presses
-"Analizar los exámenes".
+"Analizar los exámenes" (greyed out, with the reason beside it, until the
+PDF is in). A side list shows this run's steps from here on.
 
 **Underneath:**
 - Each file is checked the moment it's dropped: a PDF is opened and its

@@ -150,7 +150,7 @@ estás (con la ventana estrecha o la ayuda abierta, solo sus números).
 ### Cargar archivos
 
 Arrastra cada archivo a su recuadro (o haz clic en el recuadro para
-elegirlo). Cada uno se comprueba al momento: verás «28 páginas», «78
+elegirlo; con el teclado, **Tab** hasta el recuadro e **Intro**). Cada uno se comprueba al momento: verás «28 páginas», «78
 estudiantes · 3 grupos»… o un error en ese recuadro. Un archivo aceptado
 aparece como una etiqueta con una **×** para quitarlo. Debajo de cada tabla
 de Moodle, **«¿Cómo la descargo?»** enseña dónde está en Moodle (los pasos
@@ -192,7 +192,8 @@ salvo que haya dos originales de modelo o más, que mandan):
 enunciado (las páginas impresas, salvo la portada) y las caras en blanco de
 las hojas de respuesta. Antes de generar el ZIP verás qué se quitaría.
 
-Pulsa **«Analizar los exámenes»**.
+Pulsa **«Analizar los exámenes»**. Mientras está en gris, al lado dice
+qué falta (por ejemplo, «Carga el PDF escaneado para empezar»).
 
 ### Procesando
 
@@ -217,15 +218,16 @@ con el número de páginas del examen debajo.
 
 - **Un clic en una página** añade o quita un corte ahí. La lupa la amplía.
 - En **ámbar**: un corte que no parece una portada, una página sin corte
-  que sí lo parece, una en la que no está claro («¿Es una portada?»), un examen con muchas más o
-  muchas menos páginas que la mayoría (la tarjeta dice cuántas tiene la
+  que sí lo parece, una en la que no está claro («¿Es una portada?»), un
+  examen con muchas más o muchas menos páginas que la mayoría (la tarjeta dice cuántas tiene la
   mayoría), o páginas antes del primer corte (no irían en ningún PDF).
 - Si una tarjeta en ámbar está bien así, pulsa su **«Confirmar»**: deja de
   estar en ámbar sin tocar los cortes (también se puede deshacer).
 - En **rojo**: más cortes que estudiantes.
 - Cada página donde empieza un examen lleva la etiqueta azul **«Corte»**,
-  abajo a la izquierda, aunque la tarjeta esté en ámbar. Al pulsar una página de «¿Es una portada?»,
-  deja de estar en ámbar: ya lo has decidido tú. Pero si quitas el corte de
+  abajo a la izquierda, aunque la tarjeta esté en ámbar. Al pulsar una
+  página de «¿Es una portada?», deja de estar en ámbar: ya lo has decidido
+  tú. Pero si quitas el corte de
   una página que claramente parece una portada (o lo pones en una que
   claramente no lo parece), sigue en ámbar, por si ha sido sin querer:
   «Confirmar» si era a propósito, o «Deshacer».
@@ -242,12 +244,11 @@ con el número de páginas del examen debajo.
 
 Una tarjeta por examen, en cuadrícula: la línea de la portada donde se ha
 leído el modelo, enmarcada (si no se ha leído nada, la parte de arriba
-entera). Debajo, un botón por modelo y «Sin modelo». Con los originales,
+entera). Debajo, un selector con los modelos y «Sin modelo». Con los originales,
 cada modelo se llama como dice su portada («Modelo A»), o, si no dice
 nada, como su archivo. Los modelos van por orden alfabético.
 
-- En **ámbar**: no se ha podido leer el modelo, o no coincide con el del
-  original. Pulsa el modelo correcto; pulsar el que ya está marcado lo
+- En **ámbar**: «Modelo sin leer», o «No coincide con su original». Pulsa el modelo correcto; pulsar el que ya está marcado lo
   confirma.
 - Los exámenes «Sin modelo» van a su propio ZIP.
 
@@ -281,7 +282,7 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
   examen.
 - **«Zona del nombre: Ajustar / Redibujar»**: arrastra sobre una cabecera
   para marcar dónde se escribe el nombre; todas las tarjetas se amplían
-  ahí («Quitar zoom» lo deshace). Aurora ya la propone a partir de los
+  ahí, con los lados difuminados («Quitar zoom» lo deshace). Aurora ya la propone a partir de los
   nombres leídos.
 - **«Cabecera: Más / Menos»** enseña más o menos altura de la portada, por
   si el nombre queda cortado.
@@ -333,6 +334,8 @@ quitan; qué no se ha revisado según el modo elegido.
 - El ZIP de **casos especiales** recoge, aparte, los exámenes sin
   estudiante y, para Moodle, los de estudiantes sin identificador de
   Moodle, con nombres que empiezan por `00-` para que no se pasen por alto.
+- Una vez exportado, la pantalla enseña lo que se ha generado y dónde está
+  (en lugar del resumen previo).
 
 #### Subir los ZIP a Moodle
 

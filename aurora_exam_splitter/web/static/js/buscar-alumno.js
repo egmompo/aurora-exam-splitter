@@ -99,7 +99,7 @@ function elegir(i) {
   if (!r || r.pagina === null) return;
   const tarjeta = document.querySelector(`#asignaciones .miniatura[data-pagina="${r.pagina}"]`);
   if (!tarjeta) return;
-  // Hidden by "solo lo dudoso": shown from now on, then jumped to.
+  // Hidden by the review modes' filter: shown from now on, then jumped to.
   if (tarjeta.classList.contains("oculto")) {
     mostrarTarjeta("asignaciones", tarjeta, tarjeta.dataset.pagina);
     document.getElementById("barra-zona-nombre").classList.remove("oculto");

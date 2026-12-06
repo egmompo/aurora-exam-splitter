@@ -316,7 +316,7 @@ export function renderizarAsignacion() {
     alCambiar: renderizarAsignacion,
   });
   // The name zone and header height act on the cards: with every card
-  // hidden ("solo lo dudoso" with nothing doubtful) they'd act on nothing.
+  // hidden (the review modes' filter with nothing to review) they'd act on nothing.
   // The search stays: it can bring back one.
   document.getElementById("barra-zona-nombre").classList.toggle("oculto", visibles === 0);
   actualizarHudAsignacion();

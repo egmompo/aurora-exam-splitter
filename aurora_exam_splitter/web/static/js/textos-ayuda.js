@@ -56,7 +56,7 @@ export const AYUDA = {
       },
       {
         muestra: "zoomMas",
-        texto: "El modo de revisión: de «Completa» (lo ves todo) a «Nadie al volante» (no revisas nada); «Moderada», la de por defecto, enseña solo lo dudoso y los problemas",
+        texto: "El modo de revisión: de «Completa» (lo ves todo) a «Nadie al volante» (no revisas nada); «Moderada», la de por defecto, enseña solo lo que hay que revisar y los problemas",
         resaltar: ".opciones-revision",
       },
       {
@@ -95,7 +95,7 @@ export const AYUDA = {
       { muestra: "corte", texto: "Corte: aquí empieza un examen", resaltar: "#miniaturas .miniatura.activa" },
       {
         muestra: "aviso",
-        texto: "Ámbar: échale un vistazo, puede estar bien",
+        texto: "Ámbar: para revisar, puede estar bien",
         nombre: "las páginas en ámbar",
         selector: "#miniaturas .miniatura.no-parece-portada:not(.sin-estudiante), #miniaturas .miniatura.parece-portada, #miniaturas .miniatura.portada-dudosa:not(.sin-estudiante), #miniaturas .miniatura.activa.atipico:not(.sin-estudiante), #miniaturas .miniatura.antes-primer-corte",
       },
@@ -148,7 +148,7 @@ export const AYUDA = {
   "paso-asignacion": {
     puntos: [
       "Compara el nombre escrito en cada cabecera con el estudiante asignado, debajo.",
-      "Para cambiarlo, pulsa «Asignar a…»; si es correcto pero dudoso, «Confirmar».",
+      "Para cambiarlo, pulsa «Asignar a…»; si es correcto pero está en ámbar, «Confirmar».",
       "Cada aviso de una tarjeta lleva una ⓘ que explica por qué sale y qué hacer.",
     ],
     queHacer:
@@ -156,8 +156,8 @@ export const AYUDA = {
     elementos: [
       {
         muestra: "aviso",
-        texto: "Ámbar: nombre dudoso, con su porcentaje",
-        nombre: "los nombres dudosos",
+        texto: "Ámbar: nombre poco seguro (su probabilidad, al pasar el ratón por el aviso)",
+        nombre: "los nombres poco seguros",
         selector: "#asignaciones .miniatura.nombre-dudoso:not(.sin-estudiante):not(.sin-moodle)",
       },
       {
@@ -177,7 +177,7 @@ export const AYUDA = {
     ],
     problemas: [
       {
-        pregunta: "Muchos nombres dudosos",
+        pregunta: "Muchos nombres poco seguros",
         respuesta:
           "Letra difícil, o una tabla de Moodle con muchos más estudiantes que exámenes. Funciona mejor con una tabla solo de los que se presentaron (o pocos más).",
       },
@@ -195,7 +195,7 @@ export const AYUDA = {
   "paso-blancas": {
     puntos: [
       "Cada página lleva un interruptor: Mantener (azul) o Quitar (rojo); un clic en la página lo cambia.",
-      "Las dudosas (en ámbar) se mantienen salvo que las quites; si están bien como dice su interruptor, «Confirmar».",
+      "Las que tienen algo escrito (en ámbar) se mantienen salvo que las quites; si están bien como dice su interruptor, «Confirmar».",
       "Ante la duda, mantén: quitar una página con una respuesta la pierde.",
     ],
     queHacer:
@@ -203,7 +203,7 @@ export const AYUDA = {
     elementos: [
       { muestra: "aviso", texto: "Ámbar: una página con poco escrito, o una del enunciado donde escribe la mayoría", nombre: "lo que está en ámbar", selector: "#paso-blancas .tarjeta-blanca.dudosa, #paso-blancas .tarjeta-rol .stat.atipico" },
       { muestra: "interruptor", texto: "El interruptor de cada página: Mantener (azul) o Quitar (rojo)", resaltar: "#paso-blancas .interruptor" },
-      { muestra: "pagina", texto: "Dudosas: cambiarlas todas a la vez, y ordenarlas por lo escrito", nombre: "los botones de las dudosas", selector: "#fila-masivo-caras" },
+      { muestra: "pagina", texto: "Por revisar: cambiarlas todas a la vez, y ordenarlas por lo escrito", nombre: "los botones de las que hay que revisar", selector: "#fila-masivo-caras" },
       { muestra: "examen", texto: "«No quitar ninguna» y «Restaurar la propuesta»: para empezar de cero", nombre: "la barra de la limpieza", selector: "#btn-blancas-ninguna" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
@@ -213,12 +213,12 @@ export const AYUDA = {
     ],
     problemas: [
       {
-        pregunta: "Una página con una respuesta sale como dudosa",
-        respuesta: "Es lo esperado: una respuesta muy corta queda como dudosa, y las dudosas se mantienen salvo que las quites. «Confirmar» la deja como indica su interruptor.",
+        pregunta: "Una página con una respuesta sale en ámbar",
+        respuesta: "Es lo esperado: una respuesta muy corta sale como «Tiene algo escrito», y esas se mantienen salvo que las quites. «Confirmar» la deja como indica su interruptor.",
       },
       {
-        pregunta: "Muchas dudosas iguales (una marca, el calco de la otra cara)",
-        respuesta: "Usa «Dudosas: Quitar todas» y corrige las pocas que sí tienen algo; ordenar por lo escrito las pone al principio.",
+        pregunta: "Muchas en ámbar iguales (una marca, el calco de la otra cara)",
+        respuesta: "Usa «Por revisar: Quitar todas» y corrige las pocas que sí tienen algo; ordenar por lo escrito las pone al principio.",
       },
     ],
   },
@@ -227,7 +227,7 @@ export const AYUDA = {
       "Revisa el resumen y pulsa «Generar y descargar ZIP». Nada se escribe antes; los ZIP van a la carpeta de descargas del navegador.",
     elementos: [
       { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno", resaltar: "#opciones-descarga" },
-      { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está dudoso", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
+      { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está por revisar", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
       { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
     ],
     atajos: [],
@@ -249,7 +249,7 @@ export const AYUDA = {
 // explicaciones.js). Keyed by the warning, not the screen.
 export const EXPLICACIONES = {
   "no-parece-portada": {
-    titulo: "No parece portada",
+    titulo: "No parece una portada",
     que: "Esta página tiene un corte, pero no se parece a las demás portadas: puede ser una hoja de respuestas.",
     hacer: [
       "Ábrela con la lupa.",
@@ -258,7 +258,7 @@ export const EXPLICACIONES = {
     ],
   },
   "parece-portada": {
-    titulo: "Parece portada",
+    titulo: "Parece una portada",
     que: "Esta página se parece a las portadas pero no tiene corte: puede que ahí empiece un examen que se ha juntado con el anterior.",
     hacer: [
       "Ábrela con la lupa.",
@@ -267,7 +267,7 @@ export const EXPLICACIONES = {
     ],
   },
   "portada-dudosa": {
-    titulo: "Parecido dudoso a una portada",
+    titulo: "¿Es una portada?",
     que: "Se parece a las portadas, pero no lo bastante para estar seguros: una portada con mucho escrito, o una hoja parecida.",
     hacer: [
       "Ábrela con la lupa.",
@@ -307,7 +307,7 @@ export const EXPLICACIONES = {
     hacer: ["Mira la portada y pulsa el modelo que le corresponde, o «Sin modelo»."],
   },
   "modelo-no-coincide": {
-    titulo: "La portada no coincide con su original",
+    titulo: "No coincide con su original",
     que: "Por su aspecto, este examen corresponde a un original, pero lo que dice su portada no coincide con lo que dicen las demás portadas de ese modelo.",
     hacer: ["Comprueba el modelo en la portada.", "Pulsa el correcto; pulsar el ya marcado lo confirma."],
   },
@@ -322,8 +322,8 @@ export const EXPLICACIONES = {
     hacer: ["Comprueba que es el estudiante correcto.", "Si lo es, súbelo a mano en Moodle, o revisa la tabla de la tarea."],
   },
   "nombre-dudoso": {
-    titulo: "Nombre dudoso",
-    que: "Aurora no está segura de haber leído bien este nombre: el porcentaje es lo probable que sea este estudiante.",
+    titulo: "Nombre poco seguro",
+    que: "Aurora no está segura de haber leído bien este nombre. Al pasar el ratón por el aviso verás lo probable que es que sea este estudiante; un número bajo no significa que esté mal, solo que hay que mirarlo.",
     hacer: [
       "Compara el nombre escrito con el asignado.",
       "Si coincide, pulsa «Confirmar»; si no, elige otro en «Asignar a…».",
@@ -335,7 +335,7 @@ export const EXPLICACIONES = {
     hacer: ["Abre algunas con la lupa.", "Si tienen respuestas, mantenla; si solo son marcas sueltas, puedes quitarla."],
   },
   "pagina-dudosa": {
-    titulo: "Dudosa: tiene algo escrito",
+    titulo: "Tiene algo escrito",
     que: "Tiene poco escrito: un tachón, una marca, el calco de la otra cara o una respuesta muy corta.",
     hacer: [
       "Ábrela con la lupa.",

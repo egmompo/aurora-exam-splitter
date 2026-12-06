@@ -121,9 +121,17 @@ Bump `version` in `pyproject.toml` to match.
 - Icons are inline SVGs from `iconos.js`, never Unicode symbols.
   Questions and notices use the app's own dialog (`dialogo.js`), never
   `confirm()`/`alert()`.
-- Colour by meaning: blue = interactive or selected, amber = take a look
+- Colour by meaning: blue = interactive or selected, amber = to review
   (may be fine), red = will cause a problem or deletes work, grey =
-  information.
+  information. An amber warning names only its reason ("Nombre poco
+  seguro", "Tiene algo escrito"): no "dudoso", no "compruébalo" -- the
+  colour and the HUD's «Para revisar» say that; a probability goes in the
+  tooltip, not the text.
+- Accessibility: everything reachable with Tab and usable with Intro or
+  Space (clickable cards and drop boxes included); every icon-only button
+  and field named (`aria-label`); results and errors announced
+  (`role="status"`, `role="alert"`); text at least 4.5:1 against its
+  background (WCAG AA) -- check a new colour token.
 - One rule on every review screen: a click changes (a split, a switch),
   and an amber card's «Confirmar» accepts it as it is. Never a click that
   changes on one card and confirms on another.

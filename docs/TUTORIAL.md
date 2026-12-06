@@ -14,7 +14,7 @@ fórmulas.
 - **No se escribe nada hasta el final.** Puedes revisar y corregir todo;
   el ZIP solo se crea al pulsar «Generar y descargar ZIP».
 - **Aurora propone y tú confirmas.** Lo que no tiene claro sale en
-  **ámbar** («échale un vistazo»); lo que causaría un problema, en
+  **ámbar** («para revisar»: puede estar bien); lo que causaría un problema, en
   **rojo**. El recuadro flotante de la derecha cuenta ambos y te lleva a
   cada uno.
 - **Un clic cambia, «Confirmar» deja las cosas como están.** En todas las
@@ -144,7 +144,8 @@ estos mismos pasos en la ayuda. Si tu Moodle se ve distinto, busca
 ## 3. Pantalla a pantalla
 
 Las pantallas aparecen en este orden; las de revisión solo cuando hacen
-falta (por eso su número en la aplicación cambia según lo que cargues).
+falta. La lista de la izquierda enseña los pasos de esta vez y en cuál
+estás (con la ventana estrecha o la ayuda abierta, solo sus números).
 
 ### Cargar archivos
 
@@ -161,9 +162,9 @@ obtener.
 | Nivel | Qué ves |
 |---|---|
 | Completa | todas las páginas y todos los exámenes |
-| Moderada (por defecto) | en cada pantalla, solo lo dudoso (ámbar) y los problemas (rojo); «Ver todo» enseña el resto |
-| Mínima | como la moderada, pero se salta las pantallas sin nada dudoso, y las páginas seguro en blanco se quitan sin enseñarlas |
-| Nadie al volante | ninguna pantalla de revisión: del análisis pasa directamente a «Confirmar» |
+| Moderada (por defecto) | en cada pantalla, solo lo que hay que revisar (ámbar) y los problemas (rojo); «Ver todo» enseña el resto |
+| Mínima | como la moderada, pero se salta las pantallas sin nada que revisar, y las páginas seguro en blanco se quitan sin enseñarlas |
+| Nadie al volante | ninguna pantalla de revisión: del análisis pasa directamente a «Exportar» |
 
 Las dos últimas son arriesgadas: lo que Aurora da por bueno no lo verás.
 
@@ -216,14 +217,14 @@ con el número de páginas del examen debajo.
 
 - **Un clic en una página** añade o quita un corte ahí. La lupa la amplía.
 - En **ámbar**: un corte que no parece una portada, una página sin corte
-  que sí lo parece, una de parecido dudoso, un examen con muchas más o
+  que sí lo parece, una en la que no está claro («¿Es una portada?»), un examen con muchas más o
   muchas menos páginas que la mayoría (la tarjeta dice cuántas tiene la
   mayoría), o páginas antes del primer corte (no irían en ningún PDF).
 - Si una tarjeta en ámbar está bien así, pulsa su **«Confirmar»**: deja de
   estar en ámbar sin tocar los cortes (también se puede deshacer).
 - En **rojo**: más cortes que estudiantes.
 - Cada página donde empieza un examen lleva la etiqueta azul **«Corte»**,
-  abajo a la izquierda, aunque la tarjeta esté en ámbar. Al pulsar una página de parecido dudoso,
+  abajo a la izquierda, aunque la tarjeta esté en ámbar. Al pulsar una página de «¿Es una portada?»,
   deja de estar en ámbar: ya lo has decidido tú. Pero si quitas el corte de
   una página que claramente parece una portada (o lo pones en una que
   claramente no lo parece), sigue en ámbar, por si ha sido sin querer:
@@ -255,12 +256,12 @@ nada, como su archivo. Los modelos van por orden alfabético.
 Una tarjeta por examen: la cabecera de su portada, enmarcada, y, debajo, en
 grande y con el icono de estudiante delante, el estudiante que Aurora ha
 leído, con su grupo, para compararlo con lo
-escrito. A la derecha, dónde está la portada en tu PDF («Página 52 de
-examenes102.pdf») y el modelo.
+escrito. A la derecha, dónde está la portada en tu PDF («Página 52»; con
+varios PDF, «Página 52 de examenes102.pdf») y el modelo.
 
 - **Un recuadro azul** marca dónde ha leído Aurora el nombre (línea
   continua) y el grupo (discontinua). Si una página no tiene recuadro, el
-  nombre no se ha leído ahí; un nombre dudoso suele no tenerlo.
+  nombre no se ha leído ahí; un nombre poco seguro suele no tenerlo.
 - **Las flechas ‹ ›** sobre la cabecera pasan por las demás páginas del
   examen (las hojas de respuesta), por si el nombre está en otra hoja; el
   botón de abajo a la derecha abre el examen entero, página a página.
@@ -268,8 +269,8 @@ examenes102.pdf») y el modelo.
   la tarjeta se abre en esa hoja y lo dice («Nombre leído en esta página, no
   en la portada»).
 
-- **Nombre dudoso** (ámbar, con su porcentaje): compara con lo escrito y
-  pulsa **«Confirmar»**, o elige otro.
+- **Nombre poco seguro** (ámbar; su probabilidad, al pasar el ratón por el
+  aviso): compara con lo escrito y pulsa **«Confirmar»**, o elige otro.
 - Para cambiarlo, pulsa **«Asignar a…»**: aparecen los sugeridos (con su
   probabilidad) y los estudiantes sin asignar; o escribe parte del nombre o
   del ID, como en un buscador. Uno que ya está en otro examen sale en rojo
@@ -297,13 +298,13 @@ examenes102.pdf») y el modelo.
   «Quitar todas»).
 - **Caras en blanco de las hojas de respuesta**, todas juntas, cada una
   con el estudiante al que pertenece y su página en tu PDF: las que están
-  en blanco se quitan; las dudosas (ámbar) se mantienen salvo que las
-  quites. Un clic en una página cambia su interruptor, también en las
-  dudosas; si una dudosa está bien como dice su interruptor, pulsa
+  en blanco se quitan; las que tienen algo escrito (ámbar) se mantienen
+  salvo que las quites. Un clic en una página cambia su interruptor,
+  también en las de ámbar; si una está bien como dice su interruptor, pulsa
   **«Confirmar»**. Es la misma regla en todas las pantallas: un clic
   cambia, «Confirmar» deja las cosas como están.
-- **«Dudosas: Mantener todas | Quitar todas»** cambia todas las dudosas a la
-  vez; luego corriges las pocas que no. Siguen en ámbar, porque aún no las
+- **«Por revisar: Mantener todas | Quitar todas»** cambia todas las de ámbar
+  a la vez; luego corriges las pocas que no. Siguen en ámbar, porque aún no las
   has mirado. Con **«Ordenar por lo escrito, de más a menos»**, las que
   tienen más escrito quedan al principio, juntas.
 - La lupa amplía la página; con ‹ › (o las flechas del teclado) pasas a la
@@ -314,7 +315,7 @@ examenes102.pdf») y el modelo.
 Quitar una página con una respuesta la pierde; mantener una en blanco no
 cuesta nada. Por eso, ante la duda, Aurora mantiene.
 
-### Confirmar
+### Exportar
 
 Un resumen de lo que se va a generar: cuántos PDF o carpetas, por modelo y
 por grupo; cuántos exámenes van aparte y por qué; cuántas páginas se
@@ -375,11 +376,11 @@ mismo «Salir».
   comparan con cada estudiante de la tabla de Moodle usando las
   probabilidades del propio reconocedor de texto, letra a letra. De ahí sale
   una probabilidad por estudiante; cada estudiante va a un solo examen, y lo
-  que no llega al 90 % queda como dudoso.
+  que no llega al 90 % queda en ámbar, como «poco seguro».
 - **El grupo escrito** (con la tabla de grupos) es una pista más, nunca un
   filtro: si alguien se equivoca de grupo pero escribe bien su nombre,
   manda el nombre.
-- **Corregir solo lo dudoso suele bastar:** cuando un examen se queda con
+- **Corregir solo lo que está en ámbar suele bastar:** cuando un examen se queda con
   el estudiante de otro, al corregirlo ese otro examen pasa a ámbar, y así
   sale a la luz la cadena entera.
 - **Las páginas en blanco** se miden comparando cada página con la plantilla
@@ -406,6 +407,6 @@ Para quien quiera el detalle técnico (en inglés): cada fase paso a paso en
 | «Solo se ha encontrado una portada» | el PDF no empieza por una portada | carga el examen original, o comprueba el escaneo |
 | Aviso de número impar de páginas en un PDF | el escáner omitió una cara en blanco | vuelve a escanear esa parte a doble cara, o revisa los cortes con cuidado |
 | Muchos cortes en ámbar | portadas muy distintas entre sí, o escaneo irregular | revisa esos cortes; con el original suele mejorar |
-| Muchos nombres dudosos | letra difícil, o una tabla de Moodle con muchos más estudiantes que exámenes | usa una tabla solo con los que se presentaron (o pocos más) |
+| Muchos nombres poco seguros | letra difícil, o una tabla de Moodle con muchos más estudiantes que exámenes | usa una tabla solo con los que se presentaron (o pocos más) |
 | Exámenes «Sin modelo» | no se leyó la palabra del modelo | elígelo en «Revisar los modelos», o añade las palabras clave de los modelos (en «Más opciones») |
 | Un examen con el doble de páginas | falta un corte: dos exámenes juntos | añade el corte en la portada que falta |

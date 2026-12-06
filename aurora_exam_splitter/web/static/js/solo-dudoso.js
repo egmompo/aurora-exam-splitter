@@ -33,7 +33,7 @@ export function mostrarTarjeta(idContenedor, tarjeta, clave) {
 // statement box has doubtful pages of its own, never hidden).
 // Returns how many cards are left on screen.
 export function filtrarSoloDudoso(idContenedor, { tarjetas, marcada, vecinos = false, clave = null, idNota, alCambiar,
-                                                  textoNada = "Nada dudoso en esta pantalla." }) {
+                                                  textoNada = "Nada que revisar en esta pantalla." }) {
   const lista = [...tarjetas];
   const nota = document.getElementById(idNota);
   if (estado.modoRevision === "completa") {
@@ -65,7 +65,7 @@ export function filtrarSoloDudoso(idContenedor, { tarjetas, marcada, vecinos = f
   const boton = document.createElement("button");
   boton.type = "button";
   boton.className = "btn-enlace";
-  boton.textContent = todo ? "Ver solo lo dudoso" : "Ver todo";
+  boton.textContent = todo ? "Ver solo lo que hay que revisar" : "Ver todo";
   boton.addEventListener("click", () => {
     if (todo) verTodo.delete(idContenedor);
     else verTodo.add(idContenedor);

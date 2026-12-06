@@ -81,6 +81,9 @@ function construirAsignador(pagina, examen) {
   const lista = document.createElement("ul");
   lista.className = "lista-buscar oculto";
   lista.setAttribute("role", "listbox");
+  // Reached with the arrows from the box, never with Tab (Firefox stops on
+  // a scrolling list, even an empty, hidden one).
+  lista.tabIndex = -1;
   let elegibles = []; // [{id (null: no student), li}] in list order
   let activo = -1;
   let idsAsignadosEnOtroExamen = new Set();
@@ -481,13 +484,12 @@ function contenidoTarjeta(pagina, examen, sinMoodle, mostrada) {
     filaDudoso.className = "fila-dudoso";
     const aviso = document.createElement("p");
     aviso.className = "stat atipico";
-    textoConIcono(
-      aviso,
-      examen.probabilidad === null || examen.probabilidad === undefined
-        ? "Nombre dudoso: compruébalo"
-        : `Nombre dudoso (${porcentaje(examen.probabilidad)}): compruébalo`,
-      "alumno",
-    );
+    // The reason only: amber already says "take a look". The percentage,
+    // alarming to read (a 9% pick may well be right), in the tooltip.
+    textoConIcono(aviso, "Nombre poco seguro", "alumno");
+    if (examen.probabilidad !== null && examen.probabilidad !== undefined) {
+      aviso.title = `Probabilidad de que sea este estudiante: ${porcentaje(examen.probabilidad)}`;
+    }
     conExplicacion(aviso, "nombre-dudoso");
     const confirmar = document.createElement("button");
     confirmar.type = "button";
@@ -511,7 +513,11 @@ function actualizarHudAsignacion() {
     zonaVacia: "#asignaciones .miniatura.zona-vacia:not(.sin-estudiante):not(.sin-moodle):not(.nombre-dudoso)",
   };
   const contar = (selector) => document.querySelectorAll(selector).length;
+  // The count, like the other screens' HUDs: exams with a student, of all.
+  const total = estado.plan.boundaries.length;
+  const asignados = estado.plan.examenes.length;
   actualizarHud({
+    contador: { compacto: `${asignados} de ${total}`, texto: `Asignados: ${asignados} de ${total}`, coincide: null },
     filas: [
       {
         tipo: "error",
@@ -530,9 +536,9 @@ function actualizarHudAsignacion() {
       {
         tipo: "aviso",
         numero: contar(sel.dudoso),
-        texto: "con nombre dudoso",
+        texto: "con nombre poco seguro",
         selector: sel.dudoso,
-        titulo: "La lectura del nombre no es segura: compruébalo y pulsa «Confirmar» o elige otro estudiante.",
+        titulo: "La lectura del nombre no es segura: si es este estudiante, «Confirmar»; si no, elige otro.",
       },
       {
         tipo: "aviso",

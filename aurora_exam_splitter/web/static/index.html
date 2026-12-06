@@ -18,10 +18,17 @@
   </div>
 </header>
 
+<!-- This run's steps, in the empty space left of the screen (pasos.js):
+     names when there's room, numbers when there isn't, gone (numbered
+     titles instead) on a narrow window. -->
+<nav id="lista-pasos" class="lista-pasos oculto" aria-label="Pasos">
+  <ol id="lista-pasos-items"></ol>
+</nav>
+
 <main>
 
   <section id="paso-subir" class="paso">
-    <h2>1. Cargar archivos</h2>
+    <h2 data-titulo="Cargar archivos">Cargar archivos</h2>
     <p class="nota-ayuda intro-paso">Arrastra cada archivo a su recuadro, o haz clic en el recuadro para elegirlo.</p>
 
     <div class="dropzone obligatoria" id="drop-pdf" data-tipo="pdf">
@@ -30,7 +37,7 @@
       <p class="nota-ayuda">Si el montón se escaneó en varias partes, añade todos los PDF: se unen en el orden de la lista.</p>
       <ol class="lista-escaneos" id="lista-escaneos"></ol>
       <p class="nombre-archivo" id="nombre-pdf">Ningún archivo seleccionado</p>
-      <p class="mensaje-campo" id="error-pdf"></p>
+      <p class="mensaje-campo" id="error-pdf" aria-live="polite"></p>
       <input type="file" id="input-pdf" accept="application/pdf" multiple hidden>
     </div>
 
@@ -41,7 +48,7 @@
           <p><strong>Tabla de grupos</strong></p>
           <p class="nota-ayuda">Los participantes del curso, con su columna «Grupos»: nombres y grupos.</p>
           <p class="nombre-archivo" id="nombre-grupos">Ningún archivo</p>
-          <p class="mensaje-campo" id="error-grupos"></p>
+          <p class="mensaje-campo" id="error-grupos" aria-live="polite"></p>
           <ul class="lista-originales" id="chip-grupos"></ul>
           <input type="file" id="input-grupos" hidden>
         </div>
@@ -52,7 +59,7 @@
           <p><strong>Tabla de la tarea</strong></p>
           <p class="nota-ayuda">La hoja de calificaciones de la tarea: para subir los exámenes a Moodle.</p>
           <p class="nombre-archivo" id="nombre-moodle">Ningún archivo</p>
-          <p class="mensaje-campo" id="error-moodle"></p>
+          <p class="mensaje-campo" id="error-moodle" aria-live="polite"></p>
           <ul class="lista-originales" id="chip-moodle"></ul>
           <input type="file" id="input-moodle" hidden>
         </div>
@@ -86,14 +93,14 @@
             <p><strong>El examen original</strong> en PDF, uno por modelo</p>
             <p class="nombre-archivo" id="vacio-originales">Ningún archivo</p>
             <ul class="lista-originales" id="lista-originales"></ul>
-            <p class="mensaje-campo" id="error-originales"></p>
+            <p class="mensaje-campo" id="error-originales" aria-live="polite"></p>
             <input type="file" id="input-originales" accept="application/pdf" multiple hidden>
           </div>
           <div class="dropzone compacta" id="drop-extras" data-tipo="extras">
             <p><strong>Otras hojas impresas</strong> en PDF: fórmulas, tablas…</p>
             <p class="nombre-archivo" id="vacio-extras">Ningún archivo</p>
             <ul class="lista-originales" id="lista-extras"></ul>
-            <p class="mensaje-campo" id="error-extras"></p>
+            <p class="mensaje-campo" id="error-extras" aria-live="polite"></p>
             <input type="file" id="input-extras" accept="application/pdf" multiple hidden>
           </div>
         </div>
@@ -103,7 +110,7 @@
           <summary>Palabras clave para distinguir los modelos (si los originales no lo hacen)</summary>
           <p class="nota-ayuda">Por ejemplo, FINAL y PARCIAL: cada examen va al modelo cuya palabra lleva su portada. Con una sola palabra, los demás exámenes van a «Otro».</p>
           <div id="lista-palabras-modelo" class="chips"></div>
-          <input type="text" id="input-nueva-palabra" placeholder="Añadir una palabra y pulsar Intro">
+          <input type="text" id="input-nueva-palabra" placeholder="Añadir una palabra y pulsar Intro" aria-label="Palabra que distingue un modelo">
           <div id="fila-sugerencias" class="fila-sugerencias">
             <span class="nota-ayuda">Sugerencias:</span>
             <div id="sugerencias-palabras" class="chips"></div>
@@ -122,9 +129,10 @@
     </details>
 
     <div class="fila-navegacion">
+      <span id="nota-subir" class="nota-ayuda"></span>
       <button id="btn-subir" class="btn-primario">Analizar los exámenes</button>
     </div>
-    <p id="mensaje-subir" class="mensaje-error"></p>
+    <p id="mensaje-subir" class="mensaje-error" role="alert"></p>
   </section>
 
   <dialog id="dialogo-acerca-de">
@@ -132,9 +140,9 @@
     <h2>Acerca de Aurora</h2>
     <p>Separador de exámenes escaneados.</p>
     <p><strong>Versión:</strong> <span id="version-app">…</span></p>
-    <p><strong>Diseñadores:</strong> Emanuel Mompó, Gabriel Sánchez Pérez</p>
-    <p><strong>Licencia:</strong> AGPL-3.0-or-later</p>
-    <p>Desarrollado con la asistencia de Claude Code (Anthropic).</p>
+    <p><strong>Diseño:</strong> Emanuel Mompó y Gabriel Sánchez Pérez</p>
+    <p><strong>Licencia:</strong> AGPL-3.0 o posterior</p>
+    <p>Desarrollado con la ayuda de Claude Code (Anthropic).</p>
     <p class="nota-ayuda">El icono incluye una cara sonriente de dominio público (CC0, Wikimedia Commons).</p>
     <button id="btn-cerrar-acerca-de" class="btn-secundario">Cerrar</button>
   </dialog>
@@ -164,7 +172,7 @@
   </dialog>
 
   <section id="paso-procesando" class="paso oculto">
-    <h2>2. Procesando…</h2>
+    <h2 data-titulo="Procesando…">Procesando…</h2>
     <p id="tiempo-total" class="tiempo-total"></p>
     <ol id="etapas-progreso" class="etapas-progreso"></ol>
     <div class="fila-navegacion">
@@ -173,7 +181,7 @@
   </section>
 
   <section id="paso-revision" class="paso oculto">
-    <h2 data-titulo="Revisar y editar los cortes">3. Revisar y editar los cortes</h2>
+    <h2 data-titulo="Revisar y editar los cortes">Revisar y editar los cortes</h2>
     <div id="avisos"></div>
     <p id="nota-metodo-cortes" class="info-simple oculto"></p>
     <p id="nota-paginas-giradas" class="info-simple oculto"></p>
@@ -187,7 +195,7 @@
   </section>
 
   <section id="paso-modelos" class="paso oculto">
-    <h2 data-titulo="Revisar los modelos">4. Revisar los modelos</h2>
+    <h2 data-titulo="Revisar los modelos">Revisar los modelos</h2>
     <p id="resumen-modelos" class="info-simple"></p>
     <p id="nota-dudoso-modelos" class="info-simple oculto"></p>
     <div id="modelos-examenes" class="modelos-grid"></div>
@@ -198,7 +206,7 @@
   </section>
 
   <section id="paso-asignacion" class="paso oculto">
-    <h2 data-titulo="Asignar estudiantes">4. Asignar estudiantes</h2>
+    <h2 data-titulo="Asignar estudiantes">Asignar estudiantes</h2>
     <div id="avisos-asignacion"></div>
     <p id="nota-dudoso-asignacion" class="info-simple oculto"></p>
     <div class="buscador-alumno" role="search">
@@ -239,13 +247,13 @@
   </section>
 
   <section id="paso-blancas" class="paso oculto">
-    <h2 data-titulo="Limpieza de los PDF">5. Limpieza de los PDF</h2>
+    <h2 data-titulo="Limpieza de los PDF">Limpieza de los PDF</h2>
     <div class="barra-herramientas">
       <button id="btn-blancas-ninguna" class="btn-secundario">No quitar ninguna</button>
       <button id="btn-blancas-propuesta" class="btn-secundario">Restaurar la propuesta</button>
     </div>
     <p id="cargando-blancas" class="nota-ayuda oculto">Calculando qué páginas están en blanco…</p>
-    <p id="mensaje-blancas" class="mensaje-error"></p>
+    <p id="mensaje-blancas" class="mensaje-error" role="alert"></p>
     <section id="caja-enunciado" class="caja-limpieza oculto">
       <h3>Enunciado</h3>
       <p id="nota-enunciado" class="nota-ayuda"></p>
@@ -258,7 +266,7 @@
            amber. -->
       <div id="fila-masivo-caras" class="barra-herramientas fila-masivo">
         <div class="grupo-herramientas" role="group" aria-labelledby="titulo-dudosas-caras">
-          <span id="titulo-dudosas-caras" class="titulo-herramientas">Dudosas</span>
+          <span id="titulo-dudosas-caras" class="titulo-herramientas">Por revisar</span>
           <div class="segmentado">
             <button id="btn-dudosas-mantener" class="btn-secundario" type="button">Mantener todas</button>
             <button id="btn-dudosas-quitar" class="btn-secundario" type="button">Quitar todas</button>
@@ -269,7 +277,7 @@
       </div>
       <p id="nota-dudoso-blancas" class="info-simple oculto"></p>
       <div id="examenes-blancas" class="miniaturas-grid"></div>
-      <p id="sin-caras" class="nota-ayuda oculto">No hay ninguna cara en blanco ni dudosa: no se quitará ninguna.</p>
+      <p id="sin-caras" class="nota-ayuda oculto">No hay ninguna cara en blanco ni con algo escrito: no se quitará ninguna.</p>
     </section>
     <div class="fila-navegacion">
       <button id="btn-blancas-volver" class="btn-secundario">Volver</button>
@@ -321,7 +329,7 @@
   <button id="btn-ir-final" class="btn-ir-final oculto" type="button" title="Ir al final de la lista" aria-label="Ir al final de la lista"></button>
 
   <section id="paso-confirmar" class="paso oculto">
-    <h2 data-titulo="Confirmar">5. Confirmar</h2>
+    <h2 data-titulo="Exportar">Exportar</h2>
     <fieldset id="opciones-descarga" class="caja-opciones oculto">
       <legend>Cómo organizar la descarga</legend>
       <label id="fila-separar-modelo"><input type="checkbox" id="check-separar-modelo" checked> Separar por modelo</label>
@@ -339,9 +347,9 @@
     <p id="aviso-paginas-quitadas" class="info-simple oculto"></p>
 
     <div class="mensajes-confirmar">
-      <p id="resumen-confirmar" class="mensaje-exito"></p>
+      <p id="resumen-confirmar" class="mensaje-exito" role="status"></p>
       <p id="nota-descargas" class="info-simple oculto"></p>
-      <p id="mensaje-confirmar" class="mensaje-error"></p>
+      <p id="mensaje-confirmar" class="mensaje-error" role="alert"></p>
     </div>
 
     <div class="fila-navegacion">

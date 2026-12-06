@@ -117,7 +117,8 @@ export function normalizar(texto) {
 // was useless). `estado.iniciosEscaneos`: each file and where it starts.
 export function referenciaPagina(p) {
   const escaneos = estado.iniciosEscaneos;
-  if (!escaneos.length) return `página ${p + 1}`;
+  // One PDF: its name on every card was noise (and wrapped some cards).
+  if (escaneos.length <= 1) return `página ${p + 1}`;
   let suyo = escaneos[0];
   for (const e of escaneos) if (e.pagina <= p) suyo = e;
   return `página ${p - suyo.pagina + 1} de ${suyo.nombre}`;

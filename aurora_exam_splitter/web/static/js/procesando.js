@@ -61,6 +61,13 @@ export function prepararEtapas(etapas, opciones) {
       '<span class="etapa-detalle"></span></p><p class="tiempo-restante"></p></div>' +
       '<div class="barra-progreso"><div class="barra-progreso-relleno"></div></div>';
     fila.querySelector(".etapa-titulo").textContent = tituloEtapa(etapa, opciones);
+    // A progress bar a screen reader can read: its stage and how far.
+    const barra = fila.querySelector(".barra-progreso");
+    barra.setAttribute("role", "progressbar");
+    barra.setAttribute("aria-label", tituloEtapa(etapa, opciones));
+    barra.setAttribute("aria-valuemin", "0");
+    barra.setAttribute("aria-valuemax", "100");
+    barra.setAttribute("aria-valuenow", "0");
     lista.appendChild(fila);
     return {
       etapa,
@@ -87,6 +94,7 @@ function marcarEtapaActiva(etapa) {
       f.detalle.textContent = estadoFila === "hecha" ? " · hecho" : "";
       f.restante.textContent = "";
       f.relleno.style.width = estadoFila === "hecha" ? "100%" : "0%";
+      f.relleno.parentElement.setAttribute("aria-valuenow", estadoFila === "hecha" ? "100" : "0");
     }
   });
 }
@@ -97,6 +105,7 @@ function pintarFila(etapa, detalle, restante, fraccion) {
   f.detalle.textContent = ` · ${detalle}`;
   f.restante.textContent = restante;
   f.relleno.style.width = `${Math.min(fraccion, 1) * 100}%`;
+  f.relleno.parentElement.setAttribute("aria-valuenow", String(Math.round(Math.min(fraccion, 1) * 100)));
 }
 
 // ---------------------------------------------------------------------------

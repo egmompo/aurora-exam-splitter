@@ -107,7 +107,7 @@ el **[tutorial](docs/TUTORIAL.md)**. En resumen:
    curso) y la de la tarea (la hoja de calificaciones). El enlace
    «¿Cómo la descargo?» debajo de cada recuadro te enseña dónde está en Moodle.
 3. **Revisa** lo que Aurora propone: dónde empieza cada examen y de quién
-   es. Lo dudoso sale en ámbar y los problemas en rojo.
+   es. Lo que hay que revisar sale en ámbar y los problemas en rojo.
 4. **Genera y descarga** los ZIP, y súbelos a la tarea de Moodle.
 
 ## Preguntas frecuentes

@@ -17,6 +17,12 @@ const TEXTOS_AVISOS_COLAPSABLES = {
   sin_examen: "Estudiantes de Moodle sin examen asignado (no presentados)",
 };
 
+// The box's title, by what it holds (both lists: a title naming both).
+const TITULOS_CAJA = {
+  sin_id_moodle: "Estudiantes sin ID de Moodle",
+  sin_examen: "Estudiantes sin examen",
+};
+
 // Shared by both the splits screen and the assignment screen, which each
 // have their own avisos container (#avisos, #avisos-asignacion): a hidden
 // .paso's contents never render, so the warnings panel has to be rendered
@@ -66,7 +72,12 @@ export function renderizarAvisos(avisos, idContenedor, omitir = []) {
 
   const caja = detallesRecordados(`${idContenedor}:caja`, "info-colapsable");
   const resumen = document.createElement("summary");
-  resumen.textContent = `Información sobre los estudiantes (${partes.length})`;
+  // Named by what it holds, not "Información sobre los estudiantes".
+  const presentes = Object.keys(TITULOS_CAJA).filter((c) => !omitir.includes(c) && avisos[c]?.length);
+  resumen.textContent =
+    presentes.length === 1
+      ? `${TITULOS_CAJA[presentes[0]]} (${avisos[presentes[0]].length})`
+      : "Estudiantes sin examen o sin ID de Moodle";
   caja.append(resumen, ...partes);
   contenedor.appendChild(caja);
 }

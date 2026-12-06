@@ -114,7 +114,7 @@ function cambiarDudosas(quitar) {
   const paginas = carasDudosas().map((p) => p.pagina);
   if (paginas.length) {
     pedir("/api/paginas-blanco/paginas", { paginas, quitar },
-      `${paginas.length} ${paginas.length === 1 ? "cara dudosa" : "caras dudosas"}: ${quitar ? "se quitan" : "se mantienen"}.`);
+      `${paginas.length} ${paginas.length === 1 ? "cara por revisar" : "caras por revisar"}: ${quitar ? "se quitan" : "se mantienen"}.`);
   }
 }
 
@@ -155,8 +155,9 @@ function renderizarCaras(datos) {
     boton.classList.toggle("activo", todas(quitar));
     boton.setAttribute("aria-pressed", String(todas(quitar)));
   }
-  document.getElementById("cuenta-dudosas").textContent =
-    pendientes.length === 0 ? "ninguna por revisar" : `${pendientes.length} por revisar`;
+  document.getElementById("cuenta-dudosas").textContent = `${pendientes.length} por revisar`;
+  // Nothing to review: no bar of greyed-out buttons.
+  document.querySelector("#fila-masivo-caras .grupo-herramientas").classList.toggle("oculto", pendientes.length === 0);
 
   filtrarSoloDudoso("examenes-blancas", {
     tarjetas: contenedor.children,
@@ -164,7 +165,7 @@ function renderizarCaras(datos) {
     clave: (t) => t.dataset.pagina,
     idNota: "nota-dudoso-blancas",
     alCambiar: renderizar,
-    textoNada: "Ninguna cara dudosa.",
+    textoNada: "Ninguna cara por revisar.",
   });
 }
 
@@ -364,7 +365,7 @@ function textoExamen(examen) {
   }
   if (!examen.alumno) return "Sin estudiante";
   const dudoso = estado.plan.examenes.some((e) => e.pagina_inicio === examen.pagina_inicio && e.dudoso);
-  return `${capitalizarNombre(examen.alumno)}${dudoso ? " (nombre dudoso)" : ""}`;
+  return `${capitalizarNombre(examen.alumno)}${dudoso ? " (nombre poco seguro)" : ""}`;
 }
 
 // One page card, made once per page: its thumbnail, the magnifier, its
@@ -426,16 +427,11 @@ function actualizarTarjeta(el, datos, { sinAviso = false, examen = null } = {}) 
   });
   fijarContenido(pie, JSON.stringify([dudosa && !sinAviso, datos.quitar, dudosa]), () => {
     const partes = [];
-    if (dudosa && !sinAviso) {
-      const aviso = document.createElement("p");
-      aviso.className = "stat atipico";
-      textoConIcono(aviso, "Dudosa: tiene algo escrito", "pagina");
-      conExplicacion(aviso, "pagina-dudosa");
-      partes.push(aviso);
-    }
     if (dudosa) {
-      // «Confirmar»: fine as the switch says; above the switch, so the
-      // switches of a row stay level. Its click isn't the card's.
+      // «Confirmar»: fine as the switch says -- on the warning's row, after
+      // its ⓘ, as on every screen (the fold's cards have no warning line:
+      // there it stands alone); above the switch, so the switches of a row
+      // stay level. Its click isn't the card's.
       const confirmar = document.createElement("button");
       confirmar.type = "button";
       confirmar.className = "btn-secundario btn-pequeno btn-confirmar-pagina";
@@ -445,7 +441,17 @@ function actualizarTarjeta(el, datos, { sinAviso = false, examen = null } = {}) 
         ev.stopPropagation();
         elegirPagina(datos.pagina, datos.quitar);
       });
-      partes.push(confirmar);
+      const fila = document.createElement("div");
+      fila.className = "fila-dudoso";
+      if (!sinAviso) {
+        const aviso = document.createElement("p");
+        aviso.className = "stat atipico";
+        textoConIcono(aviso, "Tiene algo escrito", "pagina");
+        conExplicacion(aviso, "pagina-dudosa");
+        fila.appendChild(aviso);
+      }
+      fila.appendChild(confirmar);
+      partes.push(fila);
     }
     partes.push(interruptor(datos.quitar, mayusculaInicial(referenciaPagina(datos.pagina)), (quitar) => {
       if (dudosa || quitar !== datos.quitar) elegirPagina(datos.pagina, quitar); // on a doubtful one, either half decides
@@ -522,9 +528,9 @@ function actualizarHudBlancas() {
       {
         tipo: "aviso",
         numero: dudosas,
-        texto: dudosas === 1 ? "página dudosa" : "páginas dudosas",
+        texto: dudosas === 1 ? "página con algo escrito" : "páginas con algo escrito",
         selector: selDudosas,
-        titulo: "Tienen algo escrito o marcado, poco: se mantienen salvo que las quites. Compruébalas.",
+        titulo: "Tienen algo escrito o marcado, poco: se mantienen salvo que las quites.",
       },
     ],
   });

@@ -36,7 +36,7 @@ looks at, what is read with OCR and what is only the pages' **look** or
 | Revisar los modelos | the covers | no | the text already read; the originals' matches |
 | Asignar estudiantes | the covers' tops, on demand | no | the scores already computed |
 | Limpieza de los PDF | the pages offered | no | the darkness already measured |
-| Confirmar | every page of every exam | no | the PDF itself, copied page by page |
+| Exportar | every page of every exam | no | the PDF itself, copied page by page |
 
 ## 1. Cargar archivos
 
@@ -182,7 +182,7 @@ flips a page's switch; «Confirmar» keeps a doubtful page as its switch says.
 page is re-scored for the new exams (seconds). Thumbnails have their
 contrast stretched so faint pencil shows.
 
-## Confirmar
+## Exportar (the confirm step)
 
 **The user:** chooses how to organise the download and presses "Generar y
 descargar ZIP".

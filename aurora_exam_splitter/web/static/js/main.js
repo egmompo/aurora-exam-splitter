@@ -15,7 +15,7 @@ import { configurarDeshacer } from "./deshacer.js";
 import { configurarExplicaciones } from "./explicaciones.js";
 import { EXTENSIONES_HOJA_CALCULO, conNombres, estado, hayModelos, llamarApi } from "./estado.js";
 import { MARCADA_MODELOS, cargarModelos, irAModelos } from "./modelos.js";
-import { mostrarPaso } from "./pasos.js";
+import { configurarListaPasos, mostrarPaso } from "./pasos.js";
 import { configurarProcesando, detenerSondeoProgreso } from "./procesando.js";
 import { MARCADA_CORTES, irAAsignacion, renderizarRevision } from "./revision.js";
 import { empezarVisita } from "./solo-dudoso.js";
@@ -43,6 +43,7 @@ import {
 } from "./zona-nombre.js";
 import { avisar, configurarDialogos } from "./dialogo.js";
 import { configurarVisor } from "./visor.js";
+import { icono } from "./iconos.js";
 
 // ---------------------------------------------------------------------------
 // Arranque
@@ -157,6 +158,8 @@ function volverAntesDeBlancas() {
 }
 
 function iniciar() {
+  // The header's buttons, one shape: «Acerca de» with its icon too.
+  document.getElementById("btn-acerca-de").innerHTML = `${icono("info", "")}<span>Acerca de</span>`;
   configurarDialogos();
   configurarZonaNombre({ redibujar: renderizarAsignacion });
   configurarBotonFinal();
@@ -186,6 +189,7 @@ function iniciar() {
   document.getElementById("btn-modelos-volver").addEventListener("click", volverARevision);
   configurarDeshacer();
   configurarVisor();
+  configurarListaPasos();
   configurarAyuda();
   configurarExplicaciones();
   configurarBlancas();
@@ -216,6 +220,7 @@ function iniciar() {
   );
   document.getElementById("btn-empezar-de-nuevo").addEventListener("click", empezarDeNuevo);
 
+  mostrarPaso("paso-subir"); // the first screen, through the same door (the side list, the help)
   iniciarLatido();
 }
 

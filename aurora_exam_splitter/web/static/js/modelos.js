@@ -78,7 +78,7 @@ function renderizarModelos() {
       {
         tipo: "aviso",
         numero: document.querySelectorAll("#modelos-examenes .modelo-dudoso").length,
-        texto: "con modelo dudoso",
+        texto: "con el modelo por revisar",
         selector: "#modelos-examenes .modelo-dudoso",
         titulo: "No se ha podido leer el modelo, o no coincide con el original: elige el suyo.",
       },
@@ -150,7 +150,7 @@ function tarjeta(examen, modelos) {
     aviso.className = "stat atipico";
     textoConIcono(
       aviso,
-      examen.leido === null ? "Modelo sin leer: elige el suyo" : "La portada no coincide con su original: compruébalo",
+      examen.leido === null ? "Modelo sin leer" : "No coincide con su original",
       "portada",
     );
     conExplicacion(aviso, examen.leido === null ? "modelo-sin-leer" : "modelo-no-coincide");

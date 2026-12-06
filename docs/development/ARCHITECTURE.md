@@ -30,7 +30,7 @@ flowchart TD
   modelos["Revisar los modelos<br/>model per exam (two models or more)"]
   asignacion["Asignación<br/>student per exam"]
   blancas["Limpieza de los PDF<br/>statement roles · blank faces"]
-  confirmar["Confirmar<br/>generate + download ZIP"]
+  confirmar["Exportar<br/>generate + download ZIP"]
   subir --> procesando --> revision
   revision -->|two models or more| modelos
   revision -->|one model or none| asignacion
@@ -141,7 +141,7 @@ have the details.
 |---|---|---|
 | `main.js` | all | entry: wires every button, the flow between screens by review mode and "Volver", version dialog |
 | `estado.js` | all | shared state (`estado`), `llamarApi`, small text helpers, `referenciaPagina` (a page in its own file), `reconciliar` / `fijarContenido` / `fijarClases` (cards updated in place), `hacerPulsable` (keyboard-clickable cards), `comportamientoDesplazamiento` (reduced motion) |
-| `pasos.js` | all | shows one screen at a time, numbered by the steps this run has |
+| `pasos.js` | all | shows one screen at a time, and the side list of the steps this run has (names, numbers only when narrow, or numbered titles when there is no room) |
 | `iconos.js` | all | inline SVG icons, `textoConIcono` |
 | `avisos.js` | splits, models, students, cleaning | information lists, the HUD, `desplazarHasta` |
 | `ir-al-final.js` | splits, models, students, cleaning | the go-to-end arrow |
@@ -388,7 +388,7 @@ flowchart LR
 ```
 
 Not drawn: `estado.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `confirmar`, `deshacer`, `ir-al-final`, `main`, `modelos`, `pasos`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
-Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `deshacer`, `explicaciones`, `ir-al-final`, `modelos`, `procesando`, `revision`, `subir`, `visor`, `zona-nombre`.
+Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `deshacer`, `explicaciones`, `ir-al-final`, `main`, `modelos`, `procesando`, `revision`, `subir`, `visor`, `zona-nombre`.
 <!-- /generated:js-deps -->
 
 External libraries, by who uses them: PyMuPDF (`pdf_source`, AGPL --

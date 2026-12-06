@@ -139,10 +139,10 @@ export function renderizarRevision() {
       lineas.push([
         "stat " + (sinEstudiante ? "error" : "atipico"),
         portadaDudosa
-          ? "Parecido dudoso a una portada: compruébala"
+          ? "¿Es una portada?"
           : noPareceportada
-            ? "No parece portada: clic para quitar el corte"
-            : "Parece portada: clic para añadir un corte",
+            ? "No parece una portada"
+            : "Parece una portada",
         "portada",
         portadaDudosa ? "portada-dudosa" : noPareceportada ? "no-parece-portada" : "parece-portada",
       ]);
@@ -151,22 +151,26 @@ export function renderizarRevision() {
       lineas.push(["stat atipico", "Antes del primer corte: no irá en ningún PDF", "paginas", "antes-primer-corte"]);
     }
     // Amber, not red: «Confirmar» says it's fine as it is, without a click
-    // on the card (which adds or removes a split).
+    // on the card (which adds or removes a split) -- on the row of the last
+    // warning, after its ⓘ, as on every screen.
     if (!sinEstudiante && (atipico || noPareceportada || pareceportada || portadaDudosa || antesDelPrimero)) {
-      lineas.push(["confirmar", "", null, null]);
+      lineas.at(-1)[4] = true;
     }
     // A split beyond the number of students (sinEstudiante) is only marked
     // red, with no text: students are assigned on the next screen, so
     // "Sin estudiante asociado" here read as an error too early. The HUD's "cortes sobrantes" row explains it.
     fijarContenido(tarjeta.querySelector(".info-tarjeta"), JSON.stringify(lineas), () =>
-      lineas.map(([clase, texto, nombreIcono, explicacion]) => {
-        if (clase === "confirmar") return botonConfirmar(pagina);
+      lineas.map(([clase, texto, nombreIcono, explicacion, conConfirmar]) => {
         const linea = document.createElement("p");
         linea.className = clase;
         if (nombreIcono) textoConIcono(linea, texto, nombreIcono);
         else linea.textContent = texto;
         if (explicacion) conExplicacion(linea, explicacion);
-        return linea;
+        if (!conConfirmar) return linea;
+        const fila = document.createElement("div");
+        fila.className = "fila-dudoso";
+        fila.append(linea, botonConfirmar(pagina));
+        return fila;
       }),
     );
   });
@@ -234,7 +238,7 @@ function actualizarHudRevision() {
       {
         tipo: "aviso",
         numero: document.querySelectorAll(selDudosa).length,
-        texto: "con parecido dudoso a una portada",
+        texto: "que podrían ser una portada",
         selector: selDudosa,
         titulo: "Páginas cuyo parecido con las portadas no es claro: comprueba si ahí empieza un examen (con o sin corte).",
       },

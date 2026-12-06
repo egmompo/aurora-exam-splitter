@@ -200,6 +200,9 @@ function renderizarResumenConfirmar() {
     avisoPrevio.classList.add("oculto");
   }
   const variosZips = numEspeciales > 0 || (lotes.length >= 2 && !unSolo);
+  // Once generated, the result says what was made: the preview ("Se
+  // generará…") and the pages to remove would repeat it in another tense.
+  document.getElementById("paso-confirmar").classList.toggle("generado", estado.zipGenerado);
   document.getElementById("btn-confirmar").textContent = estado.zipGenerado
     ? (variosZips ? "Descargar los ZIP de nuevo" : "Descargar ZIP de nuevo")
     : (variosZips ? "Generar y descargar los ZIP" : "Generar y descargar ZIP");
@@ -228,7 +231,7 @@ export function irAConfirmar() {
   avisoNombres.textContent =
     `Estudiantes asignados leyendo los nombres escritos en los exámenes.` +
     (dudosos > 0
-      ? ` ${contarExamenes(dudosos)} ${dudosos === 1 ? "sigue" : "siguen"} con el nombre dudoso, sin confirmar.`
+      ? ` ${dudosos === 1 ? "1 nombre sigue" : `${dudosos} nombres siguen`} por revisar.`
       : " Todos revisados o con lectura segura.");
   if (dudosos > 0) {
     // Straight back to them: the assign step, at the first doubtful exam.
@@ -340,6 +343,7 @@ export async function confirmarCreacion() {
       resumen.textContent += ` Se ${q === 1 ? "quitó 1 página" : `quitaron ${q} páginas`} de los PDF.`;
     }
     estado.zipGenerado = true;
+    document.getElementById("paso-confirmar").classList.add("generado");
     estado.hayCasosEspeciales = resultado.num_casos_especiales > 0;
     estado.descargado = { principales: resultado.zips.map(() => false), especiales: false };
     document.getElementById("btn-confirmar").textContent =
@@ -468,7 +472,30 @@ export async function salirApp() {
   } catch (error) {
     // el servidor puede cerrarse antes de responder; se ignora el error
   }
-  document.body.innerHTML = "<main><p>La aplicación se ha cerrado. Puedes cerrar esta pestaña.</p></main>";
+  // A closing card rather than a loose line: what happened, where the ZIPs
+  // are, how to come back. The icon is the header's, already loaded (the
+  // server is gone: nothing more can be fetched).
+  const icono = document.querySelector(".icono-app")?.cloneNode();
+  const tarjeta = document.createElement("div");
+  tarjeta.className = "tarjeta-cerrada";
+  if (icono) {
+    icono.className = "icono-cerrada";
+    tarjeta.appendChild(icono);
+  }
+  const titulo = document.createElement("h1");
+  titulo.textContent = "Aurora se ha cerrado";
+  const texto = document.createElement("p");
+  texto.textContent =
+    "Se han borrado los archivos de esta sesión." +
+    (estado.zipGenerado ? " Tus ZIP siguen en la carpeta de descargas del navegador." : "");
+  const volver = document.createElement("p");
+  volver.className = "nota-ayuda";
+  volver.textContent = "Puedes cerrar esta pestaña. Para volver a usarla, abre Aurora de nuevo.";
+  tarjeta.append(titulo, texto, volver);
+  const principal = document.createElement("main");
+  principal.className = "pagina-cerrada";
+  principal.appendChild(tarjeta);
+  document.body.replaceChildren(principal);
 }
 
 // From the confirm screen's note: back to the assign step, at the first exam whose

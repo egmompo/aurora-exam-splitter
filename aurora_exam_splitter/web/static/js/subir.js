@@ -2,7 +2,7 @@
 
 import { ES_MAC, PALABRAS_SUGERIDAS, estado, llamarApi } from "./estado.js";
 import { icono } from "./iconos.js";
-import { mostrarPaso } from "./pasos.js";
+import { mostrarPaso, rellenarListaPasos } from "./pasos.js";
 import { iniciarSondeoProgreso, prepararEtapas } from "./procesando.js";
 
 // ---------------------------------------------------------------------------
@@ -61,7 +61,16 @@ export function actualizarBotonSubir() {
   const opcionalesListos = OPCIONALES.every((t) => estadoCampo[t] === "vacio" || estadoCampo[t] === "valido");
   const hayEscaneos = estado.escaneos.length > 0;
   document.getElementById("btn-subir").disabled = !(hayEscaneos && opcionalesListos) || pdfsComprobando > 0;
+  // Why it's greyed out, beside it.
+  document.getElementById("nota-subir").textContent = !hayEscaneos
+    ? "Carga el PDF escaneado para empezar."
+    : pdfsComprobando > 0 || !opcionalesListos
+      ? (OPCIONALES.some((t) => estadoCampo[t] === "invalido")
+        ? "Quita o cambia el archivo marcado en rojo para seguir."
+        : "Comprobando los archivos…")
+      : "";
   actualizarResumenSalida();
+  rellenarListaPasos(); // a table added or removed: the student step comes or goes
 }
 
 // A checked table: its name and summary as a chip, removable; the plain
@@ -133,6 +142,7 @@ export function configurarDropzone(tipo, extensionesPermitidas, nombreLegible) {
   };
 
   dropzone.addEventListener("click", () => input.click());
+  hacerElegible(dropzone, input);
   input.addEventListener("change", () => asignarArchivo(input.files[0]));
 
   // Both dragenter and dragover must be cancelled for the box to count as a
@@ -308,11 +318,26 @@ async function anadirPdfs(tipo, archivos) {
   }
 }
 
+// A drop box reachable with the keyboard: Tab gets to it, Intro or Space
+// opens the file picker, as a click does; named after what it takes (its
+// own title, bold at its top). Keys on its own buttons (a file's ×) are theirs.
+function hacerElegible(dropzone, input) {
+  dropzone.tabIndex = 0;
+  const que = dropzone.querySelector("strong")?.closest("p")?.textContent.trim() || "un archivo";
+  dropzone.setAttribute("aria-label", `Elegir: ${que}`);
+  dropzone.addEventListener("keydown", (ev) => {
+    if (ev.target !== dropzone || (ev.key !== "Enter" && ev.key !== " ")) return;
+    ev.preventDefault();
+    input.click();
+  });
+}
+
 export function configurarZonasPdf() {
   for (const tipo of ["pdf", "originales", "extras"]) {
     const dropzone = document.getElementById(`drop-${tipo}`);
     const input = document.getElementById(`input-${tipo}`);
     dropzone.addEventListener("click", () => input.click());
+    hacerElegible(dropzone, input);
     input.addEventListener("change", () => {
       anadirPdfs(tipo, [...input.files]);
       input.value = "";
@@ -506,13 +531,13 @@ const MODOS_ANTIGUOS = { dudoso: "moderada", yolo: "minima", limitada: "moderada
 
 const DESCRIPCION_REVISION = {
   completa: "Revisas toda la información: todas las páginas y todos los exámenes.",
-  moderada: "Cada pantalla muestra solo lo dudoso (en ámbar) y los problemas (en rojo).",
-  minima: "Como la moderada, pero se saltan las pantallas sin nada dudoso, y las páginas seguro en blanco se quitan sin enseñártelas.",
+  moderada: "Cada pantalla muestra solo lo que hay que revisar (en ámbar) y los problemas (en rojo).",
+  minima: "Como la moderada, pero se saltan las pantallas sin nada que revisar, y las páginas seguro en blanco se quitan sin enseñártelas.",
   ninguna: "No revisas nada: Aurora acepta sus cortes, sus estudiantes y su limpieza, y pasa directamente a generar el ZIP.",
 };
 const AVISO_REVISION = {
   minima: "Modo arriesgado: lo que Aurora da por bueno no lo verás.",
-  ninguna: "Modo muy arriesgado: no verás nada de lo que Aurora da por bueno ni de lo que le parece dudoso. Úsalo solo si te fías del escaneo.",
+  ninguna: "Modo muy arriesgado: no verás nada de lo que Aurora da por bueno ni de lo que habría que revisar. Úsalo solo si te fías del escaneo.",
 };
 
 export function configurarModoRevision() {

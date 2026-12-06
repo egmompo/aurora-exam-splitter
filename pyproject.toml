@@ -11,7 +11,7 @@ license = "AGPL-3.0-or-later"
 # No PEP 621 'authors'/'maintainers' entry: neither standard field means
 # "designer", and pip/packaging tooling displays 'authors' verbatim as
 # "Author:" -- the project's credit line (README, app's About dialog)
-# deliberately says "Diseñadores"/"Designers" instead.
+# deliberately says "Diseño" (design) instead.
 requires-python = ">=3.12"
 dependencies = [
     "flask",

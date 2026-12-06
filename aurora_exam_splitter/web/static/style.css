@@ -7,7 +7,7 @@
   --color-superficie: #fff; /* step boxes, header, dialogs, HUD */
   --color-texto: #22262b;
   --color-texto-secundario: #555b63; /* labels on cards, file names */
-  --color-texto-tenue: #6e737b; /* help notes, arrows, disabled text */
+  --color-texto-tenue: #686d75; /* help notes, arrows, disabled text; ≥ 4.5:1 on every background it's on (WCAG AA) */
   --color-texto-inverso: #fff; /* on blue or dark surfaces */
   --color-borde: #d7dae0;
   --color-primario: #2d6cdf;
@@ -1009,18 +1009,24 @@ details[open] > summary::before {
   pointer-events: none;
 }
 
+/* One choice among the models: joined, like the cleaning cards' Mantener |
+   Quitar switch (one control, its options side by side). */
 .selector-modelo {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  justify-content: center;
-  margin-top: 0.4rem;
+  margin: 0.4rem auto 0;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  overflow: hidden;
+}
+
+.tarjeta-modelo {
+  text-align: center;
 }
 
 .selector-modelo button {
   padding: 0.3rem 0.8rem;
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio);
+  border: none;
   background: var(--color-superficie);
   color: var(--color-texto);
   font: inherit;
@@ -1028,15 +1034,29 @@ details[open] > summary::before {
   cursor: pointer;
 }
 
+.selector-modelo button + button {
+  border-left: 1px solid var(--color-borde);
+}
+
 .selector-modelo button:hover {
-  border-color: var(--color-primario);
   background: var(--color-primario-fondo);
 }
 
 .selector-modelo button.activo {
-  border-color: var(--color-primario);
   background: var(--color-primario);
   color: var(--color-texto-inverso);
+}
+
+/* Confirm screen, once generated: the result alone, no preview. */
+#paso-confirmar.generado #texto-zips-confirmar,
+#paso-confirmar.generado #aviso-paginas-quitadas {
+  display: none;
+}
+
+/* A student card's ‹ › where there's no page that way: gone, not faded
+   over the header. */
+.vista-encabezado .btn-vista:disabled {
+  display: none;
 }
 
 .asignaciones-grid {
@@ -1391,7 +1411,7 @@ details[open] > summary::before {
   font-weight: 600;
 }
 
-/* Doubtful name reading: the notice and its "Confirmar" on one row. */
+/* An amber warning and its «Confirmar» on one row (every review screen). */
 .fila-dudoso {
   display: flex;
   align-items: center;
@@ -1619,6 +1639,18 @@ details[open] > summary::before {
   background: var(--color-superficie);
   box-shadow: var(--sombra-icono);
   line-height: 0;
+}
+
+/* Its sides fade to white: the zoom into the name cuts the printed words
+   beside it («RUPO:»), and a fade reads as "there's more", a hard edge as
+   broken. Over the picture and its frames, under the card's buttons. */
+.vista-encabezado::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(to right, var(--color-superficie), transparent 7%, transparent 93%, var(--color-superficie));
 }
 
 /* The header image and the frames of what was read on it, one layer:
@@ -1962,8 +1994,9 @@ details[open] > summary::before {
   border: 1px solid var(--color-borde);
 }
 
-/* A clickable card reached with Tab (hacerPulsable): a clear ring. */
-.miniatura:focus-visible {
+/* A clickable card or drop box reached with Tab: a clear ring. */
+.miniatura:focus-visible,
+.dropzone:focus-visible {
   outline: 2px solid var(--color-primario);
   outline-offset: 2px;
 }
@@ -2040,35 +2073,52 @@ details[open] > summary::before {
   margin: 0 0 0.75rem;
 }
 
-/* The size of "Acerca de" beside it, but white with a blue border: it's
-   the one to look for. Filled while the panel is open; greyed out where
-   there's no help (processing). The border is inside its padding, so it's
-   as tall as its neighbours. */
-.header-acciones .btn-ayuda {
+/* The header's three buttons, one shape (white, grey border, the same
+   height), told apart by their text's colour only: blue for the help, red
+   for quitting -- as a Mac toolbar's buttons. «Ayuda» filled while its
+   panel is open; greyed out where there's no help (processing). */
+.header-acciones button {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  margin: 0;
   padding: calc(0.6rem - 1px) calc(1.1rem - 1px);
-  border: 1px solid var(--color-primario);
-  border-radius: var(--radio-pastilla);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
   background: var(--color-superficie);
+  color: var(--color-texto);
+}
+
+.header-acciones button svg {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.header-acciones button:hover:not(:disabled) {
+  background: var(--color-secundario-fondo);
+}
+
+.header-acciones .btn-ayuda {
   color: var(--color-primario);
 }
 
-.header-acciones .btn-ayuda:hover:not(:disabled),
 .header-acciones .btn-ayuda[aria-expanded="true"] {
   background: var(--color-primario-fondo);
   color: var(--color-primario-oscuro);
 }
 
-.header-acciones .btn-ayuda:disabled {
-  border-color: var(--color-borde);
-  color: var(--color-texto-tenue);
+.header-acciones .btn-peligro {
+  box-shadow: none;
+  color: var(--color-error);
 }
 
-.btn-ayuda svg {
-  width: 1.1em;
-  height: 1.1em;
+.header-acciones .btn-peligro:hover:not(:disabled) {
+  background: var(--color-error-fondo);
+  color: var(--color-error);
+}
+
+.header-acciones button:disabled {
+  color: var(--color-texto-tenue);
 }
 
 .como-funciona {
@@ -2765,12 +2815,120 @@ body.senalando::after {
   display: block;
 }
 
-/* «Confirmar» on an amber card (splits, cleaning): fine as it is. On the
-   cleaning cards it sits above the switch. */
-.btn-confirmar-corte {
-  margin: 0.4rem 0 0;
-}
-
+/* «Confirmar» on an amber card: on the warning's row (.fila-dudoso), as on
+   every screen; alone above the switch on the fold's cleaning cards. */
 .btn-confirmar-pagina {
   margin: 0.2rem 0 0.4rem;
+}
+
+.fila-dudoso .btn-confirmar-pagina {
+  margin: 0;
+}
+
+/* After «Salir»: a closing card, centred. */
+.pagina-cerrada {
+  display: flex;
+  justify-content: center;
+  padding-top: 15vh;
+}
+
+.tarjeta-cerrada {
+  max-width: 26rem;
+  padding: 2rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  background: var(--color-superficie);
+  text-align: center;
+}
+
+.tarjeta-cerrada h1 {
+  margin: 0.75rem 0 0.5rem;
+  font-size: var(--texto-grande);
+}
+
+.icono-cerrada {
+  width: 4rem;
+  height: 4rem;
+}
+
+/* This run's steps, left of the screen (pasos.js places it): done (blue
+   dot), current (highlighted), still to come (grey); numbers only when the
+   names don't fit. Not clickable: the screens' buttons move between steps. */
+.lista-pasos {
+  position: fixed;
+  z-index: 40;
+  width: 170px;
+  font-size: var(--texto-medio);
+}
+
+.lista-pasos ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.lista-pasos li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--radio-pequeno);
+  color: var(--color-texto-tenue);
+}
+
+.lista-pasos .numero-paso {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 2px solid var(--color-borde);
+  border-radius: var(--radio-circulo);
+  background: var(--color-superficie);
+  box-sizing: border-box;
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+}
+
+.lista-pasos li.hecho {
+  color: var(--color-texto-secundario);
+}
+
+.lista-pasos li.hecho .numero-paso {
+  border-color: var(--color-primario);
+  background: var(--color-primario);
+  color: var(--color-texto-inverso);
+}
+
+.lista-pasos li.actual {
+  background: var(--color-primario-fondo);
+  color: var(--color-texto);
+  font-weight: 600;
+}
+
+.lista-pasos li.actual .numero-paso {
+  border-color: var(--color-primario);
+  color: var(--color-primario);
+}
+
+/* Numbers only: the names in each step's tooltip. */
+.lista-pasos.solo-numeros {
+  width: auto;
+}
+
+.lista-pasos.solo-numeros li {
+  padding: 0.3rem;
+}
+
+.lista-pasos.solo-numeros .nombre-paso {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

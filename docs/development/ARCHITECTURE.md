@@ -18,8 +18,9 @@ then describe it below.
 Up to seven screens (`#paso-*` in `static/index.html`), one after
 another: upload, processing and splits always; the models step with two
 exam models or more, the students with a Moodle table, the cleaning with
-a cleaning option; confirm always. They're numbered by the ones a run has
-(`pasos.js`), the review mode may skip some (`main.js`), and the back
+a cleaning option; confirm («Exportar» to the user) always. The side list
+shows the ones a run has (`pasos.js`; numbered titles instead when there's
+no room for it), the review mode may skip some (`main.js`), and the back
 buttons return to the previous one this run has, without losing work.
 
 ```mermaid
@@ -41,7 +42,7 @@ flowchart TD
   confirmar -->|"Empezar de nuevo"| subir
 ```
 
-Steps 4 on are numbered by the ones a run has (`pasos.js`).
+The side list numbers the steps a run has (`pasos.js`), so steps 4 on vary.
 
 ### Where the app chooses a path
 

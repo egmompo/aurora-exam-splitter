@@ -2856,8 +2856,15 @@ body.senalando::after {
    names don't fit. Not clickable: the screens' buttons move between steps. */
 .lista-pasos {
   position: fixed;
+  top: 8.5rem; /* the HUD's: both floating boxes level */
   z-index: 40;
   width: 170px;
+  box-sizing: border-box;
+  padding: 0.4rem;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-flotante);
   font-size: var(--texto-medio);
 }
 
@@ -2921,7 +2928,11 @@ body.senalando::after {
 }
 
 .lista-pasos.solo-numeros li {
-  padding: 0.3rem;
+  padding: 0.25rem;
+}
+
+.lista-pasos.solo-numeros {
+  padding: 0.25rem;
 }
 
 .lista-pasos.solo-numeros .nombre-paso {
@@ -2931,4 +2942,41 @@ body.senalando::after {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* A stretch of cards the review mode hides: an empty card with «···» and
+   how many, which opens it. */
+.miniatura.hueco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 8rem;
+  border: 2px dashed var(--color-borde);
+  background: transparent;
+  color: var(--color-texto-tenue);
+  font: inherit;
+  font-size: var(--texto-pequeno);
+  cursor: pointer;
+}
+
+.miniatura.hueco:hover {
+  border-color: var(--color-primario);
+  color: var(--color-primario);
+}
+
+.circulo-hueco {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: var(--radio-circulo);
+  background: var(--color-secundario-fondo);
+}
+
+.circulo-hueco svg {
+  width: 1.6rem;
+  height: 1.6rem;
 }

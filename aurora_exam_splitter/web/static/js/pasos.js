@@ -95,8 +95,8 @@ export function rellenarListaPasos() {
   colocarListaPasos();
 }
 
-// Where the list goes: in the room left of the screen, beside its top and
-// staying in view on scrolling; numbers only when the names don't fit (the
+// Where the list goes: in the room left of the screen, at the HUD's height
+// (fixed: in view on scrolling); numbers only when the names don't fit (the
 // help panel open, a smaller window), gone when nothing fits -- then the
 // titles carry the step's number instead.
 function colocarListaPasos() {
@@ -114,13 +114,12 @@ function colocarListaPasos() {
     titulo.textContent = modo === "ninguna" && numero > 0 ? `${numero}. ${titulo.dataset.titulo}` : titulo.dataset.titulo;
   });
   if (modo === "ninguna") return;
-  const cabecera = document.querySelector("header").getBoundingClientRect().bottom;
-  nav.style.top = `${Math.max(16, cabecera + 24)}px`;
+  // Its height is the HUD's (CSS): both floating boxes level, in view on
+  // scrolling.
   nav.style.left = `${Math.max(8, hueco - (modo === "nombres" ? 190 : 52))}px`;
 }
 
 export function configurarListaPasos() {
-  window.addEventListener("scroll", colocarListaPasos, { passive: true });
   // The upload screen's choices change the steps to come.
   document.getElementById("paso-subir").addEventListener("change", () => pasoActual === "paso-subir" && rellenarListaPasos());
   window.addEventListener("resize", colocarListaPasos);

@@ -101,6 +101,7 @@ export const AYUDA = {
       },
       { muestra: "error", texto: "Rojo: más cortes que estudiantes", nombre: "los cortes sobrantes", selector: "#miniaturas .miniatura.sin-estudiante" },
       { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente página de ese tipo", nombre: "el recuadro de avisos", selector: "#hud" },
+      { muestra: "puntos", texto: "Páginas sin avisos: las que oculta el modo de revisión; un clic en la tarjeta las enseña", resaltar: "#miniaturas .hueco" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
     atajos: [
@@ -156,7 +157,7 @@ export const AYUDA = {
     elementos: [
       {
         muestra: "aviso",
-        texto: "Ámbar: nombre poco seguro (su probabilidad, al pasar el ratón por el aviso)",
+        texto: "Ámbar: nombre poco seguro, con lo probable que es",
         nombre: "los nombres poco seguros",
         selector: "#asignaciones .miniatura.nombre-dudoso:not(.sin-estudiante):not(.sin-moodle)",
       },
@@ -323,7 +324,7 @@ export const EXPLICACIONES = {
   },
   "nombre-dudoso": {
     titulo: "Nombre poco seguro",
-    que: "Aurora no está segura de haber leído bien este nombre. Al pasar el ratón por el aviso verás lo probable que es que sea este estudiante; un número bajo no significa que esté mal, solo que hay que mirarlo.",
+    que: "Aurora no está segura de haber leído bien este nombre. El porcentaje es lo probable que es que sea este estudiante; uno bajo no significa que esté mal, solo que hay que mirarlo.",
     hacer: [
       "Compara el nombre escrito con el asignado.",
       "Si coincide, pulsa «Confirmar»; si no, elige otro en «Asignar a…».",

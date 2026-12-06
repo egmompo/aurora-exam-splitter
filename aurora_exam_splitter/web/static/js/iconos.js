@@ -46,6 +46,7 @@ const ICONOS = {
   ayuda: '<circle cx="12" cy="12" r="9"/><path d="M9.3 9.3a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4"/><path d="M12 17.3v.2"/>',
   // "i" in a circle: what a warning means
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6v.2"/>',
+  puntos: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3.4"/>',
 };
 
 // SVG markup for one icon. `clase` "icono" sizes it like the text around it

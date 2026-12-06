@@ -128,14 +128,18 @@ is rendered at 60 dpi as darkness (no OCR) and kept in memory (compressed):
 **The user:** checks the splits on the odd pages' thumbnails; a click adds or
 removes a split; amber cards ask for a look, and «Confirmar» settles one as
 it is. (The same rule on every review screen: a click changes, «Confirmar»
-accepts.)
+accepts.) In a moderate or minimal review only the amber and red cards
+show, each with its neighbours -- an unusual exam whole, from its split to
+the next -- and every hidden stretch as an empty card, «··· N páginas sin
+avisos», that opens it.
 
 **Underneath:**
 - Amber is the **look's second opinion**: a split that doesn't look like a
   cover, a page without one that does, or a doubtful look. Recomputed
   against the median cover of the current splits after every edit (no OCR).
-  A click settles a doubtful look; a click against a clear one (a split
-  removed from a sure cover, added on a sure non-cover) stays amber.
+  A click on a page settles its look (the click is the decision); a
+  misclick that removes a real exam's split shows as the joined exam's
+  page count, below.
 - An exam at least double or at most half the median length is amber too,
   saying which way and the usual length.
 - Each edit proposes the students again from scratch (only newly needed line

@@ -125,8 +125,7 @@ Bump `version` in `pyproject.toml` to match.
   (may be fine), red = will cause a problem or deletes work, grey =
   information. An amber warning names only its reason ("Nombre poco
   seguro", "Tiene algo escrito"): no "dudoso", no "compruébalo" -- the
-  colour and the HUD's «Para revisar» say that; a probability goes in the
-  tooltip, not the text.
+  colour and the HUD's «Para revisar» say that.
 - Accessibility: everything reachable with Tab and usable with Intro or
   Space (clickable cards and drop boxes included); every icon-only button
   and field named (`aria-label`); results and errors announced

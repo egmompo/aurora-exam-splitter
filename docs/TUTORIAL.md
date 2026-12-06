@@ -162,7 +162,7 @@ obtener.
 | Nivel | Qué ves |
 |---|---|
 | Completa | todas las páginas y todos los exámenes |
-| Moderada (por defecto) | en cada pantalla, solo lo que hay que revisar (ámbar) y los problemas (rojo); «Ver todo» enseña el resto |
+| Moderada (por defecto) | en cada pantalla, solo lo que hay que revisar (ámbar) y los problemas (rojo); «Ver todo» enseña el resto. En los cortes, lo oculto queda como una tarjeta vacía («··· 7 páginas sin avisos») que lo enseña al pulsarla, y un examen con muchas más o menos páginas se ve entero, de su corte al siguiente |
 | Mínima | como la moderada, pero se salta las pantallas sin nada que revisar, y las páginas seguro en blanco se quitan sin enseñarlas |
 | Nadie al volante | ninguna pantalla de revisión: del análisis pasa directamente a «Exportar» |
 
@@ -226,11 +226,10 @@ con el número de páginas del examen debajo.
 - En **rojo**: más cortes que estudiantes.
 - Cada página donde empieza un examen lleva la etiqueta azul **«Corte»**,
   abajo a la izquierda, aunque la tarjeta esté en ámbar. Al pulsar una
-  página de «¿Es una portada?», deja de estar en ámbar: ya lo has decidido
-  tú. Pero si quitas el corte de
-  una página que claramente parece una portada (o lo pones en una que
-  claramente no lo parece), sigue en ámbar, por si ha sido sin querer:
-  «Confirmar» si era a propósito, o «Deshacer».
+  página, su aviso de aspecto desaparece: ya lo has decidido tú. Si quitas
+  por error el corte de un examen, no pasa desapercibido: el examen de
+  antes se queda con el doble de páginas y sale en ámbar («muchas más que
+  la mayoría»); «Deshacer» lo arregla.
 - Con el teclado: **Tab** (**Tabulador** en el Mac) llega a cada página e
   **Intro** (**Retorno** en el Mac) hace lo mismo que el clic.
 - **«Deshacer»** (en el aviso, el botón redondo de abajo a la izquierda, o
@@ -270,8 +269,8 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
   la tarjeta se abre en esa hoja y lo dice («Nombre leído en esta página, no
   en la portada»).
 
-- **Nombre poco seguro** (ámbar; su probabilidad, al pasar el ratón por el
-  aviso): compara con lo escrito y pulsa **«Confirmar»**, o elige otro.
+- **Nombre poco seguro (9 %)** (ámbar, con lo probable que es que sea ese
+  estudiante): compara con lo escrito y pulsa **«Confirmar»**, o elige otro.
 - Para cambiarlo, pulsa **«Asignar a…»**: aparecen los sugeridos (con su
   probabilidad) y los estudiantes sin asignar; o escribe parte del nombre o
   del ID, como en un buscador. Uno que ya está en otro examen sale en rojo

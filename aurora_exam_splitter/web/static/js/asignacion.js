@@ -484,12 +484,10 @@ function contenidoTarjeta(pagina, examen, sinMoodle, mostrada) {
     filaDudoso.className = "fila-dudoso";
     const aviso = document.createElement("p");
     aviso.className = "stat atipico";
-    // The reason only: amber already says "take a look". The percentage,
-    // alarming to read (a 9% pick may well be right), in the tooltip.
-    textoConIcono(aviso, "Nombre poco seguro", "alumno");
-    if (examen.probabilidad !== null && examen.probabilidad !== undefined) {
-      aviso.title = `Probabilidad de que sea este estudiante: ${porcentaje(examen.probabilidad)}`;
-    }
+    // The reason, and how likely the pick is, in sight: a tooltip with it
+    // was confused with the ⓘ's box (its ⓘ explains what the number means).
+    const conProbabilidad = examen.probabilidad !== null && examen.probabilidad !== undefined;
+    textoConIcono(aviso, conProbabilidad ? `Nombre poco seguro (${porcentaje(examen.probabilidad)})` : "Nombre poco seguro", "alumno");
     conExplicacion(aviso, "nombre-dudoso");
     const confirmar = document.createElement("button");
     confirmar.type = "button";

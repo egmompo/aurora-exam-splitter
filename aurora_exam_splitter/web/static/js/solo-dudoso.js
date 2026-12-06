@@ -6,6 +6,7 @@
 // (Which screens are shown at all is main.js's.)
 
 import { estado } from "./estado.js";
+import { icono } from "./iconos.js";
 
 const verTodo = new Set(); // screens where the user chose "Ver todo"
 const vistas = new Map(); // screen -> keys of the cards already shown on this visit
@@ -28,12 +29,19 @@ export function mostrarTarjeta(idContenedor, tarjeta, clave) {
 // card's neighbours (`vecinos`) and, with `clave`, every card already shown
 // on this visit -- so confirming a doubtful exam doesn't make it vanish
 // under the user's eyes, and one that turns doubtful later appears.
+// `contexto(card)` (flagged cards): the keys of more cards it needs shown
+// (an exam's page count: from the previous split to the next). `huecos`:
+// each hidden stretch shows as an empty card («···», "N páginas sin
+// avisos") that opens it -- two visible cards no longer look consecutive
+// with pages hidden between them.
 // `alCambiar` redraws the screen (the "Ver todo" toggle); `textoNada` is
 // the note when nothing is flagged (the cleaning step's faces: its
 // statement box has doubtful pages of its own, never hidden).
 // Returns how many cards are left on screen.
-export function filtrarSoloDudoso(idContenedor, { tarjetas, marcada, vecinos = false, clave = null, idNota, alCambiar,
+export function filtrarSoloDudoso(idContenedor, { tarjetas, marcada, vecinos = false, contexto = null, huecos = false,
+                                                  clave = null, idNota, alCambiar,
                                                   textoNada = "Nada que revisar en esta pantalla." }) {
+  document.querySelectorAll(`#${idContenedor} > .hueco`).forEach((h) => h.remove()); // redrawn below
   const lista = [...tarjetas];
   const nota = document.getElementById(idNota);
   if (estado.modoRevision === "completa") {
@@ -50,6 +58,12 @@ export function filtrarSoloDudoso(idContenedor, { tarjetas, marcada, vecinos = f
       if (i < lista.length - 1) visible[i + 1] = true;
     });
   }
+  if (contexto && clave) {
+    const mas = new Set(lista.flatMap((t) => (marcada(t) ? contexto(t) : [])).map(String));
+    lista.forEach((t, i) => {
+      if (mas.has(clave(t))) visible[i] = true;
+    });
+  }
   if (clave) {
     const ya = vistas.get(idContenedor) ?? new Set();
     lista.forEach((t, i) => {
@@ -60,6 +74,9 @@ export function filtrarSoloDudoso(idContenedor, { tarjetas, marcada, vecinos = f
   }
   const todo = verTodo.has(idContenedor);
   lista.forEach((t, i) => t.classList.toggle("oculto", !todo && !visible[i]));
+  // Nothing shown at all: the note says so, with "Ver todo" -- one empty
+  // card for the whole screen would only repeat it.
+  if (huecos && clave && !todo && visible.some(Boolean)) marcarHuecos(idContenedor, lista, visible, clave, alCambiar);
 
   const n = visible.filter(Boolean).length;
   const boton = document.createElement("button");
@@ -80,4 +97,33 @@ export function filtrarSoloDudoso(idContenedor, { tarjetas, marcada, vecinos = f
   );
   nota.classList.remove("oculto");
   return todo ? lista.length : n;
+}
+
+// An empty card in place of each run of hidden cards; a click shows that
+// run for the rest of the visit.
+function marcarHuecos(idContenedor, lista, visible, clave, alCambiar) {
+  let i = 0;
+  while (i < lista.length) {
+    if (visible[i]) {
+      i += 1;
+      continue;
+    }
+    const inicio = i;
+    while (i < lista.length && !visible[i]) i += 1;
+    const ocultas = lista.slice(inicio, i);
+    const hueco = document.createElement("button");
+    hueco.type = "button";
+    hueco.className = "miniatura hueco";
+    const n = ocultas.length;
+    const texto = `${n} ${n === 1 ? "página" : "páginas"} sin avisos`;
+    hueco.title = `Ver ${n === 1 ? "esta página" : `estas ${n} páginas`}`;
+    hueco.setAttribute("aria-label", `${texto}: ${hueco.title.toLowerCase()}`);
+    hueco.innerHTML = `<span class="circulo-hueco">${icono("puntos", "")}</span><span class="texto-hueco">${texto}</span>`;
+    hueco.addEventListener("click", () => {
+      if (!vistas.has(idContenedor)) vistas.set(idContenedor, new Set());
+      ocultas.forEach((t) => vistas.get(idContenedor).add(clave(t)));
+      alCambiar();
+    });
+    lista[inicio].before(hueco);
+  }
 }

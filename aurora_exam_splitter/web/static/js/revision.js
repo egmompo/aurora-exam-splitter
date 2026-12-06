@@ -54,8 +54,7 @@ export function renderizarRevision() {
 
   // The cards stay; only what each one says and its colours are updated
   // (reconciliar: a click used to rebuild every card and image).
-  // Pages the user clicked: a doubtful look ("¿Es una portada?") is settled by the click (it looked the same with
-  // or without its split); a clear one isn't (below). Undo brings the amber back (the server's copy).
+  // Pages the user clicked: their look is settled by the click (below). Undo brings the amber back (the server's copy).
   const revisados = new Set(estado.plan.cortes_revisados || []);
   // «Confirmar»: the user looked and it's fine as it is -- no amber of any
   // kind on that card (a red one isn't confirmable: it will cause a problem).
@@ -79,14 +78,12 @@ export function renderizarRevision() {
     // cover, a page without one that clearly does, or -- either way -- a
     // doubtful look, said once and the same whether or not it's a split
     // (it used to say "no parece" as a split and "parece" once removed).
-    // Amber: each can be fine. A click on a page settles only a doubtful
-    // look (the click is the decision); a click against clear evidence --
-    // a split removed from a page that surely looks like a cover, or added
-    // where it surely doesn't -- keeps its amber (a misclick, maybe) until
-    // «Confirmar» or undo.
-    const aspectoLeido = estado.aspectoPortada[pagina];
-    const aspecto =
-      confirmado || (revisados.has(pagina) && aspectoLeido === "dudosa") ? null : aspectoLeido;
+    // Amber: each can be fine. A click on a page settles its look: the
+    // click is the decision. A misclick that removes a real exam's split
+    // still shows -- the joined exam's page count is amber (much longer
+    // than the rest); warning on the clicked page itself nagged when the
+    // removal was meant.
+    const aspecto = confirmado || revisados.has(pagina) ? null : estado.aspectoPortada[pagina];
     const noPareceportada = activa && aspecto === "no";
     const pareceportada = !activa && aspecto === "portada";
     const portadaDudosa = aspecto === "dudosa";
@@ -178,6 +175,11 @@ export function renderizarRevision() {
     tarjetas: contenedor.children,
     marcada: (t) => t.matches(MARCADA_CORTES),
     vecinos: true,
+    // An exam with an unusual page count: everything from the previous
+    // split to the next (the missing cover is inside it; a split too many
+    // is judged against the exam before).
+    contexto: (t) => (t.matches(".activa.atipico") ? paginasEntreCortes(Number(t.dataset.pagina)) : []),
+    huecos: true,
     clave: (t) => t.dataset.pagina,
     idNota: "nota-dudoso-cortes",
     alCambiar: renderizarRevision,
@@ -353,6 +355,15 @@ function crearTarjetaCorte(pagina) {
   tarjeta.appendChild(info);
   hacerPulsable(tarjeta, () => alternarSplit(pagina, estado.plan.boundaries.includes(pagina)));
   return tarjeta;
+}
+
+// The candidate pages from the split before `pagina` to the one after it.
+function paginasEntreCortes(pagina) {
+  const cortes = estado.plan.boundaries;
+  const j = cortes.indexOf(pagina);
+  const desde = cortes[j - 1] ?? 0;
+  const hasta = cortes[j + 1] ?? Infinity;
+  return estado.paginasCandidatas.filter((p) => p >= desde && p <= hasta);
 }
 
 // «Confirmar» on an amber card: fine as it is. Its click isn't the card's.

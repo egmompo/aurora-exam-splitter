@@ -15,8 +15,8 @@ import { ES_MAC, comportamientoDesplazamiento } from "./estado.js";
 import { icono } from "./iconos.js";
 import { abrirImagen } from "./visor.js";
 import { AYUDA, GUIAS } from "./textos-ayuda.js";
+import { CLAVES, guardar, leerObjeto } from "./configuracion.js";
 
-const CLAVE_COMO_FUNCIONA = "aurora-como-funciona";
 // The keys by role (textos-ayuda.js), as this system calls them: Apple's
 // Spanish keyboards and manuals say Retorno and Tabulador.
 const TECLAS = ES_MAC ? { "mod+Z": "⌘Z", tab: "Tabulador", intro: "Retorno" } : { "mod+Z": "Ctrl+Z", tab: "Tab", intro: "Intro" };
@@ -127,21 +127,12 @@ function construirComoFunciona(paso, idPaso, puntos) {
 }
 
 function leerComoFunciona() {
-  try {
-    return JSON.parse(localStorage.getItem(CLAVE_COMO_FUNCIONA)) || {};
-  } catch {
-    return {};
-  }
+  return leerObjeto(CLAVES.comoFunciona);
 }
 
+// Not kept (storage unavailable): it opens again next time, which is harmless.
 function guardarComoFunciona(idPaso, valor) {
-  const guardado = leerComoFunciona();
-  guardado[idPaso] = valor;
-  try {
-    localStorage.setItem(CLAVE_COMO_FUNCIONA, JSON.stringify(guardado));
-  } catch {
-    // Not remembered: it opens again next time, which is harmless.
-  }
+  guardar(CLAVES.comoFunciona, { ...leerComoFunciona(), [idPaso]: valor });
 }
 
 // Open the first time ("nueva"), folded after, unless the user left it open.

@@ -162,8 +162,10 @@ have the details.
 | `avisos.js` | splits, models, students, cleaning | information lists (one box, named by what it holds: «Estudiantes sin examen (72)»), the HUD, `desplazarHasta` |
 | `ir-al-final.js` | splits, models, students, cleaning | the go-to-end arrow |
 | `solo-dudoso.js` | splits, models, students, cleaning | the review modes' filter: "moderada" and "mínima" show only a screen's flagged cards (amber and red), with their context (`vecinos`: ±1 card; `contexto`: more cards a flagged one needs -- an unusual exam, from the split before to the split after), "Ver todo" to see the rest; with `huecos` (splits), each hidden stretch as an empty card («··· N páginas sin avisos») that opens it |
-| `subir.js` | upload | drop zones (a checked file as a removable chip; reachable with Tab and Intro, `hacerElegible`), file checks, why "Analizar" is greyed out, "Más opciones" (folded; its title sums up what's set), model words, options, upload and start; «Seguir con la revisión» when the files and options are those analysed; «Quitar los archivos cargados» |
-| `configuracion.js` | all | the settings: the factory ones at every launch (another launch's dropped) and on «Restablecer la configuración» |
+| `subir.js` | upload | the files: drop zones (a checked file as a removable chip; reachable with Tab and Intro, `hacerElegible`), file checks, the scans' list, why "Analizar" is greyed out, upload and start; «Seguir con la revisión» when the files and options are those analysed (`firmaEntrada`); «Quitar los archivos cargados» |
+| `opciones.js` | upload | its options: model words, the cleaning checkboxes, "Más opciones" (folded; its title sums up what's set), the review mode; a change calls back `subir.js` (`alCambiarOpciones`, wired in `main.js`) |
+| `configuracion.js` | all | everything kept in the browser, the only module touching `localStorage`: its keys (`CLAVES`), `leer` / `leerObjeto` / `guardar` (never throw); the settings from the factory file at every launch (another launch's dropped) and on «Restablecer la configuración» |
+| `selectores.js` | splits, models, students, cleaning | the flagged cards' selectors shared by a screen's HUD and its help |
 | `procesando.js` | processing | progress polling; one row and bar per stage; time left per stage (pace over the last 30 units, highest of the last 10 estimates) and in total (in the button row) |
 | `revision.js` | splits | split cards (outlier counts by direction, «Confirmar» on amber ones), second opinion, splits HUD, enlarged page |
 | `zona-nombre.js` | students | name zone drawing, header crops, empty-zone check |
@@ -373,9 +375,11 @@ flowchart LR
   ir_al_final["ir-al-final.js"]
   main["main.js"]
   modelos["modelos.js"]
+  opciones["opciones.js"]
   pasos["pasos.js"]
   procesando["procesando.js"]
   revision["revision.js"]
+  selectores["selectores.js"]
   solo_dudoso["solo-dudoso.js"]
   subir["subir.js"]
   textos_ayuda["textos-ayuda.js"]
@@ -385,16 +389,20 @@ flowchart LR
   asignacion --> deshacer
   asignacion --> dialogo
   asignacion --> explicaciones
+  asignacion --> selectores
   asignacion --> solo_dudoso
   asignacion --> visor
   asignacion --> zona_nombre
   ayuda --> avisos
+  ayuda --> configuracion
   ayuda --> textos_ayuda
   ayuda --> visor
   blancas --> avisos
+  blancas --> configuracion
   blancas --> deshacer
   blancas --> explicaciones
   blancas --> pasos
+  blancas --> selectores
   blancas --> solo_dudoso
   blancas --> visor
   buscar_alumno --> asignacion
@@ -402,6 +410,7 @@ flowchart LR
   buscar_alumno --> solo_dudoso
   confirmar --> asignacion
   confirmar --> avisos
+  confirmar --> configuracion
   confirmar --> dialogo
   confirmar --> pasos
   confirmar --> subir
@@ -419,6 +428,7 @@ flowchart LR
   main --> explicaciones
   main --> ir_al_final
   main --> modelos
+  main --> opciones
   main --> pasos
   main --> procesando
   main --> revision
@@ -431,7 +441,9 @@ flowchart LR
   modelos --> dialogo
   modelos --> explicaciones
   modelos --> pasos
+  modelos --> selectores
   modelos --> solo_dudoso
+  opciones --> configuracion
   pasos --> avisos
   pasos --> ayuda
   pasos --> deshacer
@@ -445,16 +457,20 @@ flowchart LR
   revision --> dialogo
   revision --> explicaciones
   revision --> pasos
+  revision --> selectores
   revision --> solo_dudoso
   revision --> visor
   revision --> zona_nombre
   subir --> dialogo
+  subir --> opciones
   subir --> pasos
   subir --> procesando
+  textos_ayuda --> selectores
+  zona_nombre --> configuracion
 ```
 
-Not drawn: `estado.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `configuracion`, `confirmar`, `deshacer`, `ir-al-final`, `main`, `modelos`, `pasos`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
-Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `deshacer`, `explicaciones`, `ir-al-final`, `main`, `modelos`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
+Not drawn: `estado.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `configuracion`, `confirmar`, `deshacer`, `ir-al-final`, `main`, `modelos`, `opciones`, `pasos`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
+Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `deshacer`, `explicaciones`, `ir-al-final`, `main`, `modelos`, `opciones`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
 <!-- /generated:js-deps -->
 
 External libraries, by who uses them: PyMuPDF (`pdf_source`, AGPL --

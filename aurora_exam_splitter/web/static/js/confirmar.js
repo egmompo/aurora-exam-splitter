@@ -6,6 +6,7 @@ import { contarExamenes, conNombres, estado, hayModelos, llamarApi } from "./est
 import { mostrarPaso } from "./pasos.js";
 import { vaciarCampo, vaciarEscaneos } from "./subir.js";
 import { preguntar } from "./dialogo.js";
+import { CLAVES, guardar, leerObjeto } from "./configuracion.js";
 
 // ---------------------------------------------------------------------------
 // Paso 5: confirmar (genera las carpetas y el ZIP en un único paso)
@@ -58,16 +59,10 @@ function zipsPrevistos(porGrupo, porModelo) {
 
 // The download options: split by model and/or
 // group, and one ZIP per part (each ready for Moodle) or a single ZIP with
-// a folder per part (for grading). Remembered in this browser; storage may
-// be unavailable (private mode): then the defaults.
-const CLAVE_OPCIONES_DESCARGA = "aurora-opciones-descarga";
-
+// a folder per part (for grading). A setting (configuracion.js): the
+// factory one unless changed.
 function opcionesGuardadas() {
-  try {
-    return JSON.parse(localStorage.getItem(CLAVE_OPCIONES_DESCARGA) || "{}");
-  } catch {
-    return {};
-  }
+  return leerObjeto(CLAVES.opcionesDescarga);
 }
 
 // An exam with a student that still goes to the special cases: no Moodle
@@ -112,11 +107,7 @@ export function configurarOpcionesDescarga() {
   ["check-separar-modelo", "check-separar-grupo", "radio-varios-zips", "radio-un-zip"].forEach((id) => {
     document.getElementById(id).addEventListener("change", async () => {
       const { porModelo, porGrupo, unZip } = opcionesDescarga();
-      try {
-        localStorage.setItem(CLAVE_OPCIONES_DESCARGA, JSON.stringify({ porModelo, porGrupo, unZip }));
-      } catch {
-        // Not remembered: fine.
-      }
+      guardar(CLAVES.opcionesDescarga, { porModelo, porGrupo, unZip });
       if (estado.zipGenerado) {
         await limpiarSalidaConfirmada();
         document.getElementById("resumen-confirmar").textContent = "";

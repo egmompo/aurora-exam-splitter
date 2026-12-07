@@ -170,3 +170,10 @@ def test_las_guias_de_moodle_y_sus_capturas():
     en_tutorial = set(re.findall(r"web/static/ayuda/([\w-]+)\.webp", tutorial))
     assert en_tutorial - hay == set(), f"tutorial pictures missing: {en_tutorial - hay}"
     assert hay - en_guias - en_tutorial == set(), f"unused screenshots: {hay - en_guias - en_tutorial}"
+
+
+def test_solo_configuracion_toca_el_almacenamiento_del_navegador():
+    """configuracion.js is the one module that touches localStorage (its
+    keys listed once, reads and writes that never throw)."""
+    fuera = [m.name for m in MODULOS if m.name != "configuracion.js" and "localStorage" in m.read_text(encoding="utf-8")]
+    assert not fuera, f"use configuracion.js (CLAVES, leer, guardar) instead: {fuera}"

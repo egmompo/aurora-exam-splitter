@@ -24,6 +24,8 @@ import { mostrarPaso } from "./pasos.js";
 import { filtrarSoloDudoso } from "./solo-dudoso.js";
 import { abrirVisor, paginasDelPdf } from "./visor.js";
 import { mostrarDeshacer } from "./deshacer.js";
+import { CLAVES, guardar, leer } from "./configuracion.js";
+import { LIMPIEZA } from "./selectores.js";
 
 // The folds under the statement's roles, made once and kept (their cards
 // too, like every card here: reconciliar): "dudosas" and "limpias".
@@ -34,7 +36,6 @@ const abiertosPorUsuario = new Map();
 const DUDOSAS_ABIERTAS_HASTA = 12;
 // The answer faces sorted by how much is written, least first (the bulk
 // switch's companion, remembered in this browser).
-const CLAVE_ORDEN = "aurora-orden-caras";
 
 export async function irAPaginasBlanco() {
   document.getElementById("tipos-enunciado").replaceChildren();
@@ -87,11 +88,7 @@ export function configurarBlancas() {
   const orden = document.getElementById("orden-caras");
   aplicarOrdenGuardado();
   orden.addEventListener("change", () => {
-    try {
-      localStorage.setItem(CLAVE_ORDEN, orden.value);
-    } catch {
-      // Not remembered: fine.
-    }
+    guardar(CLAVES.ordenCaras, orden.value);
     if (estado.paginasBlanco) renderizar();
   });
   document.getElementById("btn-dudosas-mantener").addEventListener("click", () => cambiarDudosas(false));
@@ -132,12 +129,7 @@ function renderizar() {
 const ORDENES = ["mas", "menos", "archivo"];
 
 export function aplicarOrdenGuardado() {
-  let guardado = null;
-  try {
-    guardado = localStorage.getItem(CLAVE_ORDEN);
-  } catch {
-    // Storage unavailable: the factory setting.
-  }
+  const guardado = leer(CLAVES.ordenCaras);
   document.getElementById("orden-caras").value = ORDENES.includes(guardado) ? guardado : estado.fabrica.orden_caras;
 }
 
@@ -528,7 +520,7 @@ function interruptor(quitar, nombre, alElegir) {
 // click to go to the next one). Nothing here is a problem: no red row.
 function actualizarHudBlancas() {
   const n = estado.paginasBlanco.num_quitadas;
-  const selDudosas = "#paso-blancas .tarjeta-blanca.dudosa";
+  const selDudosas = LIMPIEZA.dudosas;
   const dudosas = document.querySelectorAll(selDudosas).length;
   actualizarHud({
     contador: {

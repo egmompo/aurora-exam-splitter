@@ -24,6 +24,7 @@ import {
 } from "./zona-nombre.js";
 import { avisar } from "./dialogo.js";
 import { abrirVisor } from "./visor.js";
+import { ASIGNACION } from "./selectores.js";
 
 // ---------------------------------------------------------------------------
 // Paso 4: asignar alumnos a cada examen (nombre escrito vs. alumno asignado)
@@ -505,9 +506,9 @@ function contenidoTarjeta(pagina, examen, sinMoodle, mostrada) {
 // first (a blank-zone card that also lacks a student counts as "sin estudiante").
 function actualizarHudAsignacion() {
   const sel = {
-    sinAlumno: "#asignaciones .miniatura.sin-estudiante",
-    sinMoodle: "#asignaciones .miniatura.sin-moodle",
-    dudoso: "#asignaciones .miniatura.nombre-dudoso:not(.sin-estudiante):not(.sin-moodle)",
+    sinAlumno: ASIGNACION.sinEstudiante,
+    sinMoodle: ASIGNACION.sinMoodle,
+    dudoso: ASIGNACION.nombreDudoso,
     zonaVacia: "#asignaciones .miniatura.zona-vacia:not(.sin-estudiante):not(.sin-moodle):not(.nombre-dudoso)",
   };
   const contar = (selector) => document.querySelectorAll(selector).length;

@@ -2,6 +2,7 @@
 
 import { estado, limitar, llamarApi } from "./estado.js";
 import { icono } from "./iconos.js";
+import { CLAVES, guardar, leer } from "./configuracion.js";
 
 // ---------------------------------------------------------------------------
 // Zona del nombre: the user drags a rectangle over any exam's header to
@@ -33,15 +34,7 @@ export function configurarZonaNombre({ redibujar }) {
   redibujarAsignacion = redibujar;
 }
 
-const CLAVE_ZONA_NOMBRE = "aurora.zonaNombrePagina";
-
-// Until 2026-11: the zone in fractions of a fixed 25% header crop.
-const CLAVE_ZONA_ANTIGUA = "aurora.zonaNombre";
-
-const CLAVE_ALTO_CABECERA = "aurora.altoCabecera";
-
 const ALTO_CABECERA_MINIMO = 0.25; // core/name_zone.py HEADER_FRACTION
-
 const ALTO_CABECERA_MAXIMO = 0.6; // core/name_zone.py MAX_HEADER_FRACTION
 
 const PASO_ALTO_CABECERA = 0.1; // "Mostrar más / menos cabecera"
@@ -88,32 +81,24 @@ function zonaValida(texto) {
   );
 }
 
-// localStorage can be unavailable (private mode, blocked storage): the
-// zone then just isn't remembered between sessions, nothing breaks.
+// Kept in the browser while the app runs (configuracion.js); not kept,
+// the zone is just drawn again.
 export function leerZonaGuardada() {
-  try {
-    let valor = localStorage.getItem(CLAVE_ZONA_NOMBRE);
-    const antigua = localStorage.getItem(CLAVE_ZONA_ANTIGUA);
-    if (!valor && antigua) {
-      // One-off conversion: header-crop fractions (fixed 25%) -> page fractions.
-      const [x0, y0, x1, y1] = antigua.split(",").map(Number);
-      valor = [x0, y0 * ALTO_CABECERA_MINIMO, x1, y1 * ALTO_CABECERA_MINIMO].map((v) => v.toFixed(4)).join(",");
-      localStorage.removeItem(CLAVE_ZONA_ANTIGUA);
-      if (zonaValida(valor)) localStorage.setItem(CLAVE_ZONA_NOMBRE, valor);
-    }
-    return zonaValida(valor) ? valor : null;
-  } catch {
-    return null;
+  let valor = leer(CLAVES.zonaNombre);
+  const antigua = leer(CLAVES.zonaAntigua);
+  if (!valor && antigua) {
+    // One-off conversion: header-crop fractions (fixed 25%) -> page fractions.
+    const [x0, y0, x1, y1] = antigua.split(",").map(Number);
+    valor = [x0, y0 * ALTO_CABECERA_MINIMO, x1, y1 * ALTO_CABECERA_MINIMO].map((v) => v.toFixed(4)).join(",");
+    guardar(CLAVES.zonaAntigua, null);
+    if (zonaValida(valor)) guardar(CLAVES.zonaNombre, valor);
   }
+  return zonaValida(valor) ? valor : null;
 }
 
 export function leerAltoCabeceraGuardado() {
-  try {
-    const valor = Number(localStorage.getItem(CLAVE_ALTO_CABECERA));
-    return valor >= ALTO_CABECERA_MINIMO && valor <= ALTO_CABECERA_MAXIMO ? valor : ALTO_CABECERA_MINIMO;
-  } catch {
-    return ALTO_CABECERA_MINIMO;
-  }
+  const valor = Number(leer(CLAVES.altoCabecera));
+  return valor >= ALTO_CABECERA_MINIMO && valor <= ALTO_CABECERA_MAXIMO ? valor : ALTO_CABECERA_MINIMO;
 }
 
 // How much of the page's top every card shows (page fraction, the same for
@@ -144,21 +129,12 @@ function redondearAlto(alto) {
 export function cambiarAltoCabecera(sentido) {
   const nuevo = redondearAlto(altoCabecera() + sentido * PASO_ALTO_CABECERA);
   estado.altoCabeceraPedido = nuevo <= altoNecesario() ? ALTO_CABECERA_MINIMO : nuevo;
-  try {
-    localStorage.setItem(CLAVE_ALTO_CABECERA, String(estado.altoCabeceraPedido));
-  } catch {
-    // not remembered across sessions -- still applies to this one
-  }
+  guardar(CLAVES.altoCabecera, String(estado.altoCabeceraPedido));
   redibujarAsignacion();
 }
 
 function guardarZona(valor) {
-  try {
-    if (valor) localStorage.setItem(CLAVE_ZONA_NOMBRE, valor);
-    else localStorage.removeItem(CLAVE_ZONA_NOMBRE);
-  } catch {
-    // not remembered across sessions -- still applies to this one
-  }
+  guardar(CLAVES.zonaNombre, valor || null);
 }
 
 // Shared side trim [x0, x1] (page-width fractions): the union of the ink
@@ -310,11 +286,7 @@ export function olvidarZona() {
   estado.altoCabeceraPedido = ALTO_CABECERA_MINIMO;
   estado.modoTarjeta.clear();
   guardarZona(null);
-  try {
-    localStorage.removeItem(CLAVE_ALTO_CABECERA);
-  } catch {
-    // nothing kept anyway
-  }
+  guardar(CLAVES.altoCabecera, null);
 }
 
 // Drawing mode: drag on any card's (unzoomed) header to define the zone.

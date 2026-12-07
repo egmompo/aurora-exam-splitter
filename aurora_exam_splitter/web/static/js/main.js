@@ -29,17 +29,20 @@ import { MARCADA_CORTES, irAAsignacion, renderizarRevision } from "./revision.js
 import { empezarVisita } from "./solo-dudoso.js";
 import {
   actualizarBotonSubir,
-  aplicarConfiguracionSubir,
   configurarDropzone,
-  configurarOpcionesPaginas,
-  configurarMasOpciones,
   configurarZonasPdf,
-  configurarPalabrasModelo,
-  configurarModoRevision,
   evitarSoltarFueraDeLasZonas,
   quitarArchivosCargados,
   subirYDetectar,
 } from "./subir.js";
+import {
+  alCambiarOpciones,
+  aplicarOpcionesGuardadas,
+  configurarMasOpciones,
+  configurarModoRevision,
+  configurarOpcionesPaginas,
+  configurarPalabrasModelo,
+} from "./opciones.js";
 import { MARCADA_ASIGNACION, renderizarAsignacion } from "./asignacion.js";
 import { configurarBuscadorAlumno } from "./buscar-alumno.js";
 import { configurarBotonFinal } from "./ir-al-final.js";
@@ -203,7 +206,7 @@ async function quitarArchivos() {
 
 function restablecer() {
   restablecerConfiguracion();
-  aplicarConfiguracionSubir();
+  aplicarOpcionesGuardadas();
   aplicarOrdenGuardado();
   actualizarRestablecer();
 }
@@ -224,6 +227,7 @@ async function iniciar() {
   evitarSoltarFueraDeLasZonas();
   configurarDropzone("moodle", EXTENSIONES_HOJA_CALCULO, ".ods, .xlsx, .xls o .csv");
   configurarDropzone("grupos", EXTENSIONES_HOJA_CALCULO, ".ods, .xlsx, .xls o .csv");
+  alCambiarOpciones(actualizarBotonSubir); // an option changed: does the analysis still match?
   configurarPalabrasModelo();
   configurarOpcionesPaginas();
   configurarModoRevision();

@@ -141,10 +141,14 @@ Bump `version` in `pyproject.toml` to match.
   confirms it.
 - Settings (review mode, cleaning and download options, sort orders)
   start from `static/configuracion-de-fabrica.json` at every launch; the
-  code reads them through `estado.fabrica` when nothing is kept, never
-  from a default of its own. A new setting goes in that file, in
-  `estado.fabrica`, and in `configuracion.js` (what the reset clears and
-  checks).
+  code reads them through `estado.fabrica` (that file, the only copy)
+  when nothing is kept, never from a default of its own. Only
+  `configuracion.js` touches `localStorage`: a new kept value gets its key
+  in `CLAVES` and goes through `leer` / `leerObjeto` / `guardar`; a new
+  setting also goes in the factory file and in what the reset clears and
+  checks (`CLAVES_AJUSTES`, `configuracionCambiada`).
+- A selector a screen's HUD and its help both use lives in
+  `selectores.js`.
 - The web layer: `web/app.py` only builds the app; each screen's API is a
   Blueprint in `web/rutas/` (shared helpers in `rutas/comun.py`: the
   state through `estado()`, `@requiere_plan` / `@requiere_pdf`, errors,

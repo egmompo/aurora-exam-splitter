@@ -21,6 +21,7 @@ import { empezarVisita, filtrarSoloDudoso } from "./solo-dudoso.js";
 import { abrirVisor, paginasDelPdf } from "./visor.js";
 import { aplicarZonaSugerida } from "./zona-nombre.js";
 import { avisar, preguntar } from "./dialogo.js";
+import { CORTES } from "./selectores.js";
 
 // A flagged card on this screen: what its HUD counts (and what the review
 // modes keep, solo-dudoso.js).
@@ -206,10 +207,10 @@ function actualizarHudRevision() {
   };
 
   // Mutually exclusive, most severe first, so the counts add up.
-  const selSobrantes = "#miniaturas .miniatura.sin-estudiante";
-  const selNoPortada = "#miniaturas .miniatura.no-parece-portada:not(.sin-estudiante)";
-  const selPortada = "#miniaturas .miniatura.parece-portada";
-  const selDudosa = "#miniaturas .miniatura.portada-dudosa:not(.sin-estudiante)";
+  const selSobrantes = CORTES.sobrantes;
+  const selNoPortada = CORTES.noPortada;
+  const selPortada = CORTES.portada;
+  const selDudosa = CORTES.portadaDudosa;
   const selInusuales =
     "#miniaturas .miniatura.activa.atipico:not(.sin-estudiante):not(.no-parece-portada):not(.portada-dudosa)";
   const selAntes = "#miniaturas .miniatura.antes-primer-corte:not(.parece-portada)";

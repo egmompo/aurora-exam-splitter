@@ -16,6 +16,7 @@ import { mostrarPaso } from "./pasos.js";
 import { empezarVisita, filtrarSoloDudoso } from "./solo-dudoso.js";
 import { avisar } from "./dialogo.js";
 import { mostrarDeshacer } from "./deshacer.js";
+import { MODELOS } from "./selectores.js";
 
 // A flagged card on this screen: what its HUD counts and the review modes keep.
 export const MARCADA_MODELOS = ".modelo-dudoso";
@@ -77,9 +78,9 @@ function renderizarModelos() {
     filas: [
       {
         tipo: "aviso",
-        numero: document.querySelectorAll("#modelos-examenes .modelo-dudoso").length,
+        numero: document.querySelectorAll(MODELOS.dudoso).length,
         texto: "con el modelo por revisar",
-        selector: "#modelos-examenes .modelo-dudoso",
+        selector: MODELOS.dudoso,
         titulo: "No se ha podido leer el modelo, no coincide con el original o el elegido no es el leído: comprueba el suyo.",
       },
     ],

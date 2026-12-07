@@ -27,6 +27,9 @@
 //     A shortcut's keys are named by role ("mod+Z", "tab", "intro") and
 //     shown as this system's own (ayuda.js: ⌘Z and Retorno on a Mac).
 //   An "ⓘ" in a text shows as the info icon (ayuda.js).
+
+import { ASIGNACION, CORTES, LIMPIEZA, MODELOS } from "./selectores.js";
+
 export const AYUDA = {
   "paso-subir": {
     queHacer:
@@ -107,9 +110,9 @@ export const AYUDA = {
         muestra: "aviso",
         texto: "Ámbar: para revisar, puede estar bien",
         nombre: "las páginas en ámbar",
-        selector: "#miniaturas .miniatura.no-parece-portada:not(.sin-estudiante), #miniaturas .miniatura.parece-portada, #miniaturas .miniatura.portada-dudosa:not(.sin-estudiante), #miniaturas .miniatura.activa.atipico:not(.sin-estudiante), #miniaturas .miniatura.antes-primer-corte",
+        selector: `${CORTES.noPortada}, ${CORTES.portada}, ${CORTES.portadaDudosa}, #miniaturas .miniatura.activa.atipico:not(.sin-estudiante), #miniaturas .miniatura.antes-primer-corte`,
       },
-      { muestra: "error", texto: "Rojo: más cortes que estudiantes", nombre: "los cortes sobrantes", selector: "#miniaturas .miniatura.sin-estudiante" },
+      { muestra: "error", texto: "Rojo: más cortes que estudiantes", nombre: "los cortes sobrantes", selector: CORTES.sobrantes },
       { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente página de ese tipo", nombre: "el recuadro de avisos", selector: "#hud" },
       { muestra: "puntos", texto: "Páginas sin avisos: las que oculta el modo de revisión; un clic en la tarjeta las enseña", resaltar: "#miniaturas .hueco" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
@@ -143,7 +146,7 @@ export const AYUDA = {
     queHacer:
       "Comprueba el modelo de cada examen y cámbialo si no es el suyo. Los exámenes «Sin modelo» van a su propio ZIP.",
     elementos: [
-      { muestra: "aviso", texto: "Ámbar: el modelo no se ha leído, no coincide con su original, o el que elegiste no es el leído (púlsalo otra vez para confirmarlo)", nombre: "los exámenes en ámbar", selector: "#modelos-examenes .modelo-dudoso" },
+      { muestra: "aviso", texto: "Ámbar: el modelo no se ha leído, no coincide con su original, o el que elegiste no es el leído (púlsalo otra vez para confirmarlo)", nombre: "los exámenes en ámbar", selector: MODELOS.dudoso },
       { muestra: "portada", texto: "Los botones de cada examen: uno por modelo y «Sin modelo»", resaltar: "#modelos-examenes .selector-modelo" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
@@ -169,7 +172,7 @@ export const AYUDA = {
         muestra: "aviso",
         texto: "Ámbar: nombre poco seguro, con lo probable que es",
         nombre: "los nombres poco seguros",
-        selector: "#asignaciones .miniatura.nombre-dudoso:not(.sin-estudiante):not(.sin-moodle)",
+        selector: ASIGNACION.nombreDudoso,
       },
       {
         muestra: "zonaVacia",
@@ -177,7 +180,7 @@ export const AYUDA = {
         nombre: "las zonas del nombre vacías",
         selector: "#asignaciones .miniatura.zona-vacia:not(.sin-estudiante):not(.sin-moodle)",
       },
-      { muestra: "error", texto: "Rojo: sin estudiante, o sin ID de Moodle", nombre: "los exámenes en rojo", selector: "#asignaciones .miniatura.sin-estudiante, #asignaciones .miniatura.sin-moodle" },
+      { muestra: "error", texto: "Rojo: sin estudiante, o sin ID de Moodle", nombre: "los exámenes en rojo", selector: `${ASIGNACION.sinEstudiante}, ${ASIGNACION.sinMoodle}` },
       { muestra: "buscar", texto: "«Ir al examen de…»: busca a un estudiante y salta a su examen", resaltar: ".buscador-alumno" },
       { muestra: "zoomMas", texto: "Zona del nombre y Cabecera: qué parte de la portada se ve", resaltar: "#barra-zona-nombre" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
@@ -212,7 +215,7 @@ export const AYUDA = {
     queHacer:
       "Decide qué páginas del enunciado se quitan, para todos los exámenes a la vez, y qué caras en blanco de las hojas de respuesta.",
     elementos: [
-      { muestra: "aviso", texto: "Ámbar: una página con poco escrito, o una del enunciado donde escribe la mayoría", nombre: "lo que está en ámbar", selector: "#paso-blancas .tarjeta-blanca.dudosa, #paso-blancas .tarjeta-rol .stat.atipico" },
+      { muestra: "aviso", texto: "Ámbar: una página con poco escrito, o una del enunciado donde escribe la mayoría", nombre: "lo que está en ámbar", selector: `${LIMPIEZA.dudosas}, #paso-blancas .tarjeta-rol .stat.atipico` },
       { muestra: "interruptor", texto: "El interruptor de cada página: Mantener (azul) o Quitar (rojo)", resaltar: "#paso-blancas .interruptor" },
       { muestra: "pagina", texto: "Por revisar: cambiarlas todas a la vez, y ordenarlas por lo escrito (más escrito primero, menos, o en el orden del archivo)", nombre: "los botones de las que hay que revisar", selector: "#fila-masivo-caras" },
       { muestra: "examen", texto: "«No quitar ninguna» y «Restaurar la propuesta»: para empezar de cero", nombre: "la barra de la limpieza", selector: "#btn-blancas-ninguna" },

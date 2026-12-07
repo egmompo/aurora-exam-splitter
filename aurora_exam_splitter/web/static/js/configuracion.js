@@ -42,8 +42,40 @@ export async function cargarConfiguracion() {
   }
 }
 
+// The settings proper, by their keys (the modules that read them): what
+// «Restablecer la configuración» puts back. Not the folds left open
+// («Más opciones», the help's): those only show more or less.
+const CLAVES_AJUSTES = ["aurora-modo-revision", "aurora-opciones-paginas", "aurora-opciones-descarga", "aurora-orden-caras"];
+
 // «Restablecer la configuración»: the settings back to the factory ones
-// (the caller shows them again); files and the name zone untouched.
+// (the caller shows them again); files, folds and the name zone untouched.
 export function restablecerConfiguracion() {
-  quitarClaves(["aurora-"]);
+  try {
+    CLAVES_AJUSTES.forEach((clave) => localStorage.removeItem(clave));
+  } catch {
+    // Storage unavailable: nothing kept anyway.
+  }
+}
+
+// Whether any setting differs from the factory one now (the reset link is
+// greyed out otherwise): the upload screen's as shown, the cleaning sort,
+// and the download options as kept.
+export function configuracionCambiada() {
+  const { fabrica } = estado;
+  let descarga = {};
+  try {
+    descarga = JSON.parse(localStorage.getItem("aurora-opciones-descarga") || "{}");
+  } catch {
+    descarga = {};
+  }
+  const distinta = (valor, deFabrica) => valor !== undefined && valor !== deFabrica;
+  return (
+    estado.modoRevision !== fabrica.modo_revision ||
+    document.getElementById("check-quitar-enunciado").checked !== fabrica.limpiar_enunciado ||
+    document.getElementById("check-quitar-hojas").checked !== fabrica.quitar_caras_en_blanco ||
+    document.getElementById("orden-caras").value !== fabrica.orden_caras ||
+    distinta(descarga.porModelo, fabrica.separar_por_modelo) ||
+    distinta(descarga.porGrupo, fabrica.separar_por_grupo) ||
+    distinta(descarga.unZip, fabrica.un_solo_zip)
+  );
 }

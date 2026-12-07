@@ -286,7 +286,13 @@
           </div>
           <span id="cuenta-dudosas" class="nota-ayuda"></span>
         </div>
-        <label class="orden-caras"><input type="checkbox" id="check-orden-marcas"> Ordenar por lo escrito, de más a menos</label>
+        <label class="orden-caras">Ordenar:
+          <select id="orden-caras">
+            <option value="mas">Más escrito primero</option>
+            <option value="menos">Menos escrito primero</option>
+            <option value="archivo">Orden del archivo</option>
+          </select>
+        </label>
       </div>
       <p id="nota-dudoso-blancas" class="info-simple oculto"></p>
       <div id="examenes-blancas" class="miniaturas-grid"></div>

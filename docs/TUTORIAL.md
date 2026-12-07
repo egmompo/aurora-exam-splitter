@@ -193,8 +193,9 @@ enunciado (las páginas impresas, salvo la portada) y las caras en blanco de
 las hojas de respuesta. Antes de generar el ZIP verás qué se quitaría.
 
 Al final de «Más opciones», **«Restablecer la configuración»** vuelve el
-modo de revisión, la limpieza y las opciones de descarga a como vienen de
-fábrica (no quita archivos). Aurora empieza así cada vez que la abres.
+modo de revisión, la limpieza, las opciones de descarga y el orden de la
+limpieza a como vienen de fábrica (no quita archivos). Está en gris si ya
+están así. Aurora empieza así cada vez que la abres.
 
 Pulsa **«Analizar los exámenes»**. Mientras está en gris, al lado dice
 qué falta (por ejemplo, «Carga el PDF escaneado para empezar»).
@@ -240,7 +241,9 @@ con el número de páginas del examen debajo.
 - En **rojo**: más cortes que estudiantes.
 - Cada página donde empieza un examen lleva la etiqueta azul **«Corte»**,
   abajo a la izquierda, aunque la tarjeta esté en ámbar. Al pulsar una
-  página, su aviso de aspecto desaparece: ya lo has decidido tú. Si quitas
+  página, su aviso de aspecto desaparece: ya lo has decidido tú. Si pones
+  un corte en una página que claramente no es una portada, sí queda en
+  ámbar («No parece una portada») hasta que pulses «Confirmar». Si quitas
   por error el corte de un examen, no pasa desapercibido: el examen de
   antes se queda con el doble de páginas y sale en ámbar («muchas más que
   la mayoría»); «Deshacer» lo arregla.
@@ -263,6 +266,9 @@ nada, como su archivo. Los modelos van por orden alfabético.
 
 - En **ámbar**: «Modelo sin leer», o «No coincide con su original». Pulsa el modelo correcto; pulsar el que ya está marcado lo
   confirma.
+- Si eliges un modelo distinto del leído, la tarjeta queda en ámbar
+  («No es el leído (Modelo A)»), por si fue un clic equivocado: vuelve a
+  pulsarlo para confirmarlo.
 - Los exámenes «Sin modelo» van a su propio ZIP.
 
 ### Asignar estudiantes (con alguna tabla de Moodle)
@@ -321,8 +327,8 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
   cambia, «Confirmar» deja las cosas como están.
 - **«Por revisar: Mantener todas | Quitar todas»** cambia todas las de ámbar
   a la vez; luego corriges las pocas que no. Siguen en ámbar, porque aún no las
-  has mirado. Con **«Ordenar por lo escrito, de más a menos»**, las que
-  tienen más escrito quedan al principio, juntas.
+  has mirado. **«Ordenar»**: «Más escrito primero» (de fábrica), «Menos
+  escrito primero» u «Orden del archivo».
 - La lupa amplía la página; con ‹ › (o las flechas del teclado) pasas a la
   anterior o la siguiente.
 - Las miniaturas tienen el contraste aumentado para que se vea el lápiz

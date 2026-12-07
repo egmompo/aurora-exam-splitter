@@ -84,16 +84,11 @@ async function recargar() {
 }
 
 export function configurarBlancas() {
-  const orden = document.getElementById("check-orden-marcas");
-  try {
-    const guardado = localStorage.getItem(CLAVE_ORDEN);
-    orden.checked = guardado === null ? estado.fabrica.caras_por_marcas : guardado === "1";
-  } catch {
-    orden.checked = estado.fabrica.caras_por_marcas;
-  }
+  const orden = document.getElementById("orden-caras");
+  aplicarOrdenGuardado();
   orden.addEventListener("change", () => {
     try {
-      localStorage.setItem(CLAVE_ORDEN, orden.checked ? "1" : "0");
+      localStorage.setItem(CLAVE_ORDEN, orden.value);
     } catch {
       // Not remembered: fine.
     }
@@ -131,12 +126,28 @@ function renderizar() {
   actualizarHudBlancas(); // the count shows there only
 }
 
+// The faces' order (a setting): "mas" (most written first: the ones to
+// keep at the top), "menos" (least: the surely blank ones first) or
+// "archivo" (page order). Also «Restablecer la configuración».
+const ORDENES = ["mas", "menos", "archivo"];
+
+export function aplicarOrdenGuardado() {
+  let guardado = null;
+  try {
+    guardado = localStorage.getItem(CLAVE_ORDEN);
+  } catch {
+    // Storage unavailable: the factory setting.
+  }
+  document.getElementById("orden-caras").value = ORDENES.includes(guardado) ? guardado : estado.fabrica.orden_caras;
+}
+
 // Every exam's faces in one grid, each card saying whose exam it is (a
 // heading per exam left one card per screen row), by page or by how much is written.
 function renderizarCaras(datos) {
   const caras = datos.examenes.flatMap((examen) => examen.paginas.map((p) => ({ ...p, examen })));
-  // Most written first: the ones to keep at the top.
-  if (document.getElementById("check-orden-marcas").checked) caras.sort((a, b) => b.marcas - a.marcas || a.pagina - b.pagina);
+  const orden = document.getElementById("orden-caras").value;
+  if (orden === "mas") caras.sort((a, b) => b.marcas - a.marcas || a.pagina - b.pagina);
+  else if (orden === "menos") caras.sort((a, b) => a.marcas - b.marcas || a.pagina - b.pagina);
   const porPagina = new Map(caras.map((c) => [c.pagina, c]));
   const contenedor = document.getElementById("examenes-blancas");
   reconciliar(contenedor, caras.map((c) => c.pagina), crearTarjeta, (el, pagina) => {

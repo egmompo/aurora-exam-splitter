@@ -183,8 +183,10 @@ class ModeloExamen:
 
     modelo: str | None  # what it ends up as: the user's choice, else what was read
     leido: str | None  # from the originals, else from the cover's words (None: unread)
-    dudoso: bool  # unread, or the cover's words disagree with its original -- until chosen
+    dudoso: bool  # unread, or the cover's words disagree with its original -- until chosen; or chosen
+    # other than what was read -- until chosen again (confirmed)
     elegido: bool  # chosen on the models screen
+    distinto: bool  # chosen other than what was read, not confirmed
     caja: tuple[float, float, float, float] | None  # where the words were read, for the zoom
 
 
@@ -217,11 +219,16 @@ def lecturas_de_modelo(state: AppState, boundaries: list[int]) -> tuple[list[str
     resultado = {}
     for p in boundaries:
         elegido = p in state.modelos_elegidos
+        # A model chosen other than the one read (a misclick shows): amber
+        # until pressed again.
+        distinto = (elegido and leido.get(p) is not None and state.modelos_elegidos[p] != leido.get(p)
+                    and p not in state.modelos_confirmados)
         resultado[p] = ModeloExamen(
             modelo=state.modelos_elegidos[p] if elegido else leido.get(p),
             leido=leido.get(p),
-            dudoso=not elegido and (leido.get(p) is None or p in discrepa),
+            dudoso=distinto or (not elegido and (leido.get(p) is None or p in discrepa)),
             elegido=elegido,
+            distinto=distinto,
             caja=palabras[p].box if p in palabras else None,
         )
     return nombres, resultado
@@ -459,6 +466,7 @@ def create_app() -> tuple[Flask, AppState]:
             "plan": state.plan.snapshot() if state.plan is not None else None,
             "aspecto": state.aspecto_portada,
             "modelos": dict(state.modelos_elegidos),
+            "modelos_confirmados": set(state.modelos_confirmados),
             "revisados": set(state.cortes_revisados),
             "confirmados": set(state.cortes_confirmados),
             "blancas": (blancas, blancas.choices_snapshot()) if blancas is not None else None,
@@ -485,6 +493,7 @@ def create_app() -> tuple[Flask, AppState]:
                 state.plan.restore(instantanea["plan"])
             state.aspecto_portada = instantanea["aspecto"]
             state.modelos_elegidos = instantanea["modelos"]
+            state.modelos_confirmados = instantanea["modelos_confirmados"]
             state.cortes_revisados = instantanea["revisados"]
             state.cortes_confirmados = instantanea["confirmados"]
             if instantanea["blancas"] is not None:
@@ -803,7 +812,12 @@ def create_app() -> tuple[Flask, AppState]:
         except (TypeError, ValueError) as exc:
             return _error(str(exc))
         _aspecto_tras_editar()
-        state.cortes_revisados.add(int(pagina.get("pagina")))  # clicked: its look's doubt settled
+        # Clicked: its look's doubt settled -- unless it plainly doesn't look
+        # like a cover: a split there stays amber («No parece una portada»)
+        # until «Confirmar» (a misclick otherwise said nothing).
+        nueva = int(pagina.get("pagina"))
+        if nueva not in state.aspecto_portada or cover_look.kind(state.aspecto_portada[nueva]) != "no":
+            state.cortes_revisados.add(nueva)
         return jsonify({"ok": True, "plan": _plan(), "aspecto_portada": _aspecto(), "deshacer": _guardar(antes)})
 
     @app.post("/api/plan/eliminar-split")
@@ -842,7 +856,7 @@ def create_app() -> tuple[Flask, AppState]:
             "modelos": nombres,
             "examenes": [
                 {"pagina": p, "modelo": m.modelo, "leido": m.leido, "dudoso": m.dudoso, "elegido": m.elegido,
-                 "caja": list(m.caja) if m.caja else None}
+                 "distinto": m.distinto, "caja": list(m.caja) if m.caja else None}
                 for p, m in sorted(lecturas.items())
             ],
         }
@@ -856,7 +870,8 @@ def create_app() -> tuple[Flask, AppState]:
     @app.post("/api/modelos/elegir")
     def elegir_modelo():
         """The models screen's choice for one exam: a model found, or None
-        ("Sin modelo"). Choosing what was read confirms it."""
+        ("Sin modelo"). Choosing what was read confirms it; choosing another
+        one leaves it amber, and choosing it again confirms that."""
         if state.plan is None:
             return _error("Todavía no se han detectado los cortes.", 404)
         datos = request.get_json(silent=True) or {}
@@ -868,7 +883,11 @@ def create_app() -> tuple[Flask, AppState]:
             if modelo is not None and modelo not in nombres:
                 return _error("Modelo no válido.")
             antes = _instantanea()
-            state.modelos_elegidos[pagina] = modelo
+            if pagina in state.modelos_elegidos and state.modelos_elegidos[pagina] == modelo:
+                state.modelos_confirmados.add(pagina)  # pressed again: as it is
+            else:
+                state.modelos_elegidos[pagina] = modelo
+                state.modelos_confirmados.discard(pagina)
             return jsonify({"ok": True, **_modelos(), "plan": _plan(), "deshacer": _guardar(antes)})
 
     @app.post("/api/plan/reasignar")

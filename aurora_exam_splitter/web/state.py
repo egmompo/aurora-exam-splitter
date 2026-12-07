@@ -96,6 +96,9 @@ class AppState:
         # The models screen's choices: start page -> model (None: "Sin
         # modelo"); kept across split edits, used only for current splits.
         self.modelos_elegidos: dict[int, str | None] = {}
+        # Exams whose chosen model differs from the one read, confirmed by
+        # pressing it again (no longer amber).
+        self.modelos_confirmados: set[int] = set()
         # The covers' model words read for one set of splits and words
         # (web.app.lecturas_palabras): every plan response needs them, and
         # reading them again took most of a click with 349 exams.
@@ -254,6 +257,7 @@ class AppState:
         self.anclas_portada = []
         self.lineas_paginas = {}
         self.modelos_elegidos = {}
+        self.modelos_confirmados = set()
         self.cache_palabras = None
         self.deshacer = []
         self.cortes_revisados = set()

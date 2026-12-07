@@ -69,7 +69,7 @@ export const estado = {
     separar_por_modelo: true,
     separar_por_grupo: true,
     un_solo_zip: false,
-    caras_por_marcas: false,
+    orden_caras: "mas",
   },
   // The files and options of the last analysis (subir.js firmaEntrada):
   // the same again on the upload screen offers «Seguir con la revisión».

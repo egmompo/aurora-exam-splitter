@@ -612,11 +612,11 @@ export function configurarModoRevision() {
 }
 
 // «Restablecer la configuración» (configuracion.js has emptied what was
-// kept): the upload screen's settings shown at their factory values.
+// kept): the upload screen's settings shown at their factory values -- the
+// fold stays as it is, so the change is seen.
 export function aplicarConfiguracionSubir() {
   aplicarOpcionesPaginas();
   aplicarModoRevision(modoGuardado());
-  aplicarMasOpciones();
 }
 
 // What an analysis depends on: every file (name, size, date) and option

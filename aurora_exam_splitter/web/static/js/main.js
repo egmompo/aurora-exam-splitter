@@ -9,8 +9,15 @@ import {
   volverAPantallaPrincipal,
   volverDesdeConfirmar,
 } from "./confirmar.js";
-import { cargarConfiguracion, restablecerConfiguracion } from "./configuracion.js";
-import { cargarPaginasBlanco, configurarBlancas, irAPaginasBlanco, noQuitarNinguna, restaurarPropuesta } from "./blancas.js";
+import { cargarConfiguracion, configuracionCambiada, restablecerConfiguracion } from "./configuracion.js";
+import {
+  aplicarOrdenGuardado,
+  cargarPaginasBlanco,
+  configurarBlancas,
+  irAPaginasBlanco,
+  noQuitarNinguna,
+  restaurarPropuesta,
+} from "./blancas.js";
 import { configurarAyuda } from "./ayuda.js";
 import { configurarDeshacer } from "./deshacer.js";
 import { configurarExplicaciones } from "./explicaciones.js";
@@ -197,7 +204,13 @@ async function quitarArchivos() {
 function restablecer() {
   restablecerConfiguracion();
   aplicarConfiguracionSubir();
-  document.getElementById("check-orden-marcas").checked = estado.fabrica.caras_por_marcas;
+  aplicarOrdenGuardado();
+  actualizarRestablecer();
+}
+
+// Greyed out while every setting is the factory one: nothing to restore.
+function actualizarRestablecer() {
+  document.getElementById("btn-restablecer-configuracion").disabled = !configuracionCambiada();
 }
 
 async function iniciar() {
@@ -264,6 +277,12 @@ async function iniciar() {
     volverDesdeConfirmar(estado.quitarPaginas ? irAPaginasBlanco : volverAntesDeBlancas),
   );
   document.getElementById("btn-pantalla-principal").addEventListener("click", volverAPantallaPrincipal);
+
+  // Any setting changed anywhere (captured: the slider's step names send a
+  // non-bubbling "input"): the reset link follows.
+  document.addEventListener("input", actualizarRestablecer, true);
+  document.addEventListener("change", actualizarRestablecer, true);
+  actualizarRestablecer();
 
   mostrarPaso("paso-subir"); // the first screen, through the same door (the side list, the help)
   iniciarLatido();

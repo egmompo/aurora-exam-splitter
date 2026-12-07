@@ -80,7 +80,7 @@ function renderizarModelos() {
         numero: document.querySelectorAll("#modelos-examenes .modelo-dudoso").length,
         texto: "con el modelo por revisar",
         selector: "#modelos-examenes .modelo-dudoso",
-        titulo: "No se ha podido leer el modelo, o no coincide con el original: elige el suyo.",
+        titulo: "No se ha podido leer el modelo, no coincide con el original o el elegido no es el leído: comprueba el suyo.",
       },
     ],
   });
@@ -148,12 +148,13 @@ function tarjeta(examen, modelos) {
   if (examen.dudoso) {
     const aviso = document.createElement("p");
     aviso.className = "stat atipico";
-    textoConIcono(
-      aviso,
-      examen.leido === null ? "Modelo sin leer" : "No coincide con su original",
-      "portada",
-    );
-    conExplicacion(aviso, examen.leido === null ? "modelo-sin-leer" : "modelo-no-coincide");
+    // Its reason: a model chosen other than the one read, nothing read, or
+    // a cover that disagrees with its original.
+    const texto = examen.distinto
+      ? `No es el leído (${examen.leido})`
+      : examen.leido === null ? "Modelo sin leer" : "No coincide con su original";
+    textoConIcono(aviso, texto, "portada");
+    conExplicacion(aviso, examen.distinto ? "modelo-distinto" : examen.leido === null ? "modelo-sin-leer" : "modelo-no-coincide");
     el.appendChild(aviso);
   }
 

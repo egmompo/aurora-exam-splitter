@@ -143,7 +143,7 @@ export const AYUDA = {
     queHacer:
       "Comprueba el modelo de cada examen y cámbialo si no es el suyo. Los exámenes «Sin modelo» van a su propio ZIP.",
     elementos: [
-      { muestra: "aviso", texto: "Ámbar: el modelo no se ha leído, o no coincide con su original", nombre: "los exámenes en ámbar", selector: "#modelos-examenes .modelo-dudoso" },
+      { muestra: "aviso", texto: "Ámbar: el modelo no se ha leído, no coincide con su original, o el que elegiste no es el leído (púlsalo otra vez para confirmarlo)", nombre: "los exámenes en ámbar", selector: "#modelos-examenes .modelo-dudoso" },
       { muestra: "portada", texto: "Los botones de cada examen: uno por modelo y «Sin modelo»", resaltar: "#modelos-examenes .selector-modelo" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
@@ -214,7 +214,7 @@ export const AYUDA = {
     elementos: [
       { muestra: "aviso", texto: "Ámbar: una página con poco escrito, o una del enunciado donde escribe la mayoría", nombre: "lo que está en ámbar", selector: "#paso-blancas .tarjeta-blanca.dudosa, #paso-blancas .tarjeta-rol .stat.atipico" },
       { muestra: "interruptor", texto: "El interruptor de cada página: Mantener (azul) o Quitar (rojo)", resaltar: "#paso-blancas .interruptor" },
-      { muestra: "pagina", texto: "Por revisar: cambiarlas todas a la vez, y ordenarlas por lo escrito", nombre: "los botones de las que hay que revisar", selector: "#fila-masivo-caras" },
+      { muestra: "pagina", texto: "Por revisar: cambiarlas todas a la vez, y ordenarlas por lo escrito (más escrito primero, menos, o en el orden del archivo)", nombre: "los botones de las que hay que revisar", selector: "#fila-masivo-caras" },
       { muestra: "examen", texto: "«No quitar ninguna» y «Restaurar la propuesta»: para empezar de cero", nombre: "la barra de la limpieza", selector: "#btn-blancas-ninguna" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
@@ -229,7 +229,7 @@ export const AYUDA = {
       },
       {
         pregunta: "Muchas en ámbar iguales (una marca, el calco de la otra cara)",
-        respuesta: "Usa «Por revisar: Quitar todas» y corrige las pocas que sí tienen algo; ordenar por lo escrito las pone al principio.",
+        respuesta: "Usa «Por revisar: Quitar todas» y corrige las pocas que sí tienen algo: con «Más escrito primero» (el orden de fábrica) están al principio.",
       },
     ],
   },
@@ -317,6 +317,11 @@ export const EXPLICACIONES = {
     titulo: "Modelo sin leer",
     que: "No se ha encontrado en la portada ninguna palabra de los modelos.",
     hacer: ["Mira la portada y pulsa el modelo que le corresponde, o «Sin modelo»."],
+  },
+  "modelo-distinto": {
+    titulo: "No es el leído",
+    que: "Has elegido un modelo distinto del que Aurora leyó en la portada (o del de su original). Puede ser lo correcto, o un clic en el botón equivocado.",
+    hacer: ["Comprueba el modelo en la portada.", "Si es el que has elegido, púlsalo otra vez para confirmarlo; si no, pulsa el correcto."],
   },
   "modelo-no-coincide": {
     titulo: "No coincide con su original",

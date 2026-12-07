@@ -242,8 +242,10 @@ con el número de páginas del examen debajo.
 - Cada página donde empieza un examen lleva la etiqueta azul **«Corte»**,
   abajo a la izquierda, aunque la tarjeta esté en ámbar. Al pulsar una
   página, su aviso de aspecto desaparece: ya lo has decidido tú. Si pones
-  un corte en una página que claramente no es una portada, sí queda en
-  ámbar («No parece una portada») hasta que pulses «Confirmar». Si quitas
+  un corte en una página que claramente no es una portada, o lo quitas de
+  una que claramente lo es, queda en ámbar como aviso («No parece una
+  portada», «Parece una portada»), sin «Confirmar»: lo has decidido tú.
+  «Confirmar» es solo para lo que propone Aurora. Si quitas
   por error el corte de un examen, no pasa desapercibido: el examen de
   antes se queda con el doble de páginas y sale en ámbar («muchas más que
   la mayoría»); «Deshacer» lo arregla.

@@ -78,12 +78,14 @@ export function renderizarRevision() {
     // cover, a page without one that clearly does, or -- either way -- a
     // doubtful look, said once and the same whether or not it's a split
     // (it used to say "no parece" as a split and "parece" once removed).
-    // Amber: each can be fine. A click on a page settles its look: the
-    // click is the decision. A misclick that removes a real exam's split
-    // still shows -- the joined exam's page count is amber (much longer
-    // than the rest); warning on the clicked page itself nagged when the
-    // removal was meant.
-    const aspecto = confirmado || revisados.has(pagina) ? null : estado.aspectoPortada[pagina];
+    // Amber: each can be fine. A click on a page is the user's decision: it
+    // settles a doubtful look, and a choice against a clear one (a split on
+    // a page that plainly isn't a cover, or removed from one that plainly
+    // is) is only warned about, with no «Confirmar» -- that's for Aurora's
+    // own choices; the user already decided.
+    const decidida = revisados.has(pagina);
+    const visto = estado.aspectoPortada[pagina];
+    const aspecto = confirmado || (decidida && visto === "dudosa") ? null : visto;
     const noPareceportada = activa && aspecto === "no";
     const pareceportada = !activa && aspecto === "portada";
     const portadaDudosa = aspecto === "dudosa";
@@ -149,8 +151,10 @@ export function renderizarRevision() {
     }
     // Amber, not red: «Confirmar» says it's fine as it is, without a click
     // on the card (which adds or removes a split) -- on the row of the last
-    // warning, after its ⓘ, as on every screen.
-    if (!sinEstudiante && (atipico || noPareceportada || pareceportada || portadaDudosa || antesDelPrimero)) {
+    // warning, after its ⓘ, as on every screen. It's for Aurora's choices:
+    // a page the user clicked only warns (what follows from that click --
+    // its look, the exam's length -- is the user's decision).
+    if (!sinEstudiante && !decidida && (atipico || noPareceportada || pareceportada || portadaDudosa || antesDelPrimero)) {
       lineas.at(-1)[4] = true;
     }
     // A split beyond the number of students (sinEstudiante) is only marked

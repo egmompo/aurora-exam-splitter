@@ -266,7 +266,7 @@ export const EXPLICACIONES = {
     hacer: [
       "Ábrela con la lupa.",
       "Si no es el inicio de un examen, haz clic para quitar el corte.",
-      "Si lo es, pulsa «Confirmar».",
+      "Si lo es, pulsa «Confirmar». Si el corte lo has puesto tú, es solo un aviso: no hace falta confirmarlo.",
     ],
   },
   "parece-portada": {
@@ -275,7 +275,7 @@ export const EXPLICACIONES = {
     hacer: [
       "Ábrela con la lupa.",
       "Si es una portada, haz clic para añadir el corte.",
-      "Si no lo es, pulsa «Confirmar».",
+      "Si no lo es, pulsa «Confirmar». Si el corte lo has quitado tú, es solo un aviso: no hace falta confirmarlo.",
     ],
   },
   "portada-dudosa": {

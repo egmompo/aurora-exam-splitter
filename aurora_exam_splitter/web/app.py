@@ -812,12 +812,7 @@ def create_app() -> tuple[Flask, AppState]:
         except (TypeError, ValueError) as exc:
             return _error(str(exc))
         _aspecto_tras_editar()
-        # Clicked: its look's doubt settled -- unless it plainly doesn't look
-        # like a cover: a split there stays amber («No parece una portada»)
-        # until «Confirmar» (a misclick otherwise said nothing).
-        nueva = int(pagina.get("pagina"))
-        if nueva not in state.aspecto_portada or cover_look.kind(state.aspecto_portada[nueva]) != "no":
-            state.cortes_revisados.add(nueva)
+        state.cortes_revisados.add(int(pagina.get("pagina")))  # the user's decision (revision.js warns)
         return jsonify({"ok": True, "plan": _plan(), "aspecto_portada": _aspecto(), "deshacer": _guardar(antes)})
 
     @app.post("/api/plan/eliminar-split")
@@ -831,7 +826,7 @@ def create_app() -> tuple[Flask, AppState]:
         except (TypeError, ValueError) as exc:
             return _error(str(exc))
         _aspecto_tras_editar()
-        state.cortes_revisados.add(int(pagina.get("pagina")))  # clicked: its look's doubt settled
+        state.cortes_revisados.add(int(pagina.get("pagina")))  # the user's decision (revision.js warns)
         return jsonify({"ok": True, "plan": _plan(), "aspecto_portada": _aspecto(), "deshacer": _guardar(antes)})
 
     @app.post("/api/plan/confirmar-corte")

@@ -145,6 +145,12 @@ Bump `version` in `pyproject.toml` to match.
   from a default of its own. A new setting goes in that file, in
   `estado.fabrica`, and in `configuracion.js` (what the reset clears and
   checks).
+- The web layer: `web/app.py` only builds the app; each screen's API is a
+  Blueprint in `web/rutas/` (shared helpers in `rutas/comun.py`: the
+  state through `estado()`, `@requiere_plan` / `@requiere_pdf`, errors,
+  undo); the analysis job is `web/pipeline.py`; rules that aren't HTTP
+  (which model an exam gets) live in their own module without Flask
+  (`web/modelos.py`), tested directly.
 - Server state: a new piece of one upload's state is a field of
   `UploadState` (`web/state.py`), with its default -- the next upload
   resets it; if a review screen can change it, it goes in `ReviewState`,

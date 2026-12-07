@@ -15,7 +15,9 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[1]
 PAQUETE = RAIZ / "aurora_exam_splitter"
 JS = PAQUETE / "web" / "static" / "js"
-APP = PAQUETE / "web" / "app.py"
+RUTAS = PAQUETE / "web" / "rutas"
+# Blueprints in screen order, as create_app registers them.
+ORDEN_RUTAS = ["sistema", "subir", "cortes", "modelos", "asignacion", "limpieza", "exportar"]
 DOC = RAIZ / "docs" / "development" / "ARCHITECTURE.md"
 
 # Leaf helpers almost every module imports: drawn once as a note, not as
@@ -76,9 +78,14 @@ def dependencias_js() -> dict[str, set[str]]:
 
 
 def rutas() -> list[tuple[str, str, str]]:
-    """(method, path, handler) for every route in web/app.py, in file order."""
-    texto = APP.read_text(encoding="utf-8")
-    return re.findall(r'@app\.(get|post)\("([^"]+)"\)\s*\n\s*def (\w+)', texto)
+    """(method, path, handler as module.function) for every route in
+    web/rutas/, by Blueprint (screen order), each in file order."""
+    resultado = []
+    for modulo in ORDEN_RUTAS + sorted(p.stem for p in RUTAS.glob("*.py") if p.stem not in ORDEN_RUTAS):
+        texto = (RUTAS / f"{modulo}.py").read_text(encoding="utf-8")
+        patron = r'@bp\.(get|post)\("([^"]+)"\)\s*\n(?:\s*@\w+\s*\n)*\s*def (\w+)'  # decorators between too
+        resultado += [(m, r, f"{modulo}.{f}") for m, r, f in re.findall(patron, texto)]
+    return resultado
 
 
 def llamadores(ruta: str) -> list[str]:
@@ -125,7 +132,7 @@ def grafo_js() -> str:
 
 
 def tabla_rutas() -> str:
-    lineas = ["| Method | Route | Handler (`web/app.py`) | Called from |", "|---|---|---|---|"]
+    lineas = ["| Method | Route | Handler (`web/rutas/`) | Called from |", "|---|---|---|---|"]
     for metodo, ruta, funcion in rutas():
         quien = ", ".join(f"`{m}.js`" for m in llamadores(ruta)) or ("the browser" if ruta == "/" else "--")
         lineas.append(f"| {metodo.upper()} | `{ruta}` | `{funcion}` | {quien} |")

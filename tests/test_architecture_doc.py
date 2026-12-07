@@ -21,7 +21,11 @@ def test_las_partes_generadas_estan_al_dia():
 
 def test_cada_modulo_python_esta_descrito():
     escrito = _sin_generado(TEXTO)
-    faltan = [p.name for p in mapa.modulos_python() if f"`{p.name}`" not in escrito]
+    # By name, or by its path below core/ or web/ (two modelos.py: web/ and web/rutas/).
+    faltan = [p.name for p in mapa.modulos_python()
+              if f"`{p.name}`" not in escrito
+              and f"`{p.relative_to(mapa.PAQUETE).relative_to(p.relative_to(mapa.PAQUETE).parts[0]).as_posix()}`"
+              not in escrito]
     assert not faltan, f"describe them in docs/development/ARCHITECTURE.md section 3: {faltan}"
 
 

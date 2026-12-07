@@ -16,7 +16,7 @@ HEADER_FRACTION = 0.25
 header crop. Chosen on the first sample templates (name at 14-23% of the
 page); the crop grows past it to fit the name zone, or on request ("Mostrar
 más cabecera"), up to MAX_HEADER_FRACTION. Separate from the OCR
-detector's own crop on purpose -- see web/app.py's encabezado() docstring."""
+detector's own crop on purpose -- see web/rutas/asignacion.py's encabezado() docstring."""
 
 MAX_HEADER_FRACTION = 0.6
 """Tallest header crop the assign screen may ask for."""

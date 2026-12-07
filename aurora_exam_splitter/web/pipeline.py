@@ -1,0 +1,254 @@
+"""The analysis, as a background job (POST /api/detectar starts it): OCR
+and the splits, the names read, every page measured for the originals and
+the cleaning -- reporting progress, and stopping at its next page when its
+upload goes stale (a new upload, «Cancelar»). Also how the detector and the
+name reader are set up, which the tests use too."""
+
+import dataclasses
+from pathlib import Path
+
+from ..core.blank_pages import BlankPages, score_pages, upside_down_cover_backs, upside_down_sheets
+from ..core.boundary_detector import RapidOcrBoundaryDetector, candidate_boundary_pages
+from ..core.ctc_scorer import CtcLineScorer
+from ..core.name_reader import NameReader
+from ..core.name_zone import HEADER_FRACTION
+from ..core.originals import Originals
+from ..core.pdf_source import PdfSource
+from ..core.split_plan import NoReading, SplitPlan
+from .state import STAGE_DONE, STAGE_ERROR, STAGE_NAMES, STAGE_OCR, STAGE_PAGES, AppState
+
+# The detection pass reads the top 30% of each candidate page at 200 dpi
+# (rather than the detector's default 20% at 150 -- same time per page)
+# so the band includes the answer sheets' name fields too.
+LECTURA_FRACCION = 0.30
+
+
+LECTURA_DPI = 200
+
+
+def detector_lectura_nombres(
+    ocr_engine=None, originals: list[Path] | None = None, model_words: list[str] | None = None
+) -> RapidOcrBoundaryDetector:
+    """The app's detection pass: taller band, 200 dpi, red and blue swapped
+    (see RapidOcrBoundaryDetector), so it also reads the names. One place, so the tests
+    measure exactly what the app runs."""
+    return RapidOcrBoundaryDetector(
+        header_height_fraction=LECTURA_FRACCION, dpi=LECTURA_DPI, swap_red_blue=True,
+        ocr_engine=ocr_engine, originals=originals or [], model_words=model_words or [],
+    )
+
+
+def lector_de_nombres(pdf: PdfSource, page_lines: dict, roster: list,
+                      grupos: dict[str, str] | None = None) -> NameReader:
+    """The name reader the app uses: every Moodle student as a candidate,
+    names scored directly against each handwriting line with the
+    recogniser's character probabilities (ctc_scorer.py), on the same
+    pixels the reading detector read; with Moodle's course table
+    (`grupos`), the group written on the exams counts too. One place, for
+    the tests too."""
+
+    def banda(pagina: int):
+        return pdf.header_pixels(pagina, height_fraction=LECTURA_FRACCION, dpi=LECTURA_DPI)
+
+    return NameReader(
+        page_lines,
+        [(s.id_alumno, s.nombre_completo) for s in roster],
+        scorer=CtcLineScorer(banda, LECTURA_FRACCION),
+        groups=grupos,
+    )
+
+
+def comprimir(oscuridad) -> bytes:
+    """A darkness array as PNG bytes: mostly white, so a few tens of KB per
+    page instead of ~300 KB raw -- kept in memory for the whole run."""
+    import cv2
+
+    ok, png = cv2.imencode(".png", oscuridad)
+    if not ok:
+        raise RuntimeError("No se pudo guardar la medida de una página.")
+    return png.tobytes()
+
+
+def descomprimir(png: bytes):
+    import cv2
+    import numpy as np
+
+    return cv2.imdecode(np.frombuffer(png, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
+
+
+def paginas_en_blanco(state: AppState, boundaries: list[int], on_progress=None) -> BlankPages:
+    """The blank-pages review for these splits, from the darkness measured
+    during detection (state.oscuridades). One place, for the tests too."""
+    assert state.pdf is not None
+    tipos, puntos = score_pages(
+        boundaries, state.pdf.page_count, lambda p: descomprimir(state.oscuridades[p]), on_progress,
+        matches=state.coincidencias, files=[n for n, _ in state.impresos],
+    )
+    return BlankPages(boundaries, state.pdf.page_count, puntos, kinds=tipos,
+                      statement=state.quitar_enunciado, sheets=state.quitar_hojas)
+
+
+def cargar_originales(archivos: list[tuple[str, Path]]) -> Originals:
+    """The originals' pages as darkness arrays, ready to match against."""
+    paginas = {}
+    for nombre, ruta in archivos:
+        with PdfSource(ruta) as pdf:
+            for i in range(pdf.page_count):
+                paginas[(nombre, i)] = pdf.darkness(i)
+    return Originals(paginas)
+
+
+class _Detenido(Exception):
+    """A detection job whose upload went stale (a new upload, or
+    «Cancelar»): raised from its progress callbacks so it stops at its next
+    page instead of running to the end for nothing."""
+
+
+def ejecutar_deteccion(state: AppState, generation: int) -> None:
+    """Runs in a background thread, kicked off by POST /api/detectar.
+    Reports progress via state.set_progress() so GET /api/progreso can be
+    polled. Checks `generation` before committing any result, so a stale
+    job (user re-uploaded while this was still running) silently discards
+    its output instead of clobbering newer state.
+    """
+    try:
+        assert state.pdf is not None, "solo se lanza tras /api/subir, que ya ha fijado state.pdf"
+        pdf = state.pdf
+        candidatas = candidate_boundary_pages(pdf.page_count)
+        thumbnails: dict[int, bytes] = {}
+        extensiones: dict[int, tuple[float, float]] = {}
+
+        def on_progress(actual: int, total: int) -> None:
+            # Called once per candidate page, right after OCR read it. The
+            # review screen's thumbnail for that same page is rendered here
+            # too, and its header's ink extent recorded (assign screen side
+            # trim) -- one OCR pass, one progress count (thumbnails cost
+            # ~38ms/page vs OCR's ~800ms, measured on the sample PDFs; reading
+            # names adds its own "nombres" stage afterwards). Progress is
+            # reported over the WHOLE document: only odd pages are analyzed
+            # (candidate 0-indexed page p -> physical page p+1, i.e.
+            # 1, 3, 5, ...), but the user sees "page N of <all pages>".
+            if state.upload_generation != generation:
+                raise _Detenido
+            pagina = candidatas[actual - 1]
+            thumbnails[pagina] = pdf.thumbnail(pagina)
+            extension = pdf.horizontal_ink_extent(pagina, (0.0, 0.0, 1.0, HEADER_FRACTION))
+            if extension is not None:
+                extensiones[pagina] = extension
+            state.set_progress({"etapa": STAGE_OCR, "actual": pagina + 1, "total": pdf.page_count})
+
+        # The same pass also reads the names: a taller band (the answer
+        # sheets' name fields too) at 200 dpi -- free-style handwriting
+        # needs it, and it costs the same time per page as a narrower
+        # 150 dpi band (RapidOCR resizes internally; measured,
+        # on the test stacks).
+        detector = detector_lectura_nombres(
+            state.get_ocr_engine(), originals=[ruta for _, ruta in state.originales],
+            model_words=state.palabras_modelo,
+        )
+        boundaries = detector.detect(pdf, on_progress=on_progress)
+
+        if state.upload_generation != generation:
+            return
+        # Covers turned and sheets swapped (face-down statements) happen
+        # after the pass that cached their thumbnail and ink extent: drop
+        # the thumbnails (drawn again on demand) and measure again.
+        for p in {*detector.upside_down, *detector.face_down, *(q + 1 for q in detector.face_down)}:
+            thumbnails.pop(p, None)
+            extensiones.pop(p, None)
+            if p % 2 == 0 and (extension := pdf.horizontal_ink_extent(p, (0.0, 0.0, 1.0, HEADER_FRACTION))):
+                extensiones[p] = extension
+
+        # A second, shorter pass scores each handwriting line against every
+        # name (lector_de_nombres), with its own progress stage -- when
+        # there are names: without a Moodle table the exams are only split.
+        lector: NameReader | NoReading = NoReading()
+        if state.roster:
+            lector = lector_de_nombres(pdf, detector.page_lines, state.roster, state.grupos)
+
+            def progreso_nombres(hechas: int, total: int) -> None:
+                if state.upload_generation != generation:
+                    raise _Detenido
+                state.set_progress({"etapa": STAGE_NAMES, "actual": hechas, "total": total})
+
+            lector.prepare(boundaries, pdf.page_count, on_progress=progreso_nombres)
+        if state.upload_generation != generation:
+            return
+        plan = SplitPlan(
+            total_pages=pdf.page_count,
+            boundaries=boundaries,
+            roster=state.roster,
+            moodle_map=state.moodle_map,
+            proposer=lector,
+        )
+        if state.upload_generation != generation:
+            return
+
+        oscuridades: dict[int, bytes] = {}
+        paginas_blanco = None
+        if state.quitar_paginas or state.impresos:
+            # Leaving blank pages out, or the exam's originals given: every
+            # page measured once (cheap: tens of ms per page) -- matched to
+            # the originals (each exam's model, one ZIP per model), and with
+            # a cleaning option scored for the detected splits; split edits
+            # re-score from these (core/blank_pages.py).
+            total = pdf.page_count
+            pasos = 2 * total if state.quitar_paginas else total
+            # With the exam's originals: each page matched to the page it
+            # was printed from, on the same darkness (core/originals.py).
+            originales = cargar_originales(state.impresos) if state.impresos else None
+            coincidencias = {}
+            for p in range(total):
+                if state.upload_generation != generation:
+                    return
+                oscuridad = pdf.darkness(p)
+                oscuridades[p] = comprimir(oscuridad)
+                if originales is not None and (coincidencia := originales.match(oscuridad)) is not None:
+                    coincidencias[p] = coincidencia
+                state.set_progress({"etapa": STAGE_PAGES, "actual": p + 1, "total": pasos})
+
+            def progreso_puntos(hechas: int, _total: int) -> None:
+                if state.upload_generation != generation:
+                    raise _Detenido
+                state.set_progress({"etapa": STAGE_PAGES, "actual": total + hechas * total // max(_total, 1),
+                                    "total": 2 * total})
+
+            # Pages scanned upside down besides the covers (turned during
+            # detection): statement and formula pages an original matched
+            # turned, printed cover backs that match the others' turned, and
+            # answer-sheet fronts with their printed header at the bottom.
+            # Turned now -- in the PDF (so the student's PDF reads upright)
+            # and in their measured darkness, before scoring.
+            oscuridad_de = lambda p: descomprimir(oscuridades[p])  # noqa: E731
+            giradas = sorted(
+                {p for p, m in coincidencias.items() if m.turned and p not in boundaries}
+                | set(upside_down_cover_backs(boundaries, total, oscuridad_de))
+                | set(upside_down_sheets(boundaries, total, oscuridad_de))
+            )
+            for p in giradas:
+                pdf.turn_upside_down(p)
+                oscuridades[p] = comprimir(descomprimir(oscuridades[p])[::-1, ::-1])
+                if p in coincidencias:
+                    coincidencias[p] = dataclasses.replace(coincidencias[p], turned=False)
+                thumbnails.pop(p, None)  # rendered before the turn: drawn again on demand
+            state.oscuridades = oscuridades
+            state.coincidencias = coincidencias
+            if state.quitar_paginas:
+                paginas_blanco = paginas_en_blanco(state, boundaries, progreso_puntos)
+                # The statement choices made on the previous PDF of the
+                # session (the next group of the same exam).
+                paginas_blanco.carry_kind_choices(state.enunciado_recordado)
+            if state.upload_generation != generation:
+                return
+        state.plan = plan
+        state.paginas_blanco = paginas_blanco
+        state.thumbnails = thumbnails
+        state.extensiones_tinta = extensiones
+        state.aspecto_portada = detector.cover_scores
+        state.huellas_portada = detector.fingerprints
+        state.anclas_portada = detector.anchors
+        state.lineas_paginas = detector.page_lines
+        state.set_progress({"etapa": STAGE_DONE})
+    except Exception as exc:  # noqa: BLE001 - surfaced to the user via /api/progreso
+        if state.upload_generation == generation:
+            state.set_progress({"etapa": STAGE_ERROR, "mensaje": str(exc)})

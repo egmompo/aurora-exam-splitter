@@ -175,7 +175,7 @@ UPSIDE_DOWN_DPI = 50
 class RapidOcrBoundaryDetector(ExamBoundaryDetector):
     """Only odd pages (0-indexed: 0, 2, 4, ...) are checked, since each exam
     is assumed to start on an odd page. The app always builds it through
-    web.app.detector_lectura_nombres (top 30% at 200 dpi, red and blue
+    web.pipeline.detector_lectura_nombres (top 30% at 200 dpi, red and blue
     swapped: the names' band too); the defaults below (20% at 150 dpi)
     only serve tests that look at covers alone."""
 

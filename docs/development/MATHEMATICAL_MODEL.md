@@ -267,12 +267,12 @@ original is a **model** if some cover matched its first page.
   its covers; a cover whose word reading differs from $h_m$ is **doubtful**.
   The same mode names the model: original $m$ is shown as $h_m$ ("Modelo
   B") when it exists, isn't «Otro» and no other original takes it, else as
-  its file name (`web.app.nombres_de_originales`).
+  its file name (`web.modelos.nombres_de_originales`).
 - **Else:** the words (§3.1).
 - Models are listed by name, numbers by value, «Otro» last
   (`serializers.orden_modelo`).
 - The models step's choices override both. An unread model is doubtful until
-  chosen. (`web.app.lecturas_de_modelo`)
+  chosen. (`web.modelos.lecturas_de_modelo`)
 
 ---
 
@@ -573,7 +573,7 @@ $$
 
 | Constant | Value | Where | Role |
 |---|---|---|---|
-| Detection band | top 30 %, 200 dpi | `web/app.py` | covers' look, and the text for names and models |
+| Detection band | top 30 %, 200 dpi | `web/pipeline.py` | covers' look, and the text for names and models |
 | `COVER` | 0.75 | `cover_look` | a page from here up is a cover |
 | `SURELY_COVER` / `SURELY_NOT_COVER` | 0.85 / 0.60 | `cover_look` | doubtful band on the splits screen |
 | `ORIGINAL_MATCH` | 0.55 | `cover_look` | an original's first page found in the scan |

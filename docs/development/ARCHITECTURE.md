@@ -49,7 +49,7 @@ The side list numbers the steps a run has (`pasos.js`), so steps 4 on vary.
 | Decision | Made from | Paths | Code |
 |---|---|---|---|
 | How exams are split | the covers' look (keyword splits dropped, 2026-11-26) | against page 1, or the scanned page most like each original's first page (a one-sheet original found inside every exam is left out: a formula sheet); a model word's pages that aren't covers yet add a reference look | `RapidOcrBoundaryDetector.detect`/`_anchors`/`_anchors_from_words`, `cover_look` |
-| Each exam's model | originals (two models or more), else the model words, else "Modelo/Tipo/Versión/Variante + letter or number" on the covers; the models step's choices win; a model original is named after what its covers print, else its file; listed by name | a models step and one ZIP per model ("Sin modelo" too), or nothing with fewer than two | `web.app.lecturas_de_modelo`, `web.app.nombres_de_originales`, `serializers.orden_modelo`, `model_words.read_models`, `originals.exam_models` |
+| Each exam's model | originals (two models or more), else the model words, else "Modelo/Tipo/Versión/Variante + letter or number" on the covers; the models step's choices win; a model original is named after what its covers print, else its file; listed by name | a models step and one ZIP per model ("Sin modelo" too), or nothing with fewer than two | `web.modelos.lecturas_de_modelo`, `web.modelos.nombres_de_originales`, `serializers.orden_modelo`, `model_words.read_models`, `originals.exam_models` |
 | Whether names are read | Moodle's tables given (`AppState.salida`) | the assignment's table's students, else the course table's, are the candidates; with neither, no names stage, no assign screen | `NameReader` or `split_plan.NoReading` |
 | How students are assigned | the names written on the exams, and with the course table's groups the group written too | the likeliest assignment of every exam to a student; doubtful picks to confirm | `SplitPlan(proposer=NameReader)`, `name_reader.group_term` |
 | Whether blank pages are offered | the two upload options | measure every page during detection, add the cleaning step; or skip both | `AppState.quitar_enunciado` / `quitar_hojas` |
@@ -70,7 +70,7 @@ in-memory `AppState` (`web/state.py`).
 | upload | drop scanned PDFs, reorder them | `subir.js` | `POST /api/inspeccionar` per file | `PdfSource` (checks only) | none (the order lives in the browser: by name, or as the arrows left it) |
 | upload | drop originals / other sheets | `subir.js` | `POST /api/inspeccionar` | `PdfSource` (checks only) | none (kept in the browser, also on "Volver a la pantalla principal") |
 | upload | "Analizar" (asks first when a review would be lost) | `subir.js` | `POST /api/subir` (stops a detection still running first, `stop_detection`) | `students_from_moodle`, `read_moodle_map`, `read_course` (each table optional), `join_pdfs` (several scans), `PdfSource` | `reset_upload()` (bumps `upload_generation`), `pdf`, `escaneos`, `roster`, `moodle_map`, `moodle_names`, `grupos`, `palabras_modelo`, blank-page options, `originales` |
-| upload | (right after) | `subir.js` | `GET /api/paginas-candidatas`, `POST /api/detectar` | starts `_ejecutar_deteccion` in a thread | `detection_thread`, `progress` |
+| upload | (right after) | `subir.js` | `GET /api/paginas-candidatas`, `POST /api/detectar` | starts `pipeline.ejecutar_deteccion` in a thread | `detection_thread`, `progress` |
 | upload | «Seguir con la revisión» (back from the splits, the same files and options: `firmaEntrada`) | `main.js` | none | none (the plan is still there) | none |
 | upload | «Quitar los archivos cargados» (asks first when a review would be lost) | `subir.js`, `zona-nombre.js` (`olvidarZona`) | `POST /api/quitar-archivos` | `stop_detection`, the output deleted | `reset_upload()`, `forget_exam()` (the remembered statement choices), uploads deleted |
 | upload | «Restablecer la configuración» | `configuracion.js`, `subir.js` (`aplicarConfiguracionSubir`) | none | none | the browser only: the kept settings dropped |
@@ -129,7 +129,17 @@ have the details.
 
 | Module | What it does |
 |---|---|
-| `app.py` | Flask routes (section 4), the detection job (`_ejecutar_deteccion`), the shared builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
+| `app.py` | `create_app`: the Flask app, the session's `AppState` (in `app.extensions`), this launch's id, one Blueprint per screen registered; the `.js` MIME type |
+| `pipeline.py` | the analysis job (`ejecutar_deteccion`: OCR and splits, the names, every page measured; stops at its next page when its upload goes stale) and the builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
+| `modelos.py` | which model each exam gets: the originals, else the cover's words; the models screen's choices win, a choice other than the one read is amber until confirmed (`lecturas_de_modelo`, `modelos_por_examen`) |
+| `rutas/comun.py` | what the routes share: the state (`estado()`), `@requiere_plan` / `@requiere_pdf`, JSON errors, the plan response, undo (`instantanea`, `guardar_deshacer`), the cleaning review for the current splits |
+| `rutas/sistema.py` | the page, version, factory settings, heartbeat, quit |
+| `rutas/subir.py` | checking a dropped file, the upload, starting and stopping the analysis, progress, removing the loaded files |
+| `rutas/cortes.py` | the plan, adding and removing splits, «Confirmar» on a split, thumbnails, the enlarged page, undo |
+| `rutas/modelos.py` | the models screen |
+| `rutas/asignacion.py` | reassigning a student, the header crops, empty name zones |
+| `rutas/limpieza.py` | the cleaning review and its choices, contrast-stretched pages |
+| `rutas/exportar.py` | generating the ZIPs, downloading them, deleting them on «Volver» |
 | `state.py` | `AppState`: the session, in memory. One upload's state is declared once, as the fields of `UploadState` (reset whole by `reset_upload`); what the review screens can change is its `ReviewState` part (undo copies every field: `review_snapshot` / `restore_review`); `AppState` itself holds what outlives an upload -- progress with its own lock, stopping a detection (`stop_detection`), the remembered statement choices (`enunciado_recordado`, until `forget_exam`), the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
 | `serializers.py` | `SplitPlan` and `BlankPages` to the JSON the frontend reads |
 
@@ -171,46 +181,46 @@ have the details.
 
 ## 4. API routes (*generated*)
 
-What each one takes and returns: its handler's docstring in `web/app.py`.
+What each one takes and returns: its handler's docstring in `web/rutas/` (one module per screen).
 
 <!-- generated:api-routes -->
-| Method | Route | Handler (`web/app.py`) | Called from |
+| Method | Route | Handler (`web/rutas/`) | Called from |
 |---|---|---|---|
-| POST | `/api/deshacer` | `deshacer` | `deshacer.js` |
-| GET | `/` | `index` | the browser |
-| GET | `/api/configuracion` | `configuracion` | `configuracion.js` |
-| GET | `/api/version` | `version` | `main.js` |
-| POST | `/api/subir` | `subir` | `subir.js` |
-| POST | `/api/inspeccionar` | `inspeccionar` | `subir.js` |
-| POST | `/api/detectar` | `detectar` | `subir.js` |
-| POST | `/api/detener` | `detener` | `main.js` |
-| GET | `/api/progreso` | `progreso` | `procesando.js` |
-| GET | `/api/plan` | `obtener_plan` | `procesando.js` |
-| GET | `/api/paginas-candidatas` | `paginas_candidatas` | `subir.js` |
-| POST | `/api/plan/anadir-split` | `anadir_split` | `revision.js` |
-| POST | `/api/plan/eliminar-split` | `eliminar_split` | `revision.js` |
-| POST | `/api/plan/confirmar-corte` | `confirmar_corte` | `revision.js` |
-| GET | `/api/modelos` | `obtener_modelos` | `modelos.js` |
-| POST | `/api/modelos/elegir` | `elegir_modelo` | `modelos.js` |
-| POST | `/api/plan/reasignar` | `reasignar` | `asignacion.js` |
-| GET | `/api/miniatura/<int:pagina>` | `miniatura` | `revision.js` |
-| GET | `/api/pagina/<int:pagina>` | `pagina_ampliada` | `visor.js` |
-| GET | `/api/encabezado/<int:pagina>` | `encabezado` | `modelos.js`, `zona-nombre.js` |
-| GET | `/api/zonas-vacias` | `zonas_vacias` | `zona-nombre.js` |
-| GET | `/api/paginas-blanco` | `paginas_blanco` | `blancas.js` |
-| POST | `/api/paginas-blanco/pagina` | `paginas_blanco_pagina` | `blancas.js` |
-| POST | `/api/paginas-blanco/paginas` | `paginas_blanco_paginas` | `blancas.js` |
-| POST | `/api/paginas-blanco/tipo` | `paginas_blanco_tipo` | `blancas.js` |
-| POST | `/api/paginas-blanco/ninguna` | `paginas_blanco_ninguna` | `blancas.js` |
-| POST | `/api/paginas-blanco/propuesta` | `paginas_blanco_propuesta` | `blancas.js` |
-| GET | `/api/pagina-contraste/<int:pagina>` | `pagina_contraste` | `blancas.js`, `visor.js` |
-| POST | `/api/confirmar` | `confirmar` | `confirmar.js` |
-| GET | `/api/descargar-zip` | `descargar_zip` | `confirmar.js` |
-| GET | `/api/descargar-zip-casos-especiales` | `descargar_zip_casos_especiales` | `confirmar.js` |
-| POST | `/api/confirmar/limpiar` | `limpiar_confirmacion` | `confirmar.js` |
-| POST | `/api/quitar-archivos` | `quitar_archivos` | `subir.js` |
-| POST | `/api/heartbeat` | `heartbeat` | `confirmar.js` |
-| POST | `/api/salir` | `salir` | `confirmar.js` |
+| GET | `/` | `sistema.index` | the browser |
+| GET | `/api/configuracion` | `sistema.configuracion` | `configuracion.js` |
+| GET | `/api/version` | `sistema.version` | `main.js` |
+| POST | `/api/heartbeat` | `sistema.heartbeat` | `confirmar.js` |
+| POST | `/api/salir` | `sistema.salir` | `confirmar.js` |
+| POST | `/api/subir` | `subir.subir` | `subir.js` |
+| POST | `/api/inspeccionar` | `subir.inspeccionar` | `subir.js` |
+| POST | `/api/detectar` | `subir.detectar` | `subir.js` |
+| POST | `/api/detener` | `subir.detener` | `main.js` |
+| GET | `/api/progreso` | `subir.progreso` | `procesando.js` |
+| GET | `/api/paginas-candidatas` | `subir.paginas_candidatas` | `subir.js` |
+| POST | `/api/quitar-archivos` | `subir.quitar_archivos` | `subir.js` |
+| POST | `/api/deshacer` | `cortes.deshacer` | `deshacer.js` |
+| GET | `/api/plan` | `cortes.obtener_plan` | `procesando.js` |
+| POST | `/api/plan/anadir-split` | `cortes.anadir_split` | `revision.js` |
+| POST | `/api/plan/eliminar-split` | `cortes.eliminar_split` | `revision.js` |
+| POST | `/api/plan/confirmar-corte` | `cortes.confirmar_corte` | `revision.js` |
+| GET | `/api/miniatura/<int:pagina>` | `cortes.miniatura` | `revision.js` |
+| GET | `/api/pagina/<int:pagina>` | `cortes.pagina_ampliada` | `visor.js` |
+| GET | `/api/modelos` | `modelos.obtener_modelos` | `modelos.js` |
+| POST | `/api/modelos/elegir` | `modelos.elegir_modelo` | `modelos.js` |
+| POST | `/api/plan/reasignar` | `asignacion.reasignar` | `asignacion.js` |
+| GET | `/api/encabezado/<int:pagina>` | `asignacion.encabezado` | `modelos.js`, `zona-nombre.js` |
+| GET | `/api/zonas-vacias` | `asignacion.zonas_vacias` | `zona-nombre.js` |
+| GET | `/api/paginas-blanco` | `limpieza.paginas_blanco` | `blancas.js` |
+| POST | `/api/paginas-blanco/pagina` | `limpieza.paginas_blanco_pagina` | `blancas.js` |
+| POST | `/api/paginas-blanco/paginas` | `limpieza.paginas_blanco_paginas` | `blancas.js` |
+| POST | `/api/paginas-blanco/tipo` | `limpieza.paginas_blanco_tipo` | `blancas.js` |
+| POST | `/api/paginas-blanco/ninguna` | `limpieza.paginas_blanco_ninguna` | `blancas.js` |
+| POST | `/api/paginas-blanco/propuesta` | `limpieza.paginas_blanco_propuesta` | `blancas.js` |
+| GET | `/api/pagina-contraste/<int:pagina>` | `limpieza.pagina_contraste` | `blancas.js`, `visor.js` |
+| POST | `/api/confirmar` | `exportar.confirmar` | `confirmar.js` |
+| GET | `/api/descargar-zip` | `exportar.descargar_zip` | `confirmar.js` |
+| GET | `/api/descargar-zip-casos-especiales` | `exportar.descargar_zip_casos_especiales` | `confirmar.js` |
+| POST | `/api/confirmar/limpiar` | `exportar.limpiar_confirmacion` | `confirmar.js` |
 <!-- /generated:api-routes -->
 
 ## 5. Dependencies (*generated*)
@@ -227,6 +237,16 @@ flowchart LR
   end
   subgraph web["web/"]
     web_app["app"]
+    web_modelos["modelos"]
+    web_pipeline["pipeline"]
+    web_rutas_asignacion["asignacion"]
+    web_rutas_comun["comun"]
+    web_rutas_cortes["cortes"]
+    web_rutas_exportar["exportar"]
+    web_rutas_limpieza["limpieza"]
+    web_rutas_modelos["modelos"]
+    web_rutas_sistema["sistema"]
+    web_rutas_subir["subir"]
     web_serializers["serializers"]
     web_state["state"]
   end
@@ -272,24 +292,57 @@ flowchart LR
   medida_hilos --> core_pdf_source
   medida_hilos --> launcher
   medida_hilos --> version
-  web_app --> core_blank_pages
-  web_app --> core_boundary_detector
-  web_app --> core_cover_look
-  web_app --> core_ctc_scorer
-  web_app --> core_exporter
-  web_app --> core_groups
-  web_app --> core_ids
-  web_app --> core_model_words
-  web_app --> core_moodle_map
-  web_app --> core_name_reader
-  web_app --> core_name_zone
-  web_app --> core_originals
-  web_app --> core_pdf_source
-  web_app --> core_roster
-  web_app --> core_split_plan
-  web_app --> version
-  web_app --> web_serializers
+  web_app --> web_rutas_asignacion
+  web_app --> web_rutas_comun
+  web_app --> web_rutas_cortes
+  web_app --> web_rutas_exportar
+  web_app --> web_rutas_limpieza
+  web_app --> web_rutas_modelos
+  web_app --> web_rutas_sistema
+  web_app --> web_rutas_subir
   web_app --> web_state
+  web_modelos --> core_model_words
+  web_modelos --> core_originals
+  web_modelos --> web_serializers
+  web_modelos --> web_state
+  web_pipeline --> core_blank_pages
+  web_pipeline --> core_boundary_detector
+  web_pipeline --> core_ctc_scorer
+  web_pipeline --> core_name_reader
+  web_pipeline --> core_name_zone
+  web_pipeline --> core_originals
+  web_pipeline --> core_pdf_source
+  web_pipeline --> core_split_plan
+  web_pipeline --> web_state
+  web_rutas_asignacion --> core_name_zone
+  web_rutas_asignacion --> web_rutas_comun
+  web_rutas_comun --> core_blank_pages
+  web_rutas_comun --> core_cover_look
+  web_rutas_comun --> core_originals
+  web_rutas_comun --> web_modelos
+  web_rutas_comun --> web_pipeline
+  web_rutas_comun --> web_serializers
+  web_rutas_comun --> web_state
+  web_rutas_cortes --> core_originals
+  web_rutas_cortes --> web_rutas_comun
+  web_rutas_exportar --> core_exporter
+  web_rutas_exportar --> core_ids
+  web_rutas_exportar --> web_modelos
+  web_rutas_exportar --> web_rutas_comun
+  web_rutas_exportar --> web_serializers
+  web_rutas_limpieza --> web_rutas_comun
+  web_rutas_modelos --> web_modelos
+  web_rutas_modelos --> web_rutas_comun
+  web_rutas_sistema --> version
+  web_rutas_sistema --> web_rutas_comun
+  web_rutas_subir --> core_boundary_detector
+  web_rutas_subir --> core_groups
+  web_rutas_subir --> core_moodle_map
+  web_rutas_subir --> core_pdf_source
+  web_rutas_subir --> core_roster
+  web_rutas_subir --> web_pipeline
+  web_rutas_subir --> web_rutas_comun
+  web_rutas_subir --> web_state
   web_serializers --> core_blank_pages
   web_serializers --> core_model_words
   web_serializers --> core_split_plan
@@ -429,12 +482,12 @@ hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
 |---|---|
 | how splits are found | `boundary_detector.py`, `cover_look.py`; a new criterion = a new `ExamBoundaryDetector` |
 | how names are read or scored | `name_reader.py`, `ctc_scorer.py`; the likelihood tables there were learned on real stacks |
-| how each exam's model is told | `model_words.py` (the words), `originals.py` (the originals), `web/app.py` `lecturas_de_modelo` (which wins, the choices) |
+| how each exam's model is told | `model_words.py` (the words), `originals.py` (the originals), `web/modelos.py` (which wins, the choices) |
 | what the Moodle tables make | `AppState.salida` (`web/state.py`), `/api/confirmar`, `exporter.py` |
 | what an edit to splits or students does | `split_plan.py` (no I/O: unit-test it directly) |
 | blank-page detection | `blank_pages.py` (its thresholds were measured on real stacks) |
 | what's exported and how it's named | `exporter.py`, `ids.py` |
 | a screen | its JS module (section 3) + `index.html` + `style.css` tokens; HUD rows in `avisos.js`; its help in `textos-ayuda.js` |
-| a new API call | `web/app.py` route + the screen's JS, then regenerate this file |
+| a new API call | a route in the screen's `web/rutas/` module (`@requiere_plan` / `@requiere_pdf` if it needs them, `state = estado()`), the screen's JS, then regenerate this file; a new screen's module goes in `create_app` and `ORDEN_RUTAS` (`tests/architecture_map.py`) |
 | a setting and its factory value | `static/configuracion-de-fabrica.json`, `estado.fabrica` (`estado.js`), the module that reads it, `configuracion.js` (`CLAVES_AJUSTES`, `configuracionCambiada`) |
 | packaging, CI | `aurora_exam_splitter.spec`, `.github/workflows/` (builds on each version tag, a smoke test of the frozen app first) |

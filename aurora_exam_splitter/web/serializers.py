@@ -20,7 +20,7 @@ def orden_modelo(nombre: str) -> tuple:
 def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None,
                    grupos: dict[str, str] | None = None, *, salida: str = "moodle") -> dict:
     """`modelos`: each exam's model by start page (two models or more given
-    as originals, web.app.modelos_por_examen); none otherwise. `grupos`:
+    as originals, web.modelos.modelos_por_examen); none otherwise. `grupos`:
     each student's class group (the course table, core/groups.py), or
     none when it wasn't given. `salida`: what the Moodle tables make
     (AppState.salida) -- only with the assignment's table can a Moodle id
@@ -157,7 +157,7 @@ def serialize_blank_pages(paginas: BlankPages, plan: SplitPlan, *, modelos: dict
     exam models or more -- by model (`modelos`: each exam's model file by
     start page), kinds found in exams of several models (a formula sheet,
     an unprinted cover back) under "Todos los exámenes", each model under
-    its name (`nombres_modelo`: file -> name, web.app.nombres_de_originales;
+    its name (`nombres_modelo`: file -> name, web.modelos.nombres_de_originales;
     else the file's); and per exam, the offered answer-sheet faces. Only blank and doubtful pages are offered
     (BlankPages.candidates)."""
     modelos = modelos or {}

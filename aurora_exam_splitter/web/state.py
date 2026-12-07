@@ -152,7 +152,7 @@ class UploadState(ReviewState):
     palabras_modelo: list[str] = field(default_factory=list)
     lineas_paginas: dict[int, list] = field(default_factory=dict)
     # The covers' model words read for one set of splits and words
-    # (web.app.lecturas_palabras): every plan response needs them, and
+    # (web.modelos.lecturas_palabras): every plan response needs them, and
     # reading them again took most of a click with 349 exams.
     cache_palabras: tuple[tuple, dict] | None = None
     # Undo (POST /api/deshacer): before each change on a review screen, a

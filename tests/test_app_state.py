@@ -1,3 +1,5 @@
+import copy
+import dataclasses
 import threading
 import time
 
@@ -105,3 +107,38 @@ def test_forget_exam_survives_reset_upload_until_asked(nuevo_estado):
     assert estado.enunciado_recordado == {"reverso_portada": False}  # the next group of the same exam
     estado.forget_exam()
     assert estado.enunciado_recordado == {}
+
+
+def test_reset_upload_puts_every_upload_field_back_to_its_default(nuevo_estado):
+    """Every field declared on UploadState (ReviewState's included) goes
+    back to its default -- a new field is reset with nothing else to add --
+    while what outlives an upload stays."""
+    estado = nuevo_estado()
+    limpio = state_module.UploadState()
+    for f in dataclasses.fields(state_module.UploadState):
+        if f.name not in ("pdf", "plan", "paginas_blanco"):  # need real objects; covered below as None
+            setattr(estado, f.name, {"x": 1} if isinstance(getattr(limpio, f.name), dict) else ["x"])
+    estado.enunciado_recordado = {"reverso_portada": False}
+    estado.numero_deshacer = 7
+    estado.reset_upload()
+    for f in dataclasses.fields(state_module.UploadState):
+        assert getattr(estado, f.name) == getattr(limpio, f.name), f.name
+    assert estado.enunciado_recordado == {"reverso_portada": False} and estado.numero_deshacer == 7
+
+
+def test_undo_restores_every_review_field(nuevo_estado):
+    """review_snapshot / restore_review walk ReviewState's fields: each one
+    changed after the copy comes back as it was (a new review field is
+    undoable with nothing else to add)."""
+    estado = nuevo_estado()
+    nombres = [f.name for f in dataclasses.fields(state_module.ReviewState)
+               if f.name not in ("plan", "paginas_blanco")]  # their own snapshots: the web tests
+    for k, nombre in enumerate(nombres):
+        valor = getattr(estado, nombre)
+        valor.update({k: 0.5} if isinstance(valor, dict) else {k})
+    antes = {n: copy.deepcopy(getattr(estado, n)) for n in nombres}
+    copia = estado.review_snapshot()
+    for nombre in nombres:
+        getattr(estado, nombre).clear()  # in place: the copy mustn't share it
+    estado.restore_review(copia)
+    assert {n: getattr(estado, n) for n in nombres} == antes

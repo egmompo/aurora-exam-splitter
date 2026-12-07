@@ -5,10 +5,12 @@ single shared state object guarded by a lock is enough -- no database, no
 per-session storage.
 """
 
+import copy
 import shutil
 import tempfile
 import threading
 import time
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -65,100 +67,154 @@ def limpiar_directorios_huerfanos(excluir: Path, umbral_segundos: int = ORPHAN_S
             shutil.rmtree(ruta, ignore_errors=True)
 
 
-class AppState:
+@dataclass(eq=False)
+class ReviewState:
+    """What the review screens can change -- undo (POST /api/deshacer) copies
+    and restores these fields, every one of them (`review_snapshot`): a new
+    field here is undoable with nothing else to add."""
+
+    plan: SplitPlan | None = None
+    # page -> its header's similarity to the reference covers'
+    # (core/cover_look.py): the splits screen's second opinion; split edits
+    # recompute it against the median of the current splits.
+    aspecto_portada: dict[int, float] = field(default_factory=dict)
+    # The models screen's choices: start page -> model (None: "Sin
+    # modelo"); kept across split edits, used only for current splits.
+    modelos_elegidos: dict[int, str | None] = field(default_factory=dict)
+    # Exams whose chosen model differs from the one read, confirmed by
+    # pressing it again (no longer amber).
+    modelos_confirmados: set[int] = field(default_factory=set)
+    # The splits the user clicked (their look decided by the click).
+    cortes_revisados: set[int] = field(default_factory=set)
+    # The splits screen's cards the user confirmed as they are
+    # («Confirmar»): none of their ambers shows any more.
+    cortes_confirmados: set[int] = field(default_factory=set)
+    # The review of blank pages for the current splits; rebuilt (and its
+    # choices dropped) when the splits change.
+    paginas_blanco: BlankPages | None = None
+
+    def review_snapshot(self) -> dict:
+        """Every review field, copied: the plan and the blank-pages review
+        by their own snapshots, the rest shallow-copied."""
+        copia: dict = {}
+        for f in fields(ReviewState):
+            valor = getattr(self, f.name)
+            if isinstance(valor, SplitPlan):
+                copia[f.name] = valor.snapshot()
+            elif isinstance(valor, BlankPages):
+                copia[f.name] = (valor, valor.choices_snapshot())
+            else:
+                copia[f.name] = copy.copy(valor)
+        return copia
+
+    def restore_review(self, copia: dict) -> None:
+        """Puts back a review_snapshot. The plan is restored in place; a
+        blank-pages review taken before there was one stays as it is (it
+        follows the splits: re-scored when they differ)."""
+        for f in fields(ReviewState):
+            valor = copia[f.name]
+            if f.name == "plan":
+                if valor is not None and self.plan is not None:
+                    self.plan.restore(valor)
+            elif f.name == "paginas_blanco":
+                if valor is not None:
+                    revision, elecciones = valor
+                    revision.restore_choices(elecciones)
+                    self.paginas_blanco = revision
+            else:
+                setattr(self, f.name, copy.copy(valor))
+
+
+@dataclass(eq=False)
+class UploadState(ReviewState):
+    """Everything about one upload: declared once here, with its default --
+    reset_upload() puts every field back (a new field is reset with nothing
+    else to add). What outlives an upload lives on AppState itself."""
+
+    pdf: PdfSource | None = None
+    # The scanned exam PDFs as uploaded, joined into pdf in this order:
+    # (file name, its first page in the joined PDF).
+    escaneos: list[tuple[str, int]] = field(default_factory=list)
+    # The candidates for each exam (core/name_reader.py): the assignment's
+    # table students, else the course table's, else none (the exams are
+    # only split: see `salida`).
+    roster: list[Student] = field(default_factory=list)
+    # The assignment's table ("Tabla de la tarea", optional): Moodle's
+    # participant ids, for folders ready for bulk upload.
+    moodle_map: dict[str, str] = field(default_factory=dict)
+    moodle_names: dict[str, str] = field(default_factory=dict)
+    # The course table ("Tabla de grupos", optional): id_alumno -> class
+    # group (core/groups.py), a folder or ZIP per group.
+    grupos: dict[str, str] = field(default_factory=dict)
+    # The words that tell the exam's models apart (upload screen,
+    # core/model_words.py), and every candidate page's OCR lines from
+    # detection, where they're read -- again on every split edit.
+    palabras_modelo: list[str] = field(default_factory=list)
+    lineas_paginas: dict[int, list] = field(default_factory=dict)
+    # The covers' model words read for one set of splits and words
+    # (web.app.lecturas_palabras): every plan response needs them, and
+    # reading them again took most of a click with 349 exams.
+    cache_palabras: tuple[tuple, dict] | None = None
+    # Undo (POST /api/deshacer): before each change on a review screen, a
+    # copy of the review fields (review_snapshot), numbered; the browser's
+    # undo history keeps those numbers (AppState.numero_deshacer).
+    deshacer: list[tuple[int, dict]] = field(default_factory=list)
+    # Leaving blank pages out (upload screen's options, core/blank_pages.py):
+    # the statement beyond the cover, and unused answer-sheet faces.
+    quitar_enunciado: bool = False
+    quitar_hojas: bool = False
+    # page -> its darkness array (blank_pages.DPI) as PNG bytes: measured
+    # once during detection, re-scored whenever the splits change.
+    oscuridades: dict[int, bytes] = field(default_factory=dict)
+    thumbnails: dict[int, bytes] = field(default_factory=dict)  # pre-rendered during the "processing" step
+    # page -> (x0, x1) horizontal ink extent of its header crop, measured in
+    # the same pass; the assign screen trims the blank side margins to the
+    # union of these over the current exam start pages.
+    extensiones_tinta: dict[int, tuple[float, float]] = field(default_factory=dict)
+    # Each candidate page's look and the reference look(s) detection
+    # started from: split edits recompute aspecto_portada against the
+    # median of the current splits (cover_look.consensus).
+    huellas_portada: dict[int, Any] = field(default_factory=dict)
+    anclas_portada: list = field(default_factory=list)
+    # The exam's original PDFs (optional): (file name, saved path), and each
+    # scanned page's match among their pages (core/originals.py) -- each
+    # exam's model, one ZIP per model.
+    originales: list[tuple[str, Path]] = field(default_factory=list)
+    # Other printed sheets handed in with the exam (a formula sheet,
+    # tables...): matched like the originals, never a model nor a cover.
+    extras: list[tuple[str, Path]] = field(default_factory=list)
+    coincidencias: dict[int, PageMatch] = field(default_factory=dict)
+    # The main ZIPs: one, or one per class group and/or exam model --
+    # ((group or None, model or None), path) -- ready for Moodle.
+    zips: list[tuple[tuple[str | None, str | None], Path]] = field(default_factory=list)
+    # Separate from the main ZIPs on purpose -- see exporter.write_special_cases()'s
+    # docstring for why unassigned/no-Moodle-id exams never go in the
+    # same zip as the real, Moodle-ready submissions. None until (and
+    # unless) a confirm actually produces at least one special case.
+    zip_casos_especiales_path: Path | None = None
+
+
+class AppState(UploadState):
+    """The one session: the current upload's state (UploadState) plus what
+    outlives uploads -- the process (lock, work folder, OCR engine,
+    progress, the detection thread) and what the session remembers of
+    the exam (enunciado_recordado)."""
+
     def __init__(self):
+        UploadState.__init__(self)
         self.lock = threading.Lock()
         self.last_activity = time.time()
         self.shutdown_requested = False
 
         self.work_dir = Path(tempfile.mkdtemp(prefix=WORK_DIR_PREFIX))
 
-        self.pdf: PdfSource | None = None
-        # The scanned exam PDFs as uploaded, joined into self.pdf in this
-        # order: (file name, its first page in the joined PDF).
-        self.escaneos: list[tuple[str, int]] = []
-        # The candidates for each exam (core/name_reader.py): the
-        # assignment's table students, else the course table's, else none
-        # (the exams are only split: see `salida`).
-        self.roster: list[Student] = []
-        # The assignment's table ("Tabla de la tarea", optional): Moodle's
-        # participant ids, for folders ready for bulk upload.
-        self.moodle_map: dict[str, str] = {}
-        self.moodle_names: dict[str, str] = {}
-        # The course table ("Tabla de grupos", optional): id_alumno -> class
-        # group (core/groups.py), a folder or ZIP per group.
-        self.grupos: dict[str, str] = {}
-        # The words that tell the exam's models apart (upload screen,
-        # core/model_words.py), and every candidate page's OCR lines from
-        # detection, where they're read -- again on every split edit.
-        self.palabras_modelo: list[str] = []
-        self.lineas_paginas: dict[int, list] = {}
-        # The models screen's choices: start page -> model (None: "Sin
-        # modelo"); kept across split edits, used only for current splits.
-        self.modelos_elegidos: dict[int, str | None] = {}
-        # Exams whose chosen model differs from the one read, confirmed by
-        # pressing it again (no longer amber).
-        self.modelos_confirmados: set[int] = set()
-        # The covers' model words read for one set of splits and words
-        # (web.app.lecturas_palabras): every plan response needs them, and
-        # reading them again took most of a click with 349 exams.
-        self.cache_palabras: tuple[tuple, dict] | None = None
-        # Undo (POST /api/deshacer): before each change on a review screen,
-        # a copy of everything it can change, numbered; the browser's undo
-        # history keeps those numbers. And the splits the user clicked
-        # (their look's doubt no longer amber).
-        self.deshacer: list[tuple[int, dict]] = []
-        self.numero_deshacer = 0
-        self.cortes_revisados: set[int] = set()
-        # The splits screen's cards the user confirmed as they are
-        # («Confirmar»): none of their ambers shows any more.
-        self.cortes_confirmados: set[int] = set()
-        # Leaving blank pages out (upload screen's options, core/blank_pages.py):
-        # the statement beyond the cover, and unused answer-sheet faces.
-        self.quitar_enunciado = False
-        self.quitar_hojas = False
         # The statement pages' keep/remove choices made on the cleaning
         # screen (blank-page kind -> remove), kept across uploads -- the
         # next group of the same exam starts from them
         # (BlankPages.carry_kind_choices); forgotten by forget_exam().
         self.enunciado_recordado: dict[str, bool] = {}
-        # page -> its darkness array (blank_pages.DPI) as PNG bytes: measured
-        # once during detection, re-scored whenever the splits change.
-        self.oscuridades: dict[int, bytes] = {}
-        # The review of blank pages for the current splits; rebuilt (and its
-        # choices dropped) when the splits change.
-        self.paginas_blanco: BlankPages | None = None
-        self.plan: SplitPlan | None = None
-        self.thumbnails: dict[int, bytes] = {}  # pre-rendered during the "processing" step
-        # page -> (x0, x1) horizontal ink extent of its header crop, measured in
-        # the same pass; the assign screen trims the blank side margins to the
-        # union of these over the current exam start pages.
-        self.extensiones_tinta: dict[int, tuple[float, float]] = {}
-        # page -> its header's similarity to the reference covers' (core/cover_look.py):
-        # the splits screen's second opinion.
-        self.aspecto_portada: dict[int, float] = {}
-        # Each candidate page's look and the reference look(s) detection
-        # started from: split edits recompute aspecto_portada against the
-        # median of the current splits (cover_look.consensus).
-        self.huellas_portada: dict[int, Any] = {}
-        self.anclas_portada: list = []
-        # The exam's original PDFs (optional, with quitar_enunciado): (file
-        # name, saved path), and each scanned page's match among their pages
-        # (core/originals.py) -- each exam's model, one ZIP per model.
-        self.originales: list[tuple[str, Path]] = []
-        # Other printed sheets handed in with the exam (a formula sheet,
-        # tables...): matched like the originals, never a model nor a cover.
-        self.extras: list[tuple[str, Path]] = []
-        self.coincidencias: dict[int, PageMatch] = {}
-
-        # The main ZIPs: one, or one per class group and/or exam model --
-        # ((group or None, model or None), path) -- ready for Moodle.
-        self.zips: list[tuple[tuple[str | None, str | None], Path]] = []
-        # Separate from the main ZIPs on purpose -- see exporter.write_special_cases()'s
-        # docstring for why unassigned/no-Moodle-id exams never go in the
-        # same zip as the real, Moodle-ready submissions. None until (and
-        # unless) a confirm actually produces at least one special case.
-        self.zip_casos_especiales_path: Path | None = None
+        # Undo numbers never repeat, across uploads too.
+        self.numero_deshacer = 0
 
         self._ocr_engine = None  # lazily built, cached for the life of the process
         self._ocr_engine_lock = threading.Lock()
@@ -237,36 +293,10 @@ class AppState:
         return "moodle" if self.moodle_map else "curso"
 
     def reset_upload(self) -> None:
+        """A new upload: every UploadState field back to its default."""
         if self.pdf is not None:
             self.pdf.close()
-        self.pdf = None
-        self.escaneos = []
-        self.roster = []
-        self.moodle_map = {}
-        self.moodle_names = {}
-        self.grupos = {}
-        self.quitar_enunciado = False
-        self.quitar_hojas = False
-        self.oscuridades = {}
-        self.paginas_blanco = None
-        self.plan = None
-        self.thumbnails = {}
-        self.extensiones_tinta = {}
-        self.aspecto_portada = {}
-        self.huellas_portada = {}
-        self.anclas_portada = []
-        self.lineas_paginas = {}
-        self.modelos_elegidos = {}
-        self.modelos_confirmados = set()
-        self.cache_palabras = None
-        self.deshacer = []
-        self.cortes_revisados = set()
-        self.cortes_confirmados = set()
-        self.originales = []
-        self.extras = []
-        self.coincidencias = {}
-        self.zips = []
-        self.zip_casos_especiales_path = None
+        UploadState.__init__(self)
         self.set_progress({"etapa": STAGE_IDLE})
         self.upload_generation += 1
 

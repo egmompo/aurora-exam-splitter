@@ -461,16 +461,9 @@ def create_app() -> tuple[Flask, AppState]:
     # confirmed).
 
     def _instantanea() -> dict:
-        blancas = state.paginas_blanco
-        return {
-            "plan": state.plan.snapshot() if state.plan is not None else None,
-            "aspecto": state.aspecto_portada,
-            "modelos": dict(state.modelos_elegidos),
-            "modelos_confirmados": set(state.modelos_confirmados),
-            "revisados": set(state.cortes_revisados),
-            "confirmados": set(state.cortes_confirmados),
-            "blancas": (blancas, blancas.choices_snapshot()) if blancas is not None else None,
-        }
+        """Before a change on a review screen: every review field
+        (web.state.ReviewState)."""
+        return state.review_snapshot()
 
     def _guardar(instantanea: dict) -> int:
         state.numero_deshacer += 1
@@ -489,18 +482,9 @@ def create_app() -> tuple[Flask, AppState]:
                 return _error("Ese cambio ya no se puede deshacer.")
             instantanea = state.deshacer[k][1]
             del state.deshacer[k:]
-            if instantanea["plan"] is not None:
-                state.plan.restore(instantanea["plan"])
-            state.aspecto_portada = instantanea["aspecto"]
-            state.modelos_elegidos = instantanea["modelos"]
-            state.modelos_confirmados = instantanea["modelos_confirmados"]
-            state.cortes_revisados = instantanea["revisados"]
-            state.cortes_confirmados = instantanea["confirmados"]
-            if instantanea["blancas"] is not None:
-                revision, elecciones = instantanea["blancas"]
-                revision.restore_choices(elecciones)
-                state.paginas_blanco = revision
-                _recordar_enunciado(revision)
+            state.restore_review(instantanea)
+            if instantanea["paginas_blanco"] is not None and state.paginas_blanco is not None:
+                _recordar_enunciado(state.paginas_blanco)
         return jsonify({"ok": True, "plan": _plan(), "aspecto_portada": _aspecto()})
 
     def _aspecto() -> dict[str, str]:

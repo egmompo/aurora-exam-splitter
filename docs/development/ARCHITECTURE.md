@@ -130,7 +130,7 @@ have the details.
 | Module | What it does |
 |---|---|
 | `app.py` | Flask routes (section 4), the detection job (`_ejecutar_deteccion`), the shared builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
-| `state.py` | `AppState`: everything about the current run, in memory; progress with its own lock; stopping a detection (`stop_detection`); what's kept across uploads (`enunciado_recordado`, until `forget_exam`); the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
+| `state.py` | `AppState`: the session, in memory. One upload's state is declared once, as the fields of `UploadState` (reset whole by `reset_upload`); what the review screens can change is its `ReviewState` part (undo copies every field: `review_snapshot` / `restore_review`); `AppState` itself holds what outlives an upload -- progress with its own lock, stopping a detection (`stop_detection`), the remembered statement choices (`enunciado_recordado`, until `forget_exam`), the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
 | `serializers.py` | `SplitPlan` and `BlankPages` to the JSON the frontend reads |
 
 ### Entry points and support

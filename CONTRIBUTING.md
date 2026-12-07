@@ -133,7 +133,21 @@ Bump `version` in `pyproject.toml` to match.
   background (WCAG AA) -- check a new colour token.
 - One rule on every review screen: a click changes (a split, a switch),
   and an amber card's «Confirmar» accepts it as it is. Never a click that
-  changes on one card and confirms on another.
+  changes on one card and confirms on another. «Confirmar» is for the
+  app's own choices: a click against clear evidence (a split on a page
+  that plainly isn't a cover, a model other than the one read) is warned
+  about in amber; on the splits screen a clicked page gets no «Confirmar»
+  at all, and on the models screen pressing the chosen model again
+  confirms it.
+- Settings (review mode, cleaning and download options, sort orders)
+  start from `static/configuracion-de-fabrica.json` at every launch; the
+  code reads them through `estado.fabrica` when nothing is kept, never
+  from a default of its own. A new setting goes in that file, in
+  `estado.fabrica`, and in `configuracion.js` (what the reset clears and
+  checks).
+- Background work (the analysis) checks, in its progress callback, that
+  its upload is still current, and stops when it isn't
+  (`AppState.stop_detection`).
 - Every card warning has an explanation, and every screen its help, in
   `textos-ayuda.js`; keep them in step with `docs/TUTORIAL.md`. In a
   screen's help, each item names what it highlights on hover

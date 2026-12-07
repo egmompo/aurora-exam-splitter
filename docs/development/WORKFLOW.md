@@ -150,9 +150,11 @@ avisos», that opens it.
 - Amber is the **look's second opinion**: a split that doesn't look like a
   cover, a page without one that does, or a doubtful look. Recomputed
   against the median cover of the current splits after every edit (no OCR).
-  A click on a page settles its look (the click is the decision); a
-  misclick that removes a real exam's split shows as the joined exam's
-  page count, below.
+  A click on a page decides it: a doubtful look is settled; a split added
+  on a page that plainly isn't a cover, or removed from one that plainly
+  is, stays amber as a warning, with no «Confirmar» on that page
+  («Confirmar» is for Aurora's own choices). A misclick that removes a
+  real exam's split also shows as the joined exam's page count, below.
 - An exam at least double or at most half the median length is amber too,
   saying which way and the usual length.
 - Each edit proposes the students again from scratch (only newly needed line
@@ -173,7 +175,9 @@ modelo".
   user's words. No new OCR.
 - A model original is named after what its covers print ("Modelo B"),
   else after its file; models are listed by name.
-- The choices are kept per exam start page.
+- The choices are kept per exam start page. A model chosen other than the
+  one read stays amber («No es el leído») until pressed again: a misclick
+  shows.
 
 ## Asignar estudiantes (with a Moodle table)
 

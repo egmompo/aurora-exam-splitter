@@ -82,10 +82,10 @@ in-memory `AppState` (`web/state.py`).
 | splits | (cards appear) | `revision.js` | `GET /api/miniatura/<p>` | thumbnails cached during detection, else `PdfSource.thumbnail` | none |
 | splits | magnifier | `revision.js` | `GET /api/pagina/<p>` | `PdfSource.thumbnail(dpi=110)` | none |
 | models | Continuar on the splits | `main.js` -> `modelos.js` | `GET /api/modelos` | `lecturas_de_modelo` (originals, `read_models` on `lineas_paginas`, choices) | none |
-| models | a model's button | `modelos.js` | `POST /api/modelos/elegir` | the same, with the choice | `modelos_elegidos` |
+| models | a model's button (pressing the marked one again confirms it) | `modelos.js` | `POST /api/modelos/elegir` | the same, with the choice | `modelos_elegidos`, `modelos_confirmados` |
 | students | draw the name zone | `zona-nombre.js` | `GET /api/encabezado/<p>`, `GET /api/zonas-vacias` | `PdfSource.region_image`, `NameZone`, `PdfSource.ink_fraction` | none (the zone lives in the browser) |
 | students | pick a student in "Asignar a…" / "Confirmar" | `asignacion.js` | `POST /api/plan/reasignar` | `SplitPlan.set_assignment` (steals; refills the robbed exam with its best free reading) | `plan` |
-| splits, models, students, cleaning | undo (round button, notice, ⌘Z / Ctrl+Z) | `deshacer.js` -> the screen's redraw | `POST /api/deshacer` | `SplitPlan.restore`, `BlankPages.restore_choices` (the copy each change kept, `_instantanea`) | `plan`, `aspecto_portada`, `modelos_elegidos`, `cortes_revisados`, `paginas_blanco`, `deshacer` |
+| splits, models, students, cleaning | undo (round button, notice, ⌘Z / Ctrl+Z) | `deshacer.js` -> the screen's redraw | `POST /api/deshacer` | `SplitPlan.restore`, `BlankPages.restore_choices` (the copy each change kept, `_instantanea`) | `plan`, `aspecto_portada`, `modelos_elegidos`, `modelos_confirmados`, `cortes_revisados`, `paginas_blanco`, `deshacer` |
 | students | search a student | `buscar-alumno.js` | none | none (the plan already loaded) | none |
 | cleaning | open ("Limpieza de los PDF") | `blancas.js` | `GET /api/paginas-blanco` | re-scores (`paginas_en_blanco`) if the splits changed since detection | `paginas_blanco` |
 | cleaning | (cards, magnifier) | `blancas.js` | `GET /api/pagina-contraste/<p>` | `PdfSource.contrast_image` | none |
@@ -417,8 +417,11 @@ hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
 | Uploaded files, output folders, ZIPs | `AppState.work_dir` (a temp dir per run) | "Salir", idle timeout, or the next start's orphan sweep (older than 2 h) |
 | The plan, OCR lines, thumbnails, darkness, blank-page choices | `AppState` (memory) | the next upload (`reset_upload`) or quitting |
 | The OCR engine | `AppState` (memory), one per process | quitting |
-| Name zone, header height, cleaning options, review mode, download options, which "Cómo funciona" folds were seen | the browser (`localStorage`) | the user clears them |
-| The models step's choices | `AppState.modelos_elegidos` (memory) | the next upload |
+| Settings: review mode, cleaning options, download options, the cleaning screen's order | the browser (`localStorage`, `aurora-…` keys), starting from `static/configuracion-de-fabrica.json` | the app's next launch (`configuracion.js`), or «Restablecer la configuración» |
+| Name zone, header height, which "Cómo funciona" folds were seen, «Más opciones» open | the browser (`localStorage`) | the app's next launch; the name zone also with «Quitar los archivos cargados» |
+| The models step's choices | `AppState.modelos_elegidos`, `modelos_confirmados` (memory) | the next upload |
+| The statement choices, for the next group of the same exam | `AppState.enunciado_recordado` (memory) | «Quitar los archivos cargados» or quitting |
+| The course table, originals, model words | the browser (the files chosen), sent again with each upload | «Quitar los archivos cargados» or a reload |
 
 ## 7. Where to change things
 
@@ -433,4 +436,5 @@ hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
 | what's exported and how it's named | `exporter.py`, `ids.py` |
 | a screen | its JS module (section 3) + `index.html` + `style.css` tokens; HUD rows in `avisos.js`; its help in `textos-ayuda.js` |
 | a new API call | `web/app.py` route + the screen's JS, then regenerate this file |
+| a setting and its factory value | `static/configuracion-de-fabrica.json`, `estado.fabrica` (`estado.js`), the module that reads it, `configuracion.js` (`CLAVES_AJUSTES`, `configuracionCambiada`) |
 | packaging, CI | `aurora_exam_splitter.spec`, `.github/workflows/` (builds on each version tag, a smoke test of the frozen app first) |

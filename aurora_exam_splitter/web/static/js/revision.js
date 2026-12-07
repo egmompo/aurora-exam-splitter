@@ -78,11 +78,11 @@ export function renderizarRevision() {
     // cover, a page without one that clearly does, or -- either way -- a
     // doubtful look, said once and the same whether or not it's a split
     // (it used to say "no parece" as a split and "parece" once removed).
-    // Amber: each can be fine. A click on a page is the user's decision: it
+    // Amber: each can be fine. A click on a page decides it: it
     // settles a doubtful look, and a choice against a clear one (a split on
     // a page that plainly isn't a cover, or removed from one that plainly
     // is) is only warned about, with no «Confirmar» -- that's for Aurora's
-    // own choices; the user already decided.
+    // own choices; the click already decided.
     const decidida = revisados.has(pagina);
     const visto = estado.aspectoPortada[pagina];
     const aspecto = confirmado || (decidida && visto === "dudosa") ? null : visto;
@@ -153,7 +153,7 @@ export function renderizarRevision() {
     // on the card (which adds or removes a split) -- on the row of the last
     // warning, after its ⓘ, as on every screen. It's for Aurora's choices:
     // a page the user clicked only warns (what follows from that click --
-    // its look, the exam's length -- is the user's decision).
+    // its look, the exam's length -- was chosen by the click).
     if (!sinEstudiante && !decidida && (atipico || noPareceportada || pareceportada || portadaDudosa || antesDelPrimero)) {
       lineas.at(-1)[4] = true;
     }

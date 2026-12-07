@@ -812,7 +812,7 @@ def create_app() -> tuple[Flask, AppState]:
         except (TypeError, ValueError) as exc:
             return _error(str(exc))
         _aspecto_tras_editar()
-        state.cortes_revisados.add(int(pagina.get("pagina")))  # the user's decision (revision.js warns)
+        state.cortes_revisados.add(int(pagina.get("pagina")))  # clicked: decided (revision.js warns)
         return jsonify({"ok": True, "plan": _plan(), "aspecto_portada": _aspecto(), "deshacer": _guardar(antes)})
 
     @app.post("/api/plan/eliminar-split")
@@ -826,7 +826,7 @@ def create_app() -> tuple[Flask, AppState]:
         except (TypeError, ValueError) as exc:
             return _error(str(exc))
         _aspecto_tras_editar()
-        state.cortes_revisados.add(int(pagina.get("pagina")))  # the user's decision (revision.js warns)
+        state.cortes_revisados.add(int(pagina.get("pagina")))  # clicked: decided (revision.js warns)
         return jsonify({"ok": True, "plan": _plan(), "aspecto_portada": _aspecto(), "deshacer": _guardar(antes)})
 
     @app.post("/api/plan/confirmar-corte")

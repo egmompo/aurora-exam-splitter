@@ -1404,9 +1404,20 @@ details[open] > summary::before {
   color: var(--color-texto-secundario);
 }
 
-/* A status line's last word and its icon stay together (textoConIcono). */
+/* A warning line's start -- its ⓘ, its reason's icon and the first word --
+   stays together (textoConIcono, conExplicacion). */
 .sin-salto {
   white-space: nowrap;
+}
+
+.sin-salto .icono {
+  margin: 0 0.3em 0 0;
+}
+
+/* A warning with its ⓘ: left-aligned on the card, so each warning's ⓘ and
+   icon start the line, one under the other. */
+.con-explicacion {
+  text-align: left;
 }
 
 /* An icon inline with text (the warning triangle after "Sin ID de
@@ -1434,7 +1445,7 @@ details[open] > summary::before {
 .fila-dudoso {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start; /* its warning is left-aligned (.con-explicacion) */
   gap: 0.6rem;
   flex-wrap: wrap;
   margin-top: 0.25rem;
@@ -1848,9 +1859,6 @@ details[open] > summary::before {
   text-align: left;
 }
 
-#asignaciones .fila-dudoso {
-  justify-content: flex-start;
-}
 
 /* Large: it's read against the handwritten name right above it. The
    student's icon in front and the frame round the picture say at a
@@ -2617,7 +2625,7 @@ body.senalando::after {
   justify-content: center;
   width: 1.4rem;
   height: 1.4rem;
-  margin-left: 0.2rem;
+  margin-right: 0.25rem;
   padding: 0.15rem;
   border: none;
   border-radius: var(--radio-circulo);

@@ -55,14 +55,16 @@ export function icono(nombre, clase = "icono") {
   return `<svg class="${clase}" viewBox="0 0 24 24" ${TRAZO} aria-hidden="true">${ICONOS[nombre]}</svg>`;
 }
 
-// A card's status line: `texto` followed by its reason's icon, the icon
-// kept on the same line as the last word (on a narrow card it otherwise
-// wrapped onto a line of its own).
+// A card's status line: its reason's icon, then `texto` -- the icon first,
+// so two warnings on one card read as two, each saying its kind before
+// its words; kept on the same line as the first word (on a narrow card it
+// otherwise sat on a line of its own). The ⓘ goes in front of it
+// (explicaciones.js conExplicacion).
 export function textoConIcono(elemento, texto, nombre) {
-  const corte = texto.lastIndexOf(" ") + 1;
-  const final = document.createElement("span");
-  final.className = "sin-salto";
-  final.textContent = texto.slice(corte);
-  final.insertAdjacentHTML("beforeend", icono(nombre));
-  elemento.replaceChildren(texto.slice(0, corte), final);
+  const corte = texto.indexOf(" ") + 1 || texto.length;
+  const inicio = document.createElement("span");
+  inicio.className = "sin-salto";
+  inicio.innerHTML = icono(nombre);
+  inicio.append(texto.slice(0, corte));
+  elemento.replaceChildren(inicio, texto.slice(corte));
 }

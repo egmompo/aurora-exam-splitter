@@ -39,7 +39,7 @@ flowchart TD
   asignacion -.->|no Moodle table: no names, skipped| blancas
   asignacion -->|cleaning option on| blancas --> confirmar
   asignacion -->|no option, or review "mínima" / "nadie al volante"| confirmar
-  confirmar -->|"Empezar de nuevo"| subir
+  confirmar -->|"Volver a la pantalla principal"| subir
 ```
 
 The side list numbers the steps a run has (`pasos.js`), so steps 4 on vary.
@@ -68,11 +68,15 @@ in-memory `AppState` (`web/state.py`).
 |---|---|---|---|---|---|
 | upload | drop a file | `subir.js` | `POST /api/inspeccionar` | `PdfSource`, `read_moodle_map` or `read_course` (checks one file, stores nothing) | none |
 | upload | drop scanned PDFs, reorder them | `subir.js` | `POST /api/inspeccionar` per file | `PdfSource` (checks only) | none (the order lives in the browser: by name, or as the arrows left it) |
-| upload | drop originals / other sheets | `subir.js` | `POST /api/inspeccionar` | `PdfSource` (checks only) | none (kept in the browser, also on "Empezar de nuevo") |
-| upload | "Analizar" | `subir.js` | `POST /api/subir` | `students_from_moodle`, `read_moodle_map`, `read_course` (each table optional), `join_pdfs` (several scans), `PdfSource` | `reset_upload()` (bumps `upload_generation`), `pdf`, `escaneos`, `roster`, `moodle_map`, `moodle_names`, `grupos`, `palabras_modelo`, blank-page options, `originales` |
+| upload | drop originals / other sheets | `subir.js` | `POST /api/inspeccionar` | `PdfSource` (checks only) | none (kept in the browser, also on "Volver a la pantalla principal") |
+| upload | "Analizar" (asks first when a review would be lost) | `subir.js` | `POST /api/subir` (stops a detection still running first, `stop_detection`) | `students_from_moodle`, `read_moodle_map`, `read_course` (each table optional), `join_pdfs` (several scans), `PdfSource` | `reset_upload()` (bumps `upload_generation`), `pdf`, `escaneos`, `roster`, `moodle_map`, `moodle_names`, `grupos`, `palabras_modelo`, blank-page options, `originales` |
 | upload | (right after) | `subir.js` | `GET /api/paginas-candidatas`, `POST /api/detectar` | starts `_ejecutar_deteccion` in a thread | `detection_thread`, `progress` |
+| upload | «Seguir con la revisión» (back from the splits, the same files and options: `firmaEntrada`) | `main.js` | none | none (the plan is still there) | none |
+| upload | «Quitar los archivos cargados» (asks first when a review would be lost) | `subir.js`, `zona-nombre.js` (`olvidarZona`) | `POST /api/quitar-archivos` | `stop_detection`, the output deleted | `reset_upload()`, `forget_exam()` (the remembered statement choices), uploads deleted |
+| upload | «Restablecer la configuración» | `configuracion.js`, `subir.js` (`aplicarConfiguracionSubir`) | none | none | the browser only: the kept settings dropped |
 | processing | (background job) | -- | -- | OCR: `RapidOcrBoundaryDetector.detect` through `detector_lectura_nombres` (the names' band too), thumbnails, ink extents; `NameReader.prepare` (with a Moodle table; else `NoReading`); then `SplitPlan(...)`; options on: `PdfSource.darkness` per page, with originals `Originals.match` on each, `score_pages`, `BlankPages` | at the end, if `upload_generation` is unchanged: `plan`, `thumbnails`, `extensiones_tinta`, `aspecto_portada`, `lineas_paginas`, `oscuridades`, `coincidencias`, `paginas_blanco`, `progress`; pages turned in `pdf` |
 | processing | (polling, ~400 ms) | `procesando.js` | `GET /api/progreso`, then `GET /api/plan` | `serialize_plan` | none |
+| processing | «Cancelar», then «Detener» | `main.js` | `POST /api/detener` | `stop_detection`: the job's progress callbacks raise `_Detenido` at its next page; answers once it stopped | `upload_generation`, `progress` |
 | splits | click a page | `revision.js` | `POST /api/plan/anadir-split` / `/api/plan/eliminar-split` | `SplitPlan.add_split` / `remove_split` (assignment recomputed, manual picks lost: the JS asks first) | `plan` |
 | splits | «Confirmar» on an amber card | `revision.js` | `POST /api/plan/confirmar-corte` | none: the card is fine as it is (no amber of any kind) | `cortes_confirmados` (undoable) |
 | splits | (cards appear) | `revision.js` | `GET /api/miniatura/<p>` | thumbnails cached during detection, else `PdfSource.thumbnail` | none |
@@ -85,10 +89,11 @@ in-memory `AppState` (`web/state.py`).
 | students | search a student | `buscar-alumno.js` | none | none (the plan already loaded) | none |
 | cleaning | open ("Limpieza de los PDF") | `blancas.js` | `GET /api/paginas-blanco` | re-scores (`paginas_en_blanco`) if the splits changed since detection | `paginas_blanco` |
 | cleaning | (cards, magnifier) | `blancas.js` | `GET /api/pagina-contraste/<p>` | `PdfSource.contrast_image` | none |
-| cleaning | click a card or its switch / toolbar | `blancas.js` | `POST /api/paginas-blanco/pagina`, `/api/paginas-blanco/paginas` ("Quitar todas" / "Mantener todas"), `/api/paginas-blanco/tipo`, `/api/paginas-blanco/ninguna`, `/api/paginas-blanco/propuesta` | `BlankPages.set_page`, `set_kind`, `remove_none`, `restore` | `paginas_blanco` |
+| cleaning | click a card or its switch / toolbar | `blancas.js` | `POST /api/paginas-blanco/pagina`, `/api/paginas-blanco/paginas` ("Quitar todas" / "Mantener todas"), `/api/paginas-blanco/tipo`, `/api/paginas-blanco/ninguna`, `/api/paginas-blanco/propuesta` | `BlankPages.set_page`, `set_kind`, `remove_none`, `restore` | `paginas_blanco`; statement choices also in `enunciado_recordado` (the next upload's `BlankPages.carry_kind_choices`) |
 | confirm | "Generar y descargar ZIP" (with the download options: by model/group, one ZIP or one per part) | `confirmar.js` | `POST /api/confirmar` (`separar_modelo`, `separar_grupo`, `un_zip`), then `GET /api/descargar-zip?n=` per main ZIP (and `/api/descargar-zip-casos-especiales`) | `write_moodle_folders` (per group and/or model, or into their folders of one ZIP), `write_special_cases`, `zip_output`, `PdfSource.extract_range` (skipping removed pages) | `zips`, `zip_casos_especiales_path`; files in `work_dir` |
 | confirm | back after generating | `confirmar.js` | `POST /api/confirmar/limpiar` | deletes the output folders and ZIPs | both ZIP paths cleared |
 | any | (page load, for "Acerca de") | `main.js` | `GET /api/version` | `version.app_version` | none |
+| any | (page load, before any setting is read) | `configuracion.js` | `GET /api/configuracion` | `static/configuracion-de-fabrica.json`, this launch's id | none (the browser drops another launch's settings) |
 | any but processing | "Ayuda", hovering an item's name, "Señálamelo", a warning's ⓘ, "Cómo funciona esta pantalla" | `ayuda.js`, `explicaciones.js` (texts: `textos-ayuda.js`) | none | none | the browser only: which folds were seen (`localStorage`) |
 | upload, confirm | "¿Cómo la descargo?", "Cómo subir los ZIP a Moodle": a Moodle guide in the help panel; a click on a screenshot enlarges it | `ayuda.js` (`abrirGuia`), `visor.js` (`abrirImagen`); texts in `textos-ayuda.js` (`GUIAS`), screenshots in `static/ayuda/` | none (static files) | none | none |
 | any | tab open | `confirmar.js` | `POST /api/heartbeat` | resets the idle watchdog | `last_activity` |
@@ -117,7 +122,7 @@ have the details.
 | `name_reader.py` | reads handwritten names: proposal (Hungarian), probabilities (Sinkhorn), doubtful picks, suggestions; with the course table's groups, the group written in the "Grupo" field as extra evidence | OCR lines, roster, a `CtcLineScorer`, optional groups | `Proposal`, probabilities |
 | `split_plan.py` | the plan: splits + who each exam belongs to; manual edits; warnings; page-count outliers; `NoReading`, the proposer with no names (no Moodle table) | splits, roster, Moodle map, a proposer | assignments, unassigned splits, warnings, stats |
 | `originals.py` | each scanned page matched to the page of the exam's originals it was printed from (cheap grid screen, then registration and coverage): each exam's model, unused originals | original pages' darkness, a page's darkness | `PageMatch`, models per exam |
-| `blank_pages.py` | blank pages: page kinds (sides by print; with originals, one statement kind per original page), marks beyond each kind's printed template, the review's choices (the cover's included), printed pages upside down | splits, per-page darkness, originals' matches | kinds, scores, `BlankPages`, pages to turn |
+| `blank_pages.py` | blank pages: page kinds (sides by print; with originals, one statement kind per original page), marks beyond each kind's printed template, the review's choices (the cover's included; statement choices carried from the previous PDF, `carry_kind_choices`), printed pages upside down | splits, per-page darkness, originals' matches | kinds, scores, `BlankPages`, pages to turn |
 | `exporter.py` | the only module that writes output: Moodle folders per student, or PDFs named per student (course table only) or numbered (no table), special cases, ZIP | assignments or numbered ranges, `PdfSource`, pages to skip | folders/PDFs, ZIP path |
 
 ### `web/` -- the local app
@@ -125,7 +130,7 @@ have the details.
 | Module | What it does |
 |---|---|
 | `app.py` | Flask routes (section 4), the detection job (`_ejecutar_deteccion`), the shared builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
-| `state.py` | `AppState`: everything about the current run, in memory; progress with its own lock; the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
+| `state.py` | `AppState`: everything about the current run, in memory; progress with its own lock; stopping a detection (`stop_detection`); what's kept across uploads (`enunciado_recordado`, until `forget_exam`); the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
 | `serializers.py` | `SplitPlan` and `BlankPages` to the JSON the frontend reads |
 
 ### Entry points and support
@@ -147,8 +152,9 @@ have the details.
 | `avisos.js` | splits, models, students, cleaning | information lists (one box, named by what it holds: «Estudiantes sin examen (72)»), the HUD, `desplazarHasta` |
 | `ir-al-final.js` | splits, models, students, cleaning | the go-to-end arrow |
 | `solo-dudoso.js` | splits, models, students, cleaning | the review modes' filter: "moderada" and "mínima" show only a screen's flagged cards (amber and red), with their context (`vecinos`: ±1 card; `contexto`: more cards a flagged one needs -- an unusual exam, from the split before to the split after), "Ver todo" to see the rest; with `huecos` (splits), each hidden stretch as an empty card («··· N páginas sin avisos») that opens it |
-| `subir.js` | upload | drop zones (a checked file as a removable chip; reachable with Tab and Intro, `hacerElegible`), file checks, why "Analizar" is greyed out, "Más opciones" (folded; its title sums up what's set), model words, options, upload and start |
-| `procesando.js` | processing | progress polling; one row and bar per stage; time left per stage (pace over the last 30 units, highest of the last 10 estimates) and in total |
+| `subir.js` | upload | drop zones (a checked file as a removable chip; reachable with Tab and Intro, `hacerElegible`), file checks, why "Analizar" is greyed out, "Más opciones" (folded; its title sums up what's set), model words, options, upload and start; «Seguir con la revisión» when the files and options are those analysed; «Quitar los archivos cargados» |
+| `configuracion.js` | all | the settings: the factory ones at every launch (another launch's dropped) and on «Restablecer la configuración» |
+| `procesando.js` | processing | progress polling; one row and bar per stage; time left per stage (pace over the last 30 units, highest of the last 10 estimates) and in total (in the button row) |
 | `revision.js` | splits | split cards (outlier counts by direction, «Confirmar» on amber ones), second opinion, splits HUD, enlarged page |
 | `zona-nombre.js` | students | name zone drawing, header crops, empty-zone check |
 | `modelos.js` | models | the models step: a grid of cards, each the line its model was read from (framed, cropped from the cover's top; the whole top when nothing was read), one joined control with the models and "Sin modelo", HUD |
@@ -161,7 +167,7 @@ have the details.
 | `textos-ayuda.js` | all but processing | the help's texts: per screen (`AYUDA`), per card warning (`EXPLICACIONES`) and the Moodle guides (`GUIAS`, with their screenshots in `static/ayuda/`, numbers drawn on them); no logic |
 | `buscar-alumno.js` | students | student search |
 | `blancas.js` | cleaning | the cleaning step: statement roles and their folds of pages, answer-sheet faces (bulk "Por revisar" switch, hidden when there's none; sort by marks), each card with its Mantener/Quitar switch and, when amber, «Confirmar» |
-| `confirmar.js` | confirm («Exportar») | summary, generate and download (then the result alone), heartbeat, quit (a closing card) |
+| `confirmar.js` | confirm («Exportar») | summary, generate and download (then the result alone), «Volver a la pantalla principal» (the next group: the course table kept), heartbeat, quit (a closing card) |
 
 ## 4. API routes (*generated*)
 
@@ -172,10 +178,12 @@ What each one takes and returns: its handler's docstring in `web/app.py`.
 |---|---|---|---|
 | POST | `/api/deshacer` | `deshacer` | `deshacer.js` |
 | GET | `/` | `index` | the browser |
+| GET | `/api/configuracion` | `configuracion` | `configuracion.js` |
 | GET | `/api/version` | `version` | `main.js` |
 | POST | `/api/subir` | `subir` | `subir.js` |
 | POST | `/api/inspeccionar` | `inspeccionar` | `subir.js` |
 | POST | `/api/detectar` | `detectar` | `subir.js` |
+| POST | `/api/detener` | `detener` | `main.js` |
 | GET | `/api/progreso` | `progreso` | `procesando.js` |
 | GET | `/api/plan` | `obtener_plan` | `procesando.js` |
 | GET | `/api/paginas-candidatas` | `paginas_candidatas` | `subir.js` |
@@ -200,6 +208,7 @@ What each one takes and returns: its handler's docstring in `web/app.py`.
 | GET | `/api/descargar-zip` | `descargar_zip` | `confirmar.js` |
 | GET | `/api/descargar-zip-casos-especiales` | `descargar_zip_casos_especiales` | `confirmar.js` |
 | POST | `/api/confirmar/limpiar` | `limpiar_confirmacion` | `confirmar.js` |
+| POST | `/api/quitar-archivos` | `quitar_archivos` | `subir.js` |
 | POST | `/api/heartbeat` | `heartbeat` | `confirmar.js` |
 | POST | `/api/salir` | `salir` | `confirmar.js` |
 <!-- /generated:api-routes -->
@@ -303,6 +312,7 @@ flowchart LR
   ayuda["ayuda.js"]
   blancas["blancas.js"]
   buscar_alumno["buscar-alumno.js"]
+  configuracion["configuracion.js"]
   confirmar["confirmar.js"]
   deshacer["deshacer.js"]
   dialogo["dialogo.js"]
@@ -349,6 +359,7 @@ flowchart LR
   main --> ayuda
   main --> blancas
   main --> buscar_alumno
+  main --> configuracion
   main --> confirmar
   main --> deshacer
   main --> dialogo
@@ -384,11 +395,12 @@ flowchart LR
   revision --> solo_dudoso
   revision --> visor
   revision --> zona_nombre
+  subir --> dialogo
   subir --> pasos
   subir --> procesando
 ```
 
-Not drawn: `estado.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `confirmar`, `deshacer`, `ir-al-final`, `main`, `modelos`, `pasos`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
+Not drawn: `estado.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `configuracion`, `confirmar`, `deshacer`, `ir-al-final`, `main`, `modelos`, `pasos`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
 Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `deshacer`, `explicaciones`, `ir-al-final`, `main`, `modelos`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
 <!-- /generated:js-deps -->
 

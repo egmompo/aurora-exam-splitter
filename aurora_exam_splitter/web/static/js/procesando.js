@@ -224,7 +224,7 @@ function restanteTotal(ahora) {
 function pintarTotal(ahora) {
   const total = document.getElementById("tiempo-total");
   const ms = filasEtapa.length > 1 ? restanteTotal(ahora) : null; // one stage: its own line says it
-  total.textContent = textoRestante(ms, "Tiempo restante en total");
+  total.textContent = textoRestante(ms, "En total");
 }
 
 // Simulated in-between progress. Only odd pages are actually analyzed

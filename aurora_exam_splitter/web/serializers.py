@@ -219,6 +219,8 @@ def serialize_blank_pages(paginas: BlankPages, plan: SplitPlan, *, modelos: dict
     return {
         "opciones": {"enunciado": paginas.statement, "hojas": paginas.sheets},
         "con_originales": con_originales,
+        # Some statement choice came from the previous PDF of the session.
+        "enunciado_como_antes": paginas.carried_kinds(),
         # The cover: kept unless the user removes every one (they carry the
         # student's name and grade).
         "portada": {"pagina_ejemplo": portadas[0], "num_examenes": len(portadas), "quitar": paginas.covers_removed()}

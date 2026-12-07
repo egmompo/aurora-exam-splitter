@@ -288,3 +288,32 @@ def test_upside_down_printed_cover_backs_are_found_by_the_others():
     assert upside_down_cover_backs(cortes, total, paginas.__getitem__) == [5]
     blancos = [_pagina(impreso=False)] * total
     assert upside_down_cover_backs(cortes, total, blancos.__getitem__) == []
+
+
+def test_the_previous_pdfs_statement_choices_carry_over_but_never_the_covers():
+    """The next group of the same exam starts from the statement choices
+    made on the previous PDF (kinds by name); the covers are asked again."""
+    anterior = _revision()
+    anterior.set_kind(PageKind.COVER_BACK, False)
+    anterior.set_kind(PageKind.COVER, True)
+    assert anterior.kind_choices() == {PageKind.COVER_BACK: False}
+
+    siguiente = _revision()
+    assert not siguiente.carried_kinds()
+    siguiente.carry_kind_choices({**anterior.kind_choices(), "otro-tipo": True})
+    assert siguiente.carried_kinds()
+    assert not siguiente.kind_removed(PageKind.COVER_BACK)
+    assert not siguiente.covers_removed()
+    # Back to the proposal: Aurora's suggestion, and no "as before" any more.
+    siguiente.restore()
+    assert siguiente.kind_removed(PageKind.COVER_BACK)
+    assert not siguiente.carried_kinds()
+
+
+def test_carried_choices_come_back_with_undo():
+    revision = _revision()
+    revision.carry_kind_choices({PageKind.COVER_BACK: False})
+    antes = revision.choices_snapshot()
+    revision.restore()
+    revision.restore_choices(antes)
+    assert revision.carried_kinds() and not revision.kind_removed(PageKind.COVER_BACK)

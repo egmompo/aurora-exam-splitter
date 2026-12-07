@@ -57,10 +57,23 @@ PDF is in). A side list shows this run's steps from here on.
 - The tables decide what the run will produce (and whether names are read):
   none → numbered PDFs; the course table only → one PDF per student, by
   group; the assignment's table → folders for Moodle's bulk upload.
+- Back from the splits screen with the same files and options (compared by
+  name, size and date), "Seguir con la revisión" returns to the review; the
+  analysis isn't repeated. "Analizar" asks first when a review would be lost.
+- "Quitar los archivos cargados" empties every box and deletes the uploads
+  on the server, with the review and what the session remembered of the
+  exam (the statement choices, the name zone).
+- **Settings** (review mode, cleaning and download options...): every
+  launch starts from the factory ones (`static/configuracion-de-fabrica.json`);
+  changes last until the app closes (a reload keeps them), or until
+  "Restablecer la configuración".
 
 ## 2. Procesando
 
 One row and bar per stage. Which stages run depends on the files and options.
+"Cancelar" asks first, then stops the analysis: it ends at the next page
+(the page being read can't be interrupted), and the next analysis waits for
+it, so nothing of it carries over.
 
 ### 2a. "Buscar las portadas" (always)
 
@@ -185,7 +198,10 @@ flips a page's switch; «Confirmar» keeps a doubtful page as its switch says.
 
 **Underneath:** the darkness measured in 2c; if the splits changed, every
 page is re-scored for the new exams (seconds). Thumbnails have their
-contrast stretched so faint pencil shows.
+contrast stretched so faint pencil shows. The statement choices are kept for
+the session: the next upload's statement pages of the same kind (the same
+original page, or the cover's back without originals) start from them, with
+a note «Como en el PDF anterior»; the cover's removal is asked every time.
 
 ## Exportar (the confirm step)
 
@@ -199,7 +215,11 @@ descargar ZIP".
   zipped.
 - Exams without a student (or, for Moodle, without a Moodle id) go to a
   separate "casos especiales" ZIP. Exams without a model go to "Sin modelo".
-- "Volver" or "Empezar de nuevo" delete what was generated.
+- "Volver" or "Volver a la pantalla principal" delete what was generated.
+  "Volver a la pantalla principal" is for the next group of the same exam:
+  the scans and the assignment's table go (one per Moodle assignment); the
+  course table, originals, model words, statement choices and name zone
+  stay.
 
 ## When it ends
 

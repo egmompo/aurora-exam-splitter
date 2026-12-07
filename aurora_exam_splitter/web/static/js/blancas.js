@@ -86,9 +86,10 @@ async function recargar() {
 export function configurarBlancas() {
   const orden = document.getElementById("check-orden-marcas");
   try {
-    orden.checked = localStorage.getItem(CLAVE_ORDEN) === "1";
+    const guardado = localStorage.getItem(CLAVE_ORDEN);
+    orden.checked = guardado === null ? estado.fabrica.caras_por_marcas : guardado === "1";
   } catch {
-    // Storage unavailable: page order.
+    orden.checked = estado.fabrica.caras_por_marcas;
   }
   orden.addEventListener("change", () => {
     try {
@@ -178,6 +179,7 @@ function renderizarEnunciado(datos) {
   document.getElementById("nota-enunciado").textContent = datos.con_originales
     ? "Cada página se ha reconocido por su original. Elige qué incluir en los PDF de los estudiantes."
     : "Sin los originales del examen, se toma como enunciado el reverso de la portada.";
+  document.getElementById("nota-enunciado-anterior").classList.toggle("oculto", !datos.enunciado_como_antes);
   const porId = Object.fromEntries(datos.tipos.map((t) => [t.tipo, t]));
   const grupos = datos.grupos.length ? datos.grupos : [{ modelo: null, tipos: [] }];
   const secciones = grupos.map((grupo, i) => {

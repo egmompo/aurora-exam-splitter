@@ -805,6 +805,17 @@ details[open] > summary::before {
   color: var(--color-primario-oscuro);
 }
 
+/* «Restablecer la configuración», at the end of «Más opciones»: a quiet
+   link, its note under it. */
+.restablecer-configuracion {
+  margin: 0.75rem 0 0;
+}
+
+.restablecer-configuracion .nota-ayuda {
+  display: block;
+  margin: 0.2rem 0 0;
+}
+
 .rueda-progreso {
   /* Always present in the layout (never display:none) so toggling it on/off
      during the confirm request never shifts the buttons on either side --
@@ -886,9 +897,10 @@ details[open] > summary::before {
   margin-top: 0.5rem;
 }
 
-/* The whole analysis's time left, over the stages (empty until known). */
+/* The whole analysis's time left, in the button row beside «Cancelar»
+   (empty until known). */
 .tiempo-total {
-  margin: 0 0 0.75rem;
+  margin: 0 0 0 auto;
   font-weight: 600;
 }
 

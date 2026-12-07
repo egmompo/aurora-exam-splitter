@@ -35,7 +35,7 @@ export const estado = {
   escaneos: [],
   // The exam's original PDFs (one per model) and other printed sheets
   // (formulas...), both optional: [{archivo, resumen}] checked on drop;
-  // kept on "Empezar de nuevo", like the model words.
+  // kept on "Volver a la pantalla principal", like the model words.
   originales: [],
   extras: [],
   palabrasModelo: [],
@@ -58,7 +58,23 @@ export const estado = {
   // cleaning proposal applied unseen) | "ninguna" (no review screen at
   // all, straight to confirm) -- solo-dudoso.js, main.js.
   modoRevision: "moderada",
-  // What "Salir"/"Empezar de nuevo" would throw away (see trabajoEnRiesgo).
+  // The factory settings (static/configuracion-de-fabrica.json, read at
+  // start-up by configuracion.js): what each setting is until the user
+  // changes it, at every launch and after «Restablecer la configuración».
+  fabrica: {
+    modo_revision: "moderada",
+    limpiar_enunciado: false,
+    quitar_caras_en_blanco: false,
+    mas_opciones_abierto: false,
+    separar_por_modelo: true,
+    separar_por_grupo: true,
+    un_solo_zip: false,
+    caras_por_marcas: false,
+  },
+  // The files and options of the last analysis (subir.js firmaEntrada):
+  // the same again on the upload screen offers «Seguir con la revisión».
+  firmaAnalizada: null,
+  // What "Salir"/"Volver a la pantalla principal" would throw away (see trabajoEnRiesgo).
   zipGenerado: false,
   hayCasosEspeciales: false,
   descargado: { principales: [], especiales: false }, // one flag per main ZIP

@@ -29,3 +29,37 @@ def test_confirmar_un_corte_sin_cortes_da_404(client):
 def test_paginas_en_blanco_sin_pedirlas_da_404(client):
     assert client.get("/api/paginas-blanco").status_code == 404
     assert client.post("/api/paginas-blanco/ninguna", json={}).status_code == 404
+
+
+def test_configuracion_de_fabrica_y_un_id_por_lanzamiento():
+    """Every launch starts from the factory settings: the page drops what a
+    browser kept from another run, told apart by this run's id."""
+    ids = []
+    for _ in range(2):
+        app, estado = create_app()
+        try:
+            datos = app.test_client().get("/api/configuracion").get_json()
+            ids.append(datos["lanzamiento"])
+            assert datos["fabrica"]["modo_revision"] in {"ninguna", "minima", "moderada", "completa"}
+            assert datos["fabrica"]["limpiar_enunciado"] is False
+        finally:
+            estado.cleanup()
+    assert ids[0] != ids[1]
+    assert app.test_client().get("/api/configuracion").get_json()["lanzamiento"] == ids[1]  # a reload: the same
+
+
+def test_detener_sin_analisis_no_falla(client):
+    assert client.post("/api/detener").get_json()["ok"] is True
+
+
+def test_quitar_archivos_olvida_lo_recordado_del_enunciado():
+    app, estado = create_app()
+    try:
+        estado.enunciado_recordado = {"reverso_portada": False}
+        generacion = estado.upload_generation
+        assert app.test_client().post("/api/quitar-archivos").get_json()["ok"] is True
+        assert estado.enunciado_recordado == {}
+        assert estado.upload_generation > generacion
+        assert estado.plan is None
+    finally:
+        estado.cleanup()

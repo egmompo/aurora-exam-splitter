@@ -3,12 +3,13 @@
 import {
   configurarOpcionesDescarga,
   confirmarCreacion,
-  empezarDeNuevo,
   iniciarLatido,
   irAConfirmar,
   salirApp,
+  volverAPantallaPrincipal,
   volverDesdeConfirmar,
 } from "./confirmar.js";
+import { cargarConfiguracion, restablecerConfiguracion } from "./configuracion.js";
 import { cargarPaginasBlanco, configurarBlancas, irAPaginasBlanco, noQuitarNinguna, restaurarPropuesta } from "./blancas.js";
 import { configurarAyuda } from "./ayuda.js";
 import { configurarDeshacer } from "./deshacer.js";
@@ -21,6 +22,7 @@ import { MARCADA_CORTES, irAAsignacion, renderizarRevision } from "./revision.js
 import { empezarVisita } from "./solo-dudoso.js";
 import {
   actualizarBotonSubir,
+  aplicarConfiguracionSubir,
   configurarDropzone,
   configurarOpcionesPaginas,
   configurarMasOpciones,
@@ -28,6 +30,7 @@ import {
   configurarPalabrasModelo,
   configurarModoRevision,
   evitarSoltarFueraDeLasZonas,
+  quitarArchivosCargados,
   subirYDetectar,
 } from "./subir.js";
 import { MARCADA_ASIGNACION, renderizarAsignacion } from "./asignacion.js";
@@ -39,9 +42,10 @@ import {
   configurarZonaNombre,
   leerAltoCabeceraGuardado,
   leerZonaGuardada,
+  olvidarZona,
   quitarZona,
 } from "./zona-nombre.js";
-import { avisar, configurarDialogos } from "./dialogo.js";
+import { avisar, configurarDialogos, preguntar } from "./dialogo.js";
 import { configurarVisor } from "./visor.js";
 import { icono } from "./iconos.js";
 
@@ -157,7 +161,48 @@ function volverAntesDeBlancas() {
   }
 }
 
-function iniciar() {
+// Back on the upload screen from the splits screen: the review stays, and
+// «Seguir con la revisión» goes on with it while nothing changed.
+function volverASubir() {
+  mostrarPaso("paso-subir");
+  actualizarBotonSubir();
+}
+
+function seguirConLaRevision() {
+  renderizarRevision();
+  mostrarPaso("paso-revision");
+}
+
+// «Cancelar» while analysing: asked first, then the analysis really stops
+// (the server answers once it has: the next one starts clean). If it
+// finished while asking, the review it gave is kept.
+async function cancelarAnalisis() {
+  const pregunta = "Se detendrá el análisis. Tendrás que analizar los exámenes de nuevo desde el principio.";
+  if (!(await preguntar(pregunta, "Detener", { cancelar: "Seguir analizando" }))) return;
+  if (document.getElementById("paso-procesando").classList.contains("oculto")) return;
+  detenerSondeoProgreso();
+  estado.firmaAnalizada = null;
+  try {
+    await llamarApi("/api/detener", { method: "POST" });
+  } catch {
+    // The next upload stops it anyway.
+  }
+  volverASubir();
+}
+
+async function quitarArchivos() {
+  if (await quitarArchivosCargados()) olvidarZona();
+}
+
+function restablecer() {
+  restablecerConfiguracion();
+  aplicarConfiguracionSubir();
+  document.getElementById("check-orden-marcas").checked = estado.fabrica.caras_por_marcas;
+}
+
+async function iniciar() {
+  // Before anything reads a setting: every launch starts from the factory ones.
+  await cargarConfiguracion();
   // The header's buttons, one shape: «Acerca de» with its icon too.
   document.getElementById("btn-acerca-de").innerHTML = `${icono("info", "")}<span>Acerca de</span>`;
   configurarDialogos();
@@ -210,15 +255,15 @@ function iniciar() {
   document.getElementById("btn-confirmar").addEventListener("click", confirmarCreacion);
   document.getElementById("btn-salir").addEventListener("click", salirApp);
 
-  document.getElementById("btn-volver-procesando").addEventListener("click", () => {
-    detenerSondeoProgreso();
-    mostrarPaso("paso-subir");
-  });
-  document.getElementById("btn-volver-revision").addEventListener("click", () => mostrarPaso("paso-subir"));
+  document.getElementById("btn-volver-procesando").addEventListener("click", cancelarAnalisis);
+  document.getElementById("btn-volver-revision").addEventListener("click", volverASubir);
+  document.getElementById("btn-seguir-revision").addEventListener("click", seguirConLaRevision);
+  document.getElementById("btn-quitar-archivos").addEventListener("click", quitarArchivos);
+  document.getElementById("btn-restablecer-configuracion").addEventListener("click", restablecer);
   document.getElementById("btn-volver-confirmar").addEventListener("click", () =>
     volverDesdeConfirmar(estado.quitarPaginas ? irAPaginasBlanco : volverAntesDeBlancas),
   );
-  document.getElementById("btn-empezar-de-nuevo").addEventListener("click", empezarDeNuevo);
+  document.getElementById("btn-pantalla-principal").addEventListener("click", volverAPantallaPrincipal);
 
   mostrarPaso("paso-subir"); // the first screen, through the same door (the side list, the help)
   iniciarLatido();

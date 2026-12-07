@@ -20,7 +20,7 @@ Pure numpy/OpenCV on darkness arrays: rendering them is PdfSource's job
 (PdfSource.darkness), so this module needs no PDF.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -434,6 +434,9 @@ class BlankPages:
         # Covers are kept unless the user removes them all -- an explicit
         # choice: they carry the student's name and grade.
         self._covers_removed = False
+        # Statement kinds whose choice came from the previous PDF of the
+        # session (carry_kind_choices), until "back to the proposal".
+        self._carried: set[str] = set()
 
     # -- what's on offer ----------------------------------------------------
 
@@ -500,12 +503,34 @@ class BlankPages:
 
     def choices_snapshot(self) -> tuple:
         """The user's choices, copied, for undo (restore_choices)."""
-        return dict(self._choices), dict(self._bulk), dict(self._kind_choices), self._covers_removed
+        return dict(self._choices), dict(self._bulk), dict(self._kind_choices), self._covers_removed, set(self._carried)
 
     def restore_choices(self, snapshot: tuple) -> None:
-        choices, bulk, kinds, covers = snapshot
+        choices, bulk, kinds, covers, carried = snapshot
         self._choices, self._bulk, self._kind_choices = dict(choices), dict(bulk), dict(kinds)
         self._covers_removed = covers
+        self._carried = set(carried)
+
+    def kind_choices(self) -> dict[str, bool]:
+        """The user's own keep/remove choice for each statement kind they
+        decided (the rest follow the suggestion)."""
+        return {k: v for k, v in self._kind_choices.items() if k in self.statement_kinds()}
+
+    def carry_kind_choices(self, previous: Mapping[str, bool]) -> None:
+        """Starts from the statement choices made on the previous PDF of
+        the session (the next group of the same exam): each kind present
+        here that was decided there. Kinds are named after the original's
+        file and page (or the cover's back without originals), so the same
+        name is the same printed page. Never the covers: they carry the
+        student's name and grade, and removing them is asked every time."""
+        for k in self.statement_kinds():
+            if k in previous:
+                self._kind_choices[k] = bool(previous[k])
+                self._carried.add(k)
+
+    def carried_kinds(self) -> bool:
+        """Whether some statement choice came from the previous PDF."""
+        return bool(self._carried)
 
     def set_kind(self, kind: str, remove: bool) -> None:
         if kind == PageKind.COVER and self.statement:
@@ -529,6 +554,7 @@ class BlankPages:
         self._choices.clear()
         self._bulk.clear()
         self._kind_choices.clear()
+        self._carried.clear()
         self._covers_removed = False
 
     def _removes(self, page: int) -> bool:

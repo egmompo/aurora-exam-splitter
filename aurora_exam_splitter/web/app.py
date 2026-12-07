@@ -6,11 +6,13 @@ All routes are JSON APIs except '/', which serves the single-page UI.
 
 import dataclasses
 import io
+import json
 import mimetypes
 import shutil
 import tempfile
 import threading
 import time
+import uuid
 from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path
@@ -236,6 +238,24 @@ def _extension_valida(filename: str, permitidas: set[str]) -> bool:
     return Path(filename).suffix.lower() in permitidas
 
 
+def _borrar_salida(state: AppState) -> None:
+    """The output folders and every ZIP made, if any (call under state.lock)."""
+    shutil.rmtree(state.work_dir / CARPETA_SALIDA_NOMBRE, ignore_errors=True)
+    shutil.rmtree(state.work_dir / CARPETA_CASOS_ESPECIALES_NOMBRE, ignore_errors=True)
+    for _, ruta in state.zips:
+        ruta.unlink(missing_ok=True)
+    if state.zip_casos_especiales_path is not None and state.zip_casos_especiales_path.exists():
+        state.zip_casos_especiales_path.unlink()
+    state.zips = []
+    state.zip_casos_especiales_path = None
+
+
+class _Detenido(Exception):
+    """A detection job whose upload went stale (a new upload, or
+    «Cancelar»): raised from its progress callbacks so it stops at its next
+    page instead of running to the end for nothing."""
+
+
 def _ejecutar_deteccion(state: AppState, generation: int) -> None:
     """Runs in a background thread, kicked off by POST /api/detectar.
     Reports progress via state.set_progress() so GET /api/progreso can be
@@ -261,7 +281,7 @@ def _ejecutar_deteccion(state: AppState, generation: int) -> None:
             # (candidate 0-indexed page p -> physical page p+1, i.e.
             # 1, 3, 5, ...), but the user sees "page N of <all pages>".
             if state.upload_generation != generation:
-                return
+                raise _Detenido
             pagina = candidatas[actual - 1]
             thumbnails[pagina] = pdf.thumbnail(pagina)
             extension = pdf.horizontal_ink_extent(pagina, (0.0, 0.0, 1.0, HEADER_FRACTION))
@@ -299,8 +319,9 @@ def _ejecutar_deteccion(state: AppState, generation: int) -> None:
             lector = lector_de_nombres(pdf, detector.page_lines, state.roster, state.grupos)
 
             def progreso_nombres(hechas: int, total: int) -> None:
-                if state.upload_generation == generation:
-                    state.set_progress({"etapa": STAGE_NAMES, "actual": hechas, "total": total})
+                if state.upload_generation != generation:
+                    raise _Detenido
+                state.set_progress({"etapa": STAGE_NAMES, "actual": hechas, "total": total})
 
             lector.prepare(boundaries, pdf.page_count, on_progress=progreso_nombres)
         if state.upload_generation != generation:
@@ -339,9 +360,10 @@ def _ejecutar_deteccion(state: AppState, generation: int) -> None:
                 state.set_progress({"etapa": STAGE_PAGES, "actual": p + 1, "total": pasos})
 
             def progreso_puntos(hechas: int, _total: int) -> None:
-                if state.upload_generation == generation:
-                    state.set_progress({"etapa": STAGE_PAGES, "actual": total + hechas * total // max(_total, 1),
-                                        "total": 2 * total})
+                if state.upload_generation != generation:
+                    raise _Detenido
+                state.set_progress({"etapa": STAGE_PAGES, "actual": total + hechas * total // max(_total, 1),
+                                    "total": 2 * total})
 
             # Pages scanned upside down besides the covers (turned during
             # detection): statement and formula pages an original matched
@@ -365,6 +387,9 @@ def _ejecutar_deteccion(state: AppState, generation: int) -> None:
             state.coincidencias = coincidencias
             if state.quitar_paginas:
                 paginas_blanco = paginas_en_blanco(state, boundaries, progreso_puntos)
+                # The statement choices made on the previous PDF of the
+                # session (the next group of the same exam).
+                paginas_blanco.carry_kind_choices(state.enunciado_recordado)
             if state.upload_generation != generation:
                 return
         state.plan = plan
@@ -466,6 +491,7 @@ def create_app() -> tuple[Flask, AppState]:
                 revision, elecciones = instantanea["blancas"]
                 revision.restore_choices(elecciones)
                 state.paginas_blanco = revision
+                _recordar_enunciado(revision)
         return jsonify({"ok": True, "plan": _plan(), "aspecto_portada": _aspecto()})
 
     def _aspecto() -> dict[str, str]:
@@ -482,6 +508,18 @@ def create_app() -> tuple[Flask, AppState]:
     @app.get("/")
     def index():
         return app.send_static_file("index.html")
+
+    # This run of the app: the page drops the settings a browser kept from
+    # another run (same port by chance), so every launch starts from the
+    # factory settings (static/configuracion-de-fabrica.json).
+    lanzamiento = uuid.uuid4().hex
+
+    @app.get("/api/configuracion")
+    def configuracion():
+        assert app.static_folder is not None
+        with open(Path(app.static_folder) / "configuracion-de-fabrica.json", encoding="utf-8") as f:
+            fabrica = json.load(f)
+        return jsonify({"ok": True, "lanzamiento": lanzamiento, "fabrica": fabrica})
 
     @app.get("/api/version")
     def version():
@@ -533,6 +571,9 @@ def create_app() -> tuple[Flask, AppState]:
             campo = "originales" if len({f.filename for f in originales}) < len(originales) else "extras"
             return _error_campo(campo, "Hay dos archivos con el mismo nombre: renombra uno.")
 
+        # A detection still running (its analysis cancelled, or never
+        # waited for): stopped and waited for before its files go.
+        state.stop_detection()
         with state.lock:
             state.reset_upload()
 
@@ -688,6 +729,13 @@ def create_app() -> tuple[Flask, AppState]:
             state.detection_thread = thread
             thread.start()
 
+        return jsonify({"ok": True})
+
+    @app.post("/api/detener")
+    def detener():
+        """«Cancelar» on the processing screen: the analysis stops (within
+        a page) and this answers once it has, so the next one starts clean."""
+        state.stop_detection()
         return jsonify({"ok": True})
 
     @app.get("/api/progreso")
@@ -936,6 +984,16 @@ def create_app() -> tuple[Flask, AppState]:
                 state.paginas_blanco = paginas_en_blanco(state, state.plan.boundaries)
             return state.paginas_blanco
 
+    def _recordar_enunciado(revision: BlankPages) -> None:
+        """After a statement choice changed (or was undone): this PDF's
+        choices replace what the session remembered for its kinds."""
+        elegidas = revision.kind_choices()
+        for tipo in revision.statement_kinds():
+            if tipo in elegidas:
+                state.enunciado_recordado[tipo] = elegidas[tipo]
+            else:
+                state.enunciado_recordado.pop(tipo, None)
+
     def _respuesta_paginas_blanco(deshacer: int | None = None):
         revision = _revision_paginas_blanco()
         if revision is None:
@@ -999,6 +1057,7 @@ def create_app() -> tuple[Flask, AppState]:
             revision.set_kind(str(cuerpo.get("tipo")), bool(cuerpo.get("quitar")))
         except (TypeError, ValueError) as exc:
             return _error(str(exc))
+        _recordar_enunciado(revision)
         return _respuesta_paginas_blanco(_guardar(antes))
 
     @app.post("/api/paginas-blanco/ninguna")
@@ -1008,6 +1067,7 @@ def create_app() -> tuple[Flask, AppState]:
             return _error("No se han pedido quitar páginas en blanco.", 404)
         antes = _instantanea()
         revision.remove_none()
+        _recordar_enunciado(revision)
         return _respuesta_paginas_blanco(_guardar(antes))
 
     @app.post("/api/paginas-blanco/propuesta")
@@ -1017,6 +1077,7 @@ def create_app() -> tuple[Flask, AppState]:
             return _error("No se han pedido quitar páginas en blanco.", 404)
         antes = _instantanea()
         revision.restore()
+        _recordar_enunciado(revision)
         return _respuesta_paginas_blanco(_guardar(antes))
 
     @app.get("/api/pagina-contraste/<int:pagina>")
@@ -1196,20 +1257,27 @@ def create_app() -> tuple[Flask, AppState]:
     def limpiar_confirmacion():
         """Deletes the per-student output folders and both zips (main +
         special cases), if they exist. Called by the review/confirm
-        screen's 'Volver' and 'Empezar de nuevo' buttons -- both leave that
+        screen's 'Volver' and 'Volver a la pantalla principal' buttons -- both leave that
         screen unconditionally (whether or not a zip was ever generated),
         so this is a best-effort, idempotent cleanup rather than something
         gated on state.plan or either zip path being set.
         """
         with state.lock:
-            shutil.rmtree(state.work_dir / CARPETA_SALIDA_NOMBRE, ignore_errors=True)
-            shutil.rmtree(state.work_dir / CARPETA_CASOS_ESPECIALES_NOMBRE, ignore_errors=True)
-            for _, ruta in state.zips:
-                ruta.unlink(missing_ok=True)
-            if state.zip_casos_especiales_path is not None and state.zip_casos_especiales_path.exists():
-                state.zip_casos_especiales_path.unlink()
-            state.zips = []
-            state.zip_casos_especiales_path = None
+            _borrar_salida(state)
+        return jsonify({"ok": True})
+
+    @app.post("/api/quitar-archivos")
+    def quitar_archivos():
+        """«Quitar los archivos cargados»: any analysis stopped, every
+        uploaded file, the review and its output gone, and this session's
+        memory of the exam (the «Enunciado» choices) with them."""
+        state.stop_detection()
+        with state.lock:
+            _borrar_salida(state)
+            state.reset_upload()
+            state.forget_exam()
+            shutil.rmtree(state.work_dir / "escaneos", ignore_errors=True)
+            shutil.rmtree(state.work_dir / "originales", ignore_errors=True)
         return jsonify({"ok": True})
 
     @app.post("/api/heartbeat")

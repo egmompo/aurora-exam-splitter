@@ -99,9 +99,11 @@ function prepararOpcionesDescarga() {
   document.getElementById("opciones-descarga").classList.toggle("oculto", !(hayModelos || hayGrupos));
   document.getElementById("fila-separar-modelo").classList.toggle("oculto", !hayModelos);
   document.getElementById("fila-separar-grupo").classList.toggle("oculto", !hayGrupos);
-  document.getElementById("check-separar-modelo").checked = guardadas.porModelo !== false;
-  document.getElementById("check-separar-grupo").checked = guardadas.porGrupo !== false;
-  document.getElementById(guardadas.unZip ? "radio-un-zip" : "radio-varios-zips").checked = true;
+  const { fabrica } = estado;
+  document.getElementById("check-separar-modelo").checked = guardadas.porModelo ?? fabrica.separar_por_modelo;
+  document.getElementById("check-separar-grupo").checked = guardadas.porGrupo ?? fabrica.separar_por_grupo;
+  const unZip = guardadas.unZip ?? fabrica.un_solo_zip;
+  document.getElementById(unZip ? "radio-un-zip" : "radio-varios-zips").checked = true;
 }
 
 // A change of option after generating: the ZIPs made no longer match it,
@@ -264,7 +266,7 @@ export function irAConfirmar() {
 
   // Defensive reset: this screen can be reached more than once per session
   // (revisión -> confirmar -> Volver -> revisión -> confirmar again), and
-  // 'Volver'/'Empezar de nuevo' already deleted any previous zip server-side,
+  // 'Volver'/'Volver a la pantalla principal' already deleted any previous zip server-side,
   // so the UI must not show stale success state from a prior visit.
   document.getElementById("resumen-confirmar").textContent = "";
   document.getElementById("nota-descargas").classList.add("oculto");
@@ -290,13 +292,13 @@ export async function confirmarCreacion() {
   const botonesAfectados = [
     document.getElementById("btn-confirmar"),
     document.getElementById("btn-volver-confirmar"),
-    document.getElementById("btn-empezar-de-nuevo"),
+    document.getElementById("btn-pantalla-principal"),
   ];
 
   resumen.textContent = "";
   mensaje.textContent = "";
   document.getElementById("nota-descargas").classList.add("oculto");
-  // Volver/Empezar de nuevo delete the output folder -- disabling them
+  // Volver / Volver a la pantalla principal delete the output folder -- disabling them
   // while this request is in flight prevents that delete from racing
   // against write_moodle_folders() still writing into the same folder.
   botonesAfectados.forEach((boton) => (boton.disabled = true));
@@ -395,7 +397,7 @@ function descargarZipCasosEspeciales() {
 
 // What leaving now would throw away, as a sentence -- or "" when nothing
 // would be lost (nothing done yet, or every generated ZIP downloaded).
-// Both "Salir" and "Empezar de nuevo" delete everything immediately.
+// Both "Salir" and "Volver a la pantalla principal" delete this run's work immediately.
 function trabajoEnRiesgo() {
   if (estado.zipGenerado) {
     const faltaPrincipal = estado.descargado.principales.some((hecho) => !hecho);
@@ -434,21 +436,24 @@ export async function volverDesdeConfirmar(alVolver) {
 }
 
 // ---------------------------------------------------------------------------
-// Navegación: volver / empezar de nuevo
+// Navegación: volver / volver a la pantalla principal
 // ---------------------------------------------------------------------------
 
-export async function empezarDeNuevo() {
-  if (!(await confirmarPerdida("Empezar de nuevo"))) return;
+// «Volver a la pantalla principal»: ready for the next group of the same
+// exam. The scans, the assignment's table (one per Moodle assignment: a
+// stale one would name folders Moodle can't match), the review and the
+// ZIPs go; the course table (the whole course, every group), the
+// originals, other sheets, model words, the name zone, the settings and
+// the server's «Enunciado» choices stay.
+export async function volverAPantallaPrincipal() {
+  if (!(await confirmarPerdida("Volver a la pantalla principal"))) return;
   await limpiarSalidaConfirmada();
 
-  estado.archivos = { moodle: null, grupos: null };
-  estado.gruposEnCurso = 0;
   estado.paginasCandidatas = [];
   estado.plan = null;
+  estado.firmaAnalizada = null;
 
-  // The model words stay: the next group is usually the same exam, so there's nothing to pick again.
-  // Both Moodle tables go: they belong to one course and assignment.
-  ["moodle", "grupos"].forEach(vaciarCampo);
+  vaciarCampo("moodle");
   vaciarEscaneos();
   document.getElementById("mensaje-subir").textContent = "";
 

@@ -302,6 +302,21 @@ export function quitarZona() {
   redibujarAsignacion();
 }
 
+// «Quitar los archivos cargados»: the zone and header height belong to the
+// exam, so they go with its files (nothing to redraw: no exams loaded).
+export function olvidarZona() {
+  estado.zonaNombre = null;
+  estado.zonaSugerida = false;
+  estado.altoCabeceraPedido = ALTO_CABECERA_MINIMO;
+  estado.modoTarjeta.clear();
+  guardarZona(null);
+  try {
+    localStorage.removeItem(CLAVE_ALTO_CABECERA);
+  } catch {
+    // nothing kept anyway
+  }
+}
+
 // Drawing mode: drag on any card's (unzoomed) header to define the zone.
 function habilitarDibujoZona(contenedor, recorte, alto) {
   contenedor.classList.add("dibujable");

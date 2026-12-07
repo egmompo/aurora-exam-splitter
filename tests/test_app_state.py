@@ -72,3 +72,36 @@ def test_progress_get_set_roundtrip(nuevo_estado):
     app_state.set_progress({"etapa": "ocr", "actual": 3, "total": 10})
 
     assert app_state.get_progress() == {"etapa": "ocr", "actual": 3, "total": 10}
+
+
+def test_stop_detection_makes_the_job_stale_and_waits_for_it(nuevo_estado):
+    """«Cancelar» while analysing: the job's generation goes stale (its next
+    progress check stops it) and stop_detection returns only once it has,
+    so the next analysis starts clean."""
+    estado = nuevo_estado()
+    generacion = estado.upload_generation
+    terminado = threading.Event()
+
+    def trabajo():
+        while estado.upload_generation == generacion:  # one "page" at a time
+            time.sleep(0.01)
+        time.sleep(0.05)  # the page being read when it went stale...
+        estado.set_progress({"etapa": "ocr", "actual": 5, "total": 10})  # ...reports once more
+        terminado.set()
+
+    estado.detection_thread = threading.Thread(target=trabajo, daemon=True)
+    estado.detection_thread.start()
+    estado.set_progress({"etapa": "ocr", "actual": 3, "total": 10})
+    estado.stop_detection()
+    assert terminado.is_set()
+    assert estado.get_progress() == {"etapa": STAGE_IDLE}
+    estado.stop_detection()  # nothing running: harmless
+
+
+def test_forget_exam_survives_reset_upload_until_asked(nuevo_estado):
+    estado = nuevo_estado()
+    estado.enunciado_recordado = {"reverso_portada": False}
+    estado.reset_upload()
+    assert estado.enunciado_recordado == {"reverso_portada": False}  # the next group of the same exam
+    estado.forget_exam()
+    assert estado.enunciado_recordado == {}

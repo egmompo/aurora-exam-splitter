@@ -126,11 +126,20 @@
         <label><input type="checkbox" id="check-quitar-hojas"> Quitar las caras en blanco de las hojas de respuesta</label>
         <p class="nota-ayuda sangria">Las caras que los estudiantes no han usado.</p>
       </fieldset>
+      <p class="restablecer-configuracion">
+        <button type="button" id="btn-restablecer-configuracion" class="btn-enlace">Restablecer la configuración</button>
+        <span class="nota-ayuda">El modo de revisión, la limpieza y las opciones de descarga, como vienen de fábrica. No quita archivos.</span>
+      </p>
     </details>
 
+    <p id="nota-reanudar" class="info-simple oculto">Ya analizaste estos archivos: puedes seguir con la revisión donde la dejaste. Si cambias algún archivo u opción, hay que analizar de nuevo.</p>
     <div class="fila-navegacion">
-      <span id="nota-subir" class="nota-ayuda"></span>
-      <button id="btn-subir" class="btn-primario">Analizar los exámenes</button>
+      <button id="btn-quitar-archivos" class="btn-secundario btn-peligro oculto">Quitar los archivos cargados</button>
+      <div class="grupo-botones derecha">
+        <span id="nota-subir" class="nota-ayuda"></span>
+        <button id="btn-subir" class="btn-primario">Analizar los exámenes</button>
+        <button id="btn-seguir-revision" class="btn-primario oculto">Seguir con la revisión</button>
+      </div>
     </div>
     <p id="mensaje-subir" class="mensaje-error" role="alert"></p>
   </section>
@@ -173,10 +182,13 @@
 
   <section id="paso-procesando" class="paso oculto">
     <h2 data-titulo="Procesando…">Procesando…</h2>
-    <p id="tiempo-total" class="tiempo-total"></p>
     <ol id="etapas-progreso" class="etapas-progreso"></ol>
+    <!-- The total time left sits in the button row, which already has its
+         height: appearing, it moves nothing (above the stages it pushed
+         them down). -->
     <div class="fila-navegacion">
       <button id="btn-volver-procesando" class="btn-secundario">Cancelar</button>
+      <p id="tiempo-total" class="tiempo-total"></p>
     </div>
   </section>
 
@@ -257,6 +269,7 @@
     <section id="caja-enunciado" class="caja-limpieza oculto">
       <h3>Enunciado</h3>
       <p id="nota-enunciado" class="nota-ayuda"></p>
+      <p id="nota-enunciado-anterior" class="info-simple oculto">Como en el PDF anterior: las páginas del enunciado empiezan como las dejaste en el grupo anterior. «Restaurar la propuesta» las deja como las propone Aurora.</p>
       <div id="tipos-enunciado"></div>
       <div id="paginas-enunciado"></div>
     </section>
@@ -355,7 +368,7 @@
     <div class="fila-navegacion">
       <div class="grupo-botones">
         <button id="btn-volver-confirmar" class="btn-secundario">Volver</button>
-        <button id="btn-empezar-de-nuevo" class="btn-secundario btn-peligro">Empezar de nuevo</button>
+        <button id="btn-pantalla-principal" class="btn-secundario btn-peligro">Volver a la pantalla principal</button>
       </div>
       <div class="grupo-botones derecha">
         <span id="rueda-confirmar" class="rueda-progreso" aria-hidden="true"></span>

@@ -61,8 +61,18 @@ export const AYUDA = {
       },
       {
         muestra: "portada",
-        texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos y la limpieza de los PDF",
+        texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos y la limpieza de los PDF; al final, «Restablecer la configuración» la deja como viene de fábrica (Aurora empieza así cada vez que la abres)",
         resaltar: "#mas-opciones",
+      },
+      {
+        muestra: "error",
+        texto: "Quitar los archivos cargados: todos los archivos, las palabras de los modelos y la zona del nombre, para empezar con otro examen",
+        resaltar: "#btn-quitar-archivos",
+      },
+      {
+        muestra: "siguiente",
+        texto: "Seguir con la revisión: si vuelves de los cortes sin cambiar nada, sigues donde lo dejaste, sin analizar de nuevo",
+        resaltar: "#btn-seguir-revision",
       },
     ],
     atajos: [],
@@ -228,6 +238,7 @@ export const AYUDA = {
       "Revisa el resumen y pulsa «Generar y descargar ZIP». Nada se escribe antes; los ZIP van a la carpeta de descargas del navegador.",
     elementos: [
       { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno", resaltar: "#opciones-descarga" },
+      { muestra: "anterior", texto: "Volver a la pantalla principal: para el siguiente grupo del mismo examen; conserva la tabla de grupos, los originales y lo elegido del enunciado", resaltar: "#btn-pantalla-principal" },
       { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está por revisar", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
       { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
     ],

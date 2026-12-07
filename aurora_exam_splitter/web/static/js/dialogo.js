@@ -14,7 +14,7 @@ function cerrar(valor) {
   r?.(valor);
 }
 
-function abrir(texto, accion, { peligro, conCancelar }) {
+function abrir(texto, accion, { peligro, conCancelar, cancelar: textoCancelar = "Cancelar" }) {
   cerrar(false); // a question still open counts as cancelled
   const dialogo = document.getElementById("dialogo-pregunta");
   const aceptar = document.getElementById("btn-pregunta-aceptar");
@@ -22,6 +22,7 @@ function abrir(texto, accion, { peligro, conCancelar }) {
   document.getElementById("texto-pregunta").textContent = texto;
   aceptar.textContent = accion;
   aceptar.className = peligro ? "btn-secundario btn-peligro" : "btn-primario";
+  cancelar.textContent = textoCancelar;
   cancelar.classList.toggle("oculto", !conCancelar);
   return new Promise((resolve) => {
     resolver = resolve;
@@ -32,8 +33,10 @@ function abrir(texto, accion, { peligro, conCancelar }) {
 
 // Resolves true when the user picks `accion`, false on Cancelar, Esc or a
 // click outside. `peligro`: the action loses work (red, Cancelar focused).
-export function preguntar(texto, accion, { peligro = true } = {}) {
-  return abrir(texto, accion, { peligro, conCancelar: true });
+// `cancelar`: the other button's text, when "Cancelar" would be ambiguous
+// (asked by a «Cancelar» button: «Seguir analizando»).
+export function preguntar(texto, accion, { peligro = true, cancelar = "Cancelar" } = {}) {
+  return abrir(texto, accion, { peligro, conCancelar: true, cancelar });
 }
 
 // A notice (an error, mostly), with one button.

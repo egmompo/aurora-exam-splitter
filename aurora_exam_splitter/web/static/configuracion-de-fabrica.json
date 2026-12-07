@@ -1,0 +1,10 @@
+{
+  "modo_revision": "moderada",
+  "limpiar_enunciado": false,
+  "quitar_caras_en_blanco": false,
+  "mas_opciones_abierto": false,
+  "separar_por_modelo": true,
+  "separar_por_grupo": true,
+  "un_solo_zip": false,
+  "caras_por_marcas": false
+}

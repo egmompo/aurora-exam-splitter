@@ -1,5 +1,6 @@
 // Step 1 -- dropzones (with an immediate server-side check of each file), model words, options.
 
+import { preguntar } from "./dialogo.js";
 import { ES_MAC, PALABRAS_SUGERIDAS, estado, llamarApi } from "./estado.js";
 import { icono } from "./iconos.js";
 import { mostrarPaso, rellenarListaPasos } from "./pasos.js";
@@ -70,6 +71,7 @@ export function actualizarBotonSubir() {
         : "Comprobando los archivos…")
       : "";
   actualizarResumenSalida();
+  actualizarAccionesSubir();
   rellenarListaPasos(); // a table added or removed: the student step comes or goes
 }
 
@@ -452,14 +454,18 @@ export function configurarPalabrasModelo() {
   });
 }
 
-// The blank-pages options stay as the user left them: across "Empezar de
-// nuevo" (the page isn't reloaded) and, through localStorage, a reload.
+// The blank-pages options stay as the user left them: across "Volver a
+// la pantalla principal" (the page isn't reloaded) and, through
+// localStorage, a reload (configuracion.js: until the app closes).
 // Storage may be unavailable (private mode, blocked): then they just
 // start unticked.
 const CLAVE_OPCIONES_PAGINAS = "aurora-opciones-paginas";
 const CASILLAS_PAGINAS = ["check-quitar-enunciado", "check-quitar-hojas"];
 
-export function configurarOpcionesPaginas() {
+// Each checkbox's factory setting.
+const FABRICA_PAGINAS = { "check-quitar-enunciado": "limpiar_enunciado", "check-quitar-hojas": "quitar_caras_en_blanco" };
+
+function aplicarOpcionesPaginas() {
   let guardadas = {};
   try {
     guardadas = JSON.parse(localStorage.getItem(CLAVE_OPCIONES_PAGINAS) || "{}");
@@ -467,15 +473,22 @@ export function configurarOpcionesPaginas() {
     guardadas = {};
   }
   CASILLAS_PAGINAS.forEach((id) => {
+    document.getElementById(id).checked = guardadas[id] ?? estado.fabrica[FABRICA_PAGINAS[id]];
+  });
+  actualizarMasOpciones();
+}
+
+export function configurarOpcionesPaginas() {
+  aplicarOpcionesPaginas();
+  CASILLAS_PAGINAS.forEach((id) => {
     const casilla = document.getElementById(id);
-    casilla.checked = guardadas[id] === true;
     casilla.addEventListener("change", () => {
       actualizarMasOpciones();
       const valores = Object.fromEntries(CASILLAS_PAGINAS.map((c) => [c, document.getElementById(c).checked]));
       try {
         localStorage.setItem(CLAVE_OPCIONES_PAGINAS, JSON.stringify(valores));
       } catch {
-        // Not remembered across a reload; still kept on "Empezar de nuevo".
+        // Not remembered across a reload; still kept on "Volver a la pantalla principal".
       }
     });
   });
@@ -484,7 +497,7 @@ export function configurarOpcionesPaginas() {
 // "Más opciones" (Apple's progressive
 // disclosure): the originals, other sheets, model words and cleaning,
 // folded under the tables. Its title says what's set inside, and it opens
-// by itself whenever something is (kept across "Empezar de nuevo" and,
+// by itself whenever something is (kept across "Volver a la pantalla principal" and,
 // for the cleaning, a reload), so nothing set is ever hidden; the user
 // opening it is remembered in this browser.
 const CLAVE_MAS_OPCIONES = "aurora-mas-opciones";
@@ -499,15 +512,24 @@ function actualizarMasOpciones() {
   if (document.getElementById("check-quitar-hojas").checked) partes.push("quitar caras en blanco");
   document.getElementById("resumen-mas-opciones").textContent = partes.length ? `· ${partes.join(" · ")}` : "";
   if (partes.length) document.getElementById("mas-opciones").open = true;
+  actualizarAccionesSubir();
+}
+
+function aplicarMasOpciones() {
+  const plegable = document.getElementById("mas-opciones");
+  let guardado = null;
+  try {
+    guardado = localStorage.getItem(CLAVE_MAS_OPCIONES);
+  } catch {
+    // Storage unavailable: the factory setting.
+  }
+  plegable.open = guardado === null ? estado.fabrica.mas_opciones_abierto : guardado === "1";
+  actualizarMasOpciones(); // open anyway when something inside is set
 }
 
 export function configurarMasOpciones() {
   const plegable = document.getElementById("mas-opciones");
-  try {
-    if (localStorage.getItem(CLAVE_MAS_OPCIONES) === "1") plegable.open = true;
-  } catch {
-    // Storage unavailable: folded.
-  }
+  aplicarMasOpciones();
   plegable.addEventListener("toggle", () => {
     try {
       localStorage.setItem(CLAVE_MAS_OPCIONES, plegable.open ? "1" : "0");
@@ -540,15 +562,20 @@ const AVISO_REVISION = {
   ninguna: "Modo muy arriesgado: no verás nada de lo que Aurora da por bueno ni de lo que habría que revisar. Úsalo solo si te fías del escaneo.",
 };
 
-export function configurarModoRevision() {
-  let guardado = "moderada";
+function modoGuardado() {
+  let guardado = null;
   try {
-    guardado = localStorage.getItem(CLAVE_MODO_REVISION) || "moderada";
+    guardado = localStorage.getItem(CLAVE_MODO_REVISION);
   } catch {
-    // Storage unavailable: the default.
+    // Storage unavailable: the factory setting.
   }
-  guardado = MODOS_ANTIGUOS[guardado] ?? guardado;
-  if (!NIVELES_REVISION.includes(guardado)) guardado = "moderada";
+  guardado = MODOS_ANTIGUOS[guardado] ?? guardado ?? estado.fabrica.modo_revision;
+  return NIVELES_REVISION.includes(guardado) ? guardado : "moderada";
+}
+
+let aplicarModoRevision = () => {};
+
+export function configurarModoRevision() {
   const rango = document.getElementById("rango-revision");
   const aplicar = (valor) => {
     estado.modoRevision = valor;
@@ -580,12 +607,103 @@ export function configurarModoRevision() {
       rango.dispatchEvent(new Event("input"));
     }),
   );
-  aplicar(guardado);
+  aplicarModoRevision = aplicar;
+  aplicar(modoGuardado());
+}
+
+// «Restablecer la configuración» (configuracion.js has emptied what was
+// kept): the upload screen's settings shown at their factory values.
+export function aplicarConfiguracionSubir() {
+  aplicarOpcionesPaginas();
+  aplicarModoRevision(modoGuardado());
+  aplicarMasOpciones();
+}
+
+// What an analysis depends on: every file (name, size, date) and option
+// sent with it. The same again offers «Seguir con la revisión».
+function firmaEntrada() {
+  const archivo = (a) => (a ? [a.name, a.size, a.lastModified] : null);
+  return JSON.stringify([
+    estado.escaneos.map((e) => archivo(e.archivo)),
+    archivo(estado.archivos.moodle),
+    archivo(estado.archivos.grupos),
+    estado.originales.map((e) => archivo(e.archivo)),
+    estado.extras.map((e) => archivo(e.archivo)),
+    estado.palabrasModelo,
+    CASILLAS_PAGINAS.map((id) => document.getElementById(id).checked),
+  ]);
+}
+
+// Whether the review of the last analysis can go on: back from the splits
+// screen with nothing changed.
+function sePuedeSeguir() {
+  return Boolean(estado.plan) && estado.firmaAnalizada === firmaEntrada();
+}
+
+function hayAlgoCargado() {
+  return Boolean(
+    estado.escaneos.length || estado.archivos.moodle || estado.archivos.grupos || estado.originales.length ||
+      estado.extras.length || estado.palabrasModelo.length || estado.plan,
+  );
+}
+
+// The bottom row: «Quitar los archivos cargados» when there's something
+// to quit; «Seguir con la revisión» as the main button when the files and
+// options are those analysed (then «Analizar de nuevo», secondary).
+function actualizarAccionesSubir() {
+  const seguir = sePuedeSeguir();
+  const analizar = document.getElementById("btn-subir");
+  analizar.textContent = seguir ? "Analizar de nuevo" : "Analizar los exámenes";
+  analizar.className = seguir ? "btn-secundario" : "btn-primario";
+  document.getElementById("btn-seguir-revision").classList.toggle("oculto", !seguir);
+  document.getElementById("nota-reanudar").classList.toggle("oculto", !seguir);
+  document.getElementById("btn-quitar-archivos").classList.toggle("oculto", !hayAlgoCargado());
+}
+
+// «Quitar los archivos cargados»: every file and model word out, and this
+// session's memory of them (server: the review, the «Enunciado» choices);
+// the settings stay. Asks first when a review would be lost. Resolves
+// true when done (main.js forgets the name zone then).
+export async function quitarArchivosCargados() {
+  if (
+    estado.plan &&
+    !(await preguntar(
+      "Se quitarán todos los archivos cargados y se perderá la revisión de cortes y estudiantes.",
+      "Quitar los archivos",
+    ))
+  ) {
+    return false;
+  }
+  try {
+    await llamarApi("/api/quitar-archivos", { method: "POST" });
+  } catch {
+    // The server's copies go at the next upload anyway.
+  }
+  estado.plan = null;
+  estado.firmaAnalizada = null;
+  estado.zipGenerado = false;
+  vaciarEscaneos();
+  ["moodle", "grupos"].forEach(vaciarCampo);
+  estado.gruposEnCurso = 0;
+  estado.originales = [];
+  estado.extras = [];
+  ["originales", "extras"].forEach((tipo) => {
+    renderizarPdfs(tipo);
+    document.getElementById(`error-${tipo}`).textContent = "";
+  });
+  estado.palabrasModelo = [];
+  estado.sugerencias = [...PALABRAS_SUGERIDAS];
+  renderizarPalabrasModelo();
+  document.getElementById("mensaje-subir").textContent = "";
+  actualizarBotonSubir();
+  return true;
 }
 
 export async function subirYDetectar() {
   const mensaje = document.getElementById("mensaje-subir");
   mensaje.textContent = "";
+  // A review not exported yet is lost by a new analysis.
+  if (estado.plan && !(await preguntar("Se perderá la revisión de cortes y estudiantes.", "Analizar de nuevo"))) return;
 
   const { moodle, grupos } = estado.archivos;
   if (estado.escaneos.length === 0) {
@@ -603,7 +721,10 @@ export async function subirYDetectar() {
   if (document.getElementById("check-quitar-hojas").checked) formulario.append("quitar_hojas", "1");
 
   try {
+    estado.plan = null; // the server drops it with this upload
+    estado.firmaAnalizada = null;
     const subida = await llamarApi("/api/subir", { method: "POST", body: formulario });
+    estado.firmaAnalizada = firmaEntrada();
     estado.quitarPaginas = subida.quitar_paginas;
     estado.paginasBlanco = null;
     estado.modelos = null; // read again for the new splits

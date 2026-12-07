@@ -114,6 +114,11 @@ class AppState:
         # the statement beyond the cover, and unused answer-sheet faces.
         self.quitar_enunciado = False
         self.quitar_hojas = False
+        # The statement pages' keep/remove choices made on the cleaning
+        # screen (blank-page kind -> remove), kept across uploads -- the
+        # next group of the same exam starts from them
+        # (BlankPages.carry_kind_choices); forgotten by forget_exam().
+        self.enunciado_recordado: dict[str, bool] = {}
         # page -> its darkness array (blank_pages.DPI) as PNG bytes: measured
         # once during detection, re-scored whenever the splits change.
         self.oscuridades: dict[int, bytes] = {}
@@ -163,6 +168,24 @@ class AppState:
         # previous upload can't clobber a newer one if the user re-uploads
         # while the old job is still running.
         self.upload_generation = 0
+
+    def stop_detection(self, timeout: float = 60.0) -> None:
+        """Stops a running detection job and waits for it: its generation
+        goes stale, so it stops at its next page (a page being read can't
+        be interrupted: about a second), and the next job starts clean --
+        the shared OCR engine idle, the old PDF no longer read (deleting
+        the scans folder under a reader fails on Windows). Idempotent."""
+        with self.lock:
+            hilo = self.detection_thread
+            corriendo = hilo is not None and hilo.is_alive() and hilo is not threading.current_thread()
+            if corriendo:  # nothing running: the generation stays (one bump per upload)
+                self.upload_generation += 1
+        if corriendo:
+            assert hilo is not None
+            hilo.join(timeout)
+        # After it stopped: the page it was reading may still have reported
+        # its progress once.
+        self.set_progress({"etapa": STAGE_IDLE})
 
     @property
     def impresos(self) -> list[tuple[str, Path]]:
@@ -242,6 +265,11 @@ class AppState:
         self.zip_casos_especiales_path = None
         self.set_progress({"etapa": STAGE_IDLE})
         self.upload_generation += 1
+
+    def forget_exam(self) -> None:
+        """«Quitar los archivos cargados»: what this session remembers of
+        the exam across uploads goes too (reset_upload keeps it)."""
+        self.enunciado_recordado = {}
 
     def cleanup(self) -> None:
         """Removes the per-run temp directory (uploaded files, any exported

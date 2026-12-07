@@ -192,14 +192,27 @@ salvo que haya dos originales de modelo o más, que mandan):
 enunciado (las páginas impresas, salvo la portada) y las caras en blanco de
 las hojas de respuesta. Antes de generar el ZIP verás qué se quitaría.
 
+Al final de «Más opciones», **«Restablecer la configuración»** vuelve el
+modo de revisión, la limpieza y las opciones de descarga a como vienen de
+fábrica (no quita archivos). Aurora empieza así cada vez que la abres.
+
 Pulsa **«Analizar los exámenes»**. Mientras está en gris, al lado dice
 qué falta (por ejemplo, «Carga el PDF escaneado para empezar»).
 
+**«Quitar los archivos cargados»** (abajo a la izquierda, en rojo) quita
+todos los archivos, las palabras de los modelos y la zona del nombre, para
+empezar con otro examen. Si ya hay una revisión hecha, pregunta antes.
+
+Si vuelves aquí desde la revisión de los cortes sin cambiar nada,
+**«Seguir con la revisión»** te devuelve a ella tal como la dejaste;
+«Analizar de nuevo» repite el análisis (y pregunta antes, porque la
+revisión se pierde).
+
 ### Procesando
 
-Una barra por fase, cada una con su tiempo restante, y encima el tiempo
-restante en total (aproximado: se ajusta a la velocidad de tu equipo en
-los primeros segundos):
+Una barra por fase, cada una con su tiempo restante, y abajo, junto a
+«Cancelar», el tiempo restante en total (aproximado: se ajusta a la
+velocidad de tu equipo en los primeros segundos):
 
 - **Buscar las portadas**: lee la parte de arriba de cada página impar. Es
   la fase larga (en un portátil reciente, unos 11 minutos para 3.700
@@ -209,7 +222,8 @@ los primeros segundos):
 - **Comparar con los originales** y/o **Buscar las páginas en blanco**
   (con los originales o alguna opción de limpieza).
 
-Si te has equivocado de archivo, «Cancelar» te lleva a la carga.
+Si te has equivocado de archivo, «Cancelar» detiene el análisis (pregunta
+antes: «Detener» o «Seguir analizando») y te lleva a la carga.
 
 ### Revisar y editar los cortes
 
@@ -292,7 +306,9 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
 - **Enunciado**: una tarjeta por página del examen (la portada y cada
   página del enunciado; con los originales, agrupadas por modelo), con
   **Mantener | Quitar** para todos los exámenes a la vez. Si la mayoría
-  escribe en una página, se propone mantenerla. Las páginas con algo
+  escribe en una página, se propone mantenerla. En el siguiente grupo del
+  mismo examen, las páginas del enunciado empiezan como las dejaste
+  («Como en el PDF anterior»); la portada se vuelve a preguntar. Las páginas con algo
   escrito de lo que quitas aparecen en un apartado plegable, que se abre al
   quitar una página, y se mantienen salvo que las quites («Mantener todas» /
   «Quitar todas»).
@@ -354,10 +370,12 @@ ZIP a Moodle»**, debajo de «Generar y descargar ZIP», abre estos pasos.
 La opción solo aparece si la tarea tiene marcado «Archivos de
 retroalimentación».
 
-«Empezar de nuevo» conserva las palabras de los modelos, los originales y
-las opciones, para procesar otro grupo del mismo examen. Si aún no has
-descargado algo, pregunta antes («Cancelar» o «Empezar de nuevo»); lo
-mismo «Salir».
+**«Volver a la pantalla principal»** prepara el siguiente grupo del mismo
+examen: quita el PDF escaneado y la tabla de la tarea (cada tarea de Moodle
+tiene la suya), y conserva la tabla de grupos, los originales, las
+palabras de los modelos, lo que elegiste del enunciado, la zona del nombre
+y la configuración. Si aún no has descargado algo, pregunta antes
+(«Cancelar» o «Volver a la pantalla principal»); lo mismo «Salir».
 
 ## 4. Cómo funciona por dentro
 

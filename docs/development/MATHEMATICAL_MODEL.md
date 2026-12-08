@@ -272,7 +272,8 @@ original is a **model** if some cover matched its first page.
 - Models are listed by name, numbers by value, «Otro» last
   (`serializers.orden_modelo`).
 - The models step's choices override both. An unread model is doubtful until
-  chosen. (`web.modelos.lecturas_de_modelo`)
+  chosen; a chosen model $\ne$ the one read is doubtful too, until chosen
+  again (a misclick shows). (`web.modelos.lecturas_de_modelo`)
 
 ---
 
@@ -430,6 +431,13 @@ enters in nats, as read. *Measured (a 349-exam test stack, 8 groups):* the lette
 right 72 % of the time, yet 13 exams to confirm instead of 19 and none
 wrong after the review. (`group_term`, `GROUP_TEMPERATURE`,
 `GROUP_WRITING_ERROR`)
+
+A written group that differs from the pick's is **not** a reason for
+doubt on its own: flagging every exam whose letter was read with
+$\max_g q_e(g) \ge 0.9$ and differs from its student's tripled the
+exams to confirm (13 → 43) to show one or two more hidden errors, since
+even a confident letter is often a look-alike (F/E, G/C); the review ended
+the same without it.
 
 ### 4.7 The name zone (display only)
 

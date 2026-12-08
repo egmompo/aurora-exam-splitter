@@ -294,7 +294,7 @@ export const EXPLICACIONES = {
     titulo: "Muchas más páginas que la mayoría",
     que: "Este examen tiene el doble de páginas que la mayoría, o más. Lo habitual es que falte un corte: dos exámenes van juntos en uno.",
     hacer: [
-      "Busca, entre las páginas que siguen a esta, una portada sin corte (suele salir como «Parece portada»).",
+      "Busca, entre las páginas que siguen a esta, una portada sin corte (suele salir como «Parece una portada»).",
       "Haz clic en ella para añadir el corte.",
       "Si el examen es así de largo, pulsa «Confirmar».",
     ],
@@ -305,7 +305,7 @@ export const EXPLICACIONES = {
     hacer: [
       "Mira esta página y las del examen anterior: ¿es una portada?",
       "Si no lo es, haz clic en ella para quitar el corte.",
-      "Si el examen está bien así, pulsa «Confirmar».",
+      "Si el examen está bien así, pulsa «Confirmar». Si el corte lo has puesto tú, es solo un aviso: no hace falta confirmarlo.",
     ],
   },
   "antes-primer-corte": {

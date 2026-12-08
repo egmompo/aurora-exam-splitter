@@ -742,7 +742,8 @@ details[open] > summary::before {
   margin: 0;
 }
 
-/* Buttons that delete this run's work ("Salir", "Empezar de nuevo"): red
+/* Buttons that delete this run's work («Salir», «Volver a la pantalla
+   principal», «Quitar los archivos cargados»): red
    outline, so they don't look like the harmless buttons next to them. */
 .btn-peligro {
   background: var(--color-superficie);

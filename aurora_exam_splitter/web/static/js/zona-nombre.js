@@ -23,7 +23,7 @@ import { CLAVES, guardar, leer } from "./configuracion.js";
 // down its height), so it survives a different side trim on another PDF and
 // a different crop height. The crop shows at least the top 25% of the page
 // and grows to fit the zone (a surnames field just below 25% was cut off,
-// 2026-11-06), or on request ("Mostrar más cabecera").
+// 2026-11-06), or on request («Cabecera: Más»).
 // ---------------------------------------------------------------------------
 
 // Set by main.js (configurarZonaNombre): redraws the assign screen. A
@@ -84,15 +84,7 @@ function zonaValida(texto) {
 // Kept in the browser while the app runs (configuracion.js); not kept,
 // the zone is just drawn again.
 export function leerZonaGuardada() {
-  let valor = leer(CLAVES.zonaNombre);
-  const antigua = leer(CLAVES.zonaAntigua);
-  if (!valor && antigua) {
-    // One-off conversion: header-crop fractions (fixed 25%) -> page fractions.
-    const [x0, y0, x1, y1] = antigua.split(",").map(Number);
-    valor = [x0, y0 * ALTO_CABECERA_MINIMO, x1, y1 * ALTO_CABECERA_MINIMO].map((v) => v.toFixed(4)).join(",");
-    guardar(CLAVES.zonaAntigua, null);
-    if (zonaValida(valor)) guardar(CLAVES.zonaNombre, valor);
-  }
+  const valor = leer(CLAVES.zonaNombre);
   return zonaValida(valor) ? valor : null;
 }
 

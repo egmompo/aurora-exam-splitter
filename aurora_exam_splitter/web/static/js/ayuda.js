@@ -4,7 +4,7 @@
 //   what to do there, what's on the screen -- each with "Señálamelo",
 //   which points at the matching cards -- shortcuts and frequent problems;
 // - on the review screens, "Cómo funciona esta pantalla": three points,
-//   open the first time the screen is shown, folded after (remembered);
+//   open the first time the screen is shown, folded after (kept while the app runs);
 // - the Moodle guides (GUIAS): screenshots with numbered steps, in the same
 //   panel, opened by any button with data-guia and from the panels that
 //   list them.

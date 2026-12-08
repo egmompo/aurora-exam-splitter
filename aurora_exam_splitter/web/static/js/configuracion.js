@@ -29,7 +29,6 @@ export const CLAVES = {
   comoFunciona: "aurora-como-funciona",
   // the exam's
   zonaNombre: "aurora.zonaNombrePagina",
-  zonaAntigua: "aurora.zonaNombre", // until 2026-11: fractions of a fixed 25% header crop
   altoCabecera: "aurora.altoCabecera",
 };
 

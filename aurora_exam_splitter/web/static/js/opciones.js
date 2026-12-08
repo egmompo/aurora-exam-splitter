@@ -162,10 +162,6 @@ export function configurarMasOpciones() {
 // default ("completa" before), a setting like the cleaning options. The
 // riskier steps say so in amber.
 const NIVELES_REVISION = ["ninguna", "minima", "moderada", "completa"];
-// Saved by earlier versions: the radio buttons' "solo lo dudoso" is now
-// "moderada", YOLO "minima"; the slider's "limitada" was renamed
-// "moderada".
-const MODOS_ANTIGUOS = { dudoso: "moderada", yolo: "minima", limitada: "moderada" };
 
 const DESCRIPCION_REVISION = {
   completa: "Revisas toda la información: todas las páginas y todos los exámenes.",
@@ -179,8 +175,7 @@ const AVISO_REVISION = {
 };
 
 function modoGuardado() {
-  let guardado = leer(CLAVES.modoRevision);
-  guardado = MODOS_ANTIGUOS[guardado] ?? guardado ?? estado.fabrica.modo_revision;
+  const guardado = leer(CLAVES.modoRevision) ?? estado.fabrica.modo_revision;
   return NIVELES_REVISION.includes(guardado) ? guardado : "moderada";
 }
 

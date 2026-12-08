@@ -242,7 +242,7 @@ class SplitPlan:
             self._assignments[page_index] = None
             return
         if id_alumno not in {s.id_alumno for s in self._roster}:
-            raise ValueError("Alumno no encontrado en la lista de alumnos.")
+            raise ValueError("Ese estudiante no está en la lista de estudiantes.")
         robada = None
         for otra_pagina, asignado in self._assignments.items():
             if asignado == id_alumno and otra_pagina != page_index:

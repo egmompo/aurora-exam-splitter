@@ -34,7 +34,7 @@ def encabezado(pagina: int):
     matters. `?alto=` (page fraction, HEADER_FRACTION = 25% by default,
     up to MAX_HEADER_FRACTION): the frontend grows it to fit the name
     zone (a separate surnames box sat just below 25%, 2026-11-06), or on
-    the user's "Mostrar más cabecera". Independent of the OCR crops
+    the user's «Cabecera: Más». Independent of the OCR crops
     (PdfSource.header_image() for detection, 20% or 30%): this endpoint
     renders its own region, so changing one never moves the other.
 

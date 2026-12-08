@@ -54,7 +54,7 @@ CARPETA_SALIDA_NOMBRE = "carpetas_para_moodle"
 CARPETA_CASOS_ESPECIALES_NOMBRE = "casos_especiales"
 
 
-MAXIMO_DESHACER = 200  # review changes kept for undo  # the ZIP (or folder) of exams without a model
+MAXIMO_DESHACER = 200  # review changes kept for undo
 
 
 def borrar_salida(state: AppState) -> None:

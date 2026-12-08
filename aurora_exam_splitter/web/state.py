@@ -2,7 +2,10 @@
 
 This is a local desktop tool (binds to 127.0.0.1, one user per run), so a
 single shared state object guarded by a lock is enough -- no database, no
-per-session storage.
+per-session storage. One upload's state is declared once, as the fields
+of UploadState (reset whole on each upload); what the review screens can
+change is its ReviewState part, which undo copies whole; AppState adds
+what outlives an upload.
 """
 
 import copy

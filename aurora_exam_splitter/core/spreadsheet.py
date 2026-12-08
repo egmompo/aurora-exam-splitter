@@ -1,8 +1,8 @@
-"""Format-agnostic spreadsheet reading, shared by roster.py and moodle_map.py.
+"""Format-agnostic spreadsheet reading, shared by moodle_map.py and groups.py.
 
 Supports .ods, .xls, .xlsx and .csv, dispatching on file extension instead of
-hardcoding a single engine (DRY: one reader for both the student-order file
-and the Moodle export, in whatever format each happens to be).
+hardcoding a single engine: one reader for both Moodle tables (the
+assignment's and the course's), in whatever format each happens to be.
 """
 
 from pathlib import Path

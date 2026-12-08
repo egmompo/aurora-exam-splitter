@@ -1,7 +1,7 @@
 """Exam-start detection. Kept behind an abstract interface so the detection
 criterion (today: the covers' look, cover_look.py -- keyword splits were
 dropped: the look found every split on every test stack, and words now tell models apart, model_words.py) can be swapped
-for a different one (e.g. a QR code per page) later without touching
+for a different one later without touching
 split_plan.py, exporter.py, or the rest of the pipeline.
 
 Also home to the OCR engine itself (build_ocr_engine: PP-OCRv5 through

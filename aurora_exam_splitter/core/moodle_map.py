@@ -1,7 +1,7 @@
 """Reads the Moodle export: maps id_alumno -> id_moodle (participant id),
-and separately id_alumno -> full name (for warnings that need to show a
-Moodle-only student who never appears in the student-order roster by name,
-not by a bare ID that's meaningless to a human reviewer).
+and separately id_alumno -> full name: the candidates for name reading
+(roster.students_from_moodle), and what the screens and the special
+cases show instead of a bare ID.
 """
 
 import pandas as pd

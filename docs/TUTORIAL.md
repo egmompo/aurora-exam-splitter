@@ -20,7 +20,8 @@ fórmulas.
 - **Un clic cambia, «Confirmar» deja las cosas como están.** En todas las
   pantallas de revisión: un clic pone o quita un corte, o cambia el
   interruptor de una página; si algo en ámbar está bien así, su botón
-  «Confirmar» quita el aviso.
+  «Confirmar» quita el aviso. «Confirmar» es para lo que propone Aurora:
+  si tú cambias algo en contra de lo que ve, solo te avisa.
 - **La ayuda está en cada pantalla.** El botón **«Ayuda»**, arriba a la
   derecha junto a «Acerca de» (o **F1** en Windows y Linux), abre a la
   derecha qué hacer en la pantalla en la que estás y qué significa cada
@@ -244,7 +245,8 @@ con el número de páginas del examen debajo.
   página, su aviso de aspecto desaparece: ya lo has decidido tú. Si pones
   un corte en una página que claramente no es una portada, o lo quitas de
   una que claramente lo es, queda en ámbar como aviso («No parece una
-  portada», «Parece una portada»), sin «Confirmar»: lo has decidido tú.
+  portada», «Parece una portada»). Una página que has pulsado no lleva
+  «Confirmar», ni siquiera si su examen queda corto: lo has decidido tú, y
   «Confirmar» es solo para lo que propone Aurora. Si quitas
   por error el corte de un examen, no pasa desapercibido: el examen de
   antes se queda con el doble de páginas y sale en ámbar («muchas más que
@@ -423,7 +425,7 @@ y la configuración. Si aún no has descargado algo, pregunta antes
   ZIP solo aparecen en tu carpeta de descargas al pulsar «Generar y
   descargar ZIP». Al pulsar «Salir», o hora y media después de cerrar la
   página, la carpeta temporal se borra entera; si la aplicación se cerró
-  de golpe, se borra al abrirla la próxima vez.
+  de golpe, se borra al abrirla la próxima vez (pasadas dos horas).
 
 Para quien quiera el detalle técnico (en inglés): cada fase paso a paso en
 [`docs/development/WORKFLOW.md`](development/WORKFLOW.md) y las fórmulas en

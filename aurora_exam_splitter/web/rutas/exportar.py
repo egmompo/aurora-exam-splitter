@@ -33,7 +33,7 @@ bp = Blueprint("exportar", __name__)
 SIN_GRUPO = "Sin grupo"  # the ZIP of exams whose student has no class group (course table given)
 
 
-SIN_MODELO = "Sin modelo"
+SIN_MODELO = "Sin modelo"  # the ZIP (or folder) of exams without a model
 
 
 # The single ZIP's name, by what the Moodle tables make (AppState.salida).

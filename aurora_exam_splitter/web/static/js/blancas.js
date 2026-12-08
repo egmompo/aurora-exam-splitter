@@ -34,8 +34,6 @@ const pliegues = new Map();
 const abiertosPorUsuario = new Map();
 // Up to this many doubtful pages, their fold starts open.
 const DUDOSAS_ABIERTAS_HASTA = 12;
-// The answer faces sorted by how much is written, least first (the bulk
-// switch's companion, remembered in this browser).
 
 export async function irAPaginasBlanco() {
   document.getElementById("tipos-enunciado").replaceChildren();

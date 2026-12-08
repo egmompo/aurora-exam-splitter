@@ -418,7 +418,8 @@ y la configuración. Si aún no has descargado algo, pregunta antes
 - **Qué se guarda y dónde.** Mientras trabajas, los archivos cargados y lo
   que se genera están en una carpeta temporal de tu ordenador; las
   opciones que eliges (la zona del nombre, el modo de revisión…) se
-  recuerdan en el navegador. Nada se escribe donde tú no lo pidas: los
+  guardan en el navegador mientras Aurora está abierta, y cada vez que la
+  abres empiezan como vienen de fábrica. Nada se escribe donde tú no lo pidas: los
   ZIP solo aparecen en tu carpeta de descargas al pulsar «Generar y
   descargar ZIP». Al pulsar «Salir», o hora y media después de cerrar la
   página, la carpeta temporal se borra entera; si la aplicación se cerró

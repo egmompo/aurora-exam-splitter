@@ -37,6 +37,9 @@ ningún archivo salga de tu ordenador**.
 - **Funciona con o sin Moodle**: sin tablas de Moodle, los exámenes salen
   numerados; con la de grupos, un PDF por estudiante con su nombre; con
   la de la tarea, carpetas listas para la subida masiva.
+- **Varios grupos del mismo examen, uno tras otro**: al terminar uno,
+  «Volver a la pantalla principal» conserva la tabla de grupos, los
+  originales y lo que elegiste del enunciado para el siguiente.
 - **Corrige el escaneo**: páginas del revés y hojas metidas al revés en el
   escáner.
 - **Limpia los PDF**, si quieres: quita el enunciado y las caras en blanco

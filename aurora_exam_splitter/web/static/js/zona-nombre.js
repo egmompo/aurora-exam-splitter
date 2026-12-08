@@ -122,7 +122,7 @@ function redondearAlto(alto) {
   return Math.round(limitar(alto, ALTO_CABECERA_MINIMO, ALTO_CABECERA_MAXIMO) * 100) / 100;
 }
 
-// "Mostrar más / menos cabecera": steps from what's shown, remembered.
+// «Cabecera: Más / Menos»: steps from what's shown, kept while the app runs.
 // Stepping back down to (or below) the shortest possible crop resets the
 // request, so one "más" is undone by one "menos" even when the zone had
 // already grown the crop (it took two clicks, the second changing nothing).
@@ -225,7 +225,7 @@ function modoVista(pagina) {
 // From the names read, the server learns where they're written on the
 // covers (core/name_reader.py) -- page fractions, y over the whole page.
 // Applied once per upload as this screen's zone, not saved: drawing one
-// replaces it (and is remembered as usual), "Quitar zoom" removes it.
+// replaces it (kept while the app runs), "Quitar zoom" removes it.
 let generacionZonaSugerida = -1;
 
 export function aplicarZonaSugerida() {

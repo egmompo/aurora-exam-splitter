@@ -177,7 +177,7 @@ export function configurarDropzone(tipo, extensionesPermitidas, nombreLegible) {
 // - "pdf": the scanned exams -- one PDF, or a stack scanned in several
 //   parts, joined on the server in this list's order;
 // - "originales" / "extras": the exam's original PDFs (one per model) and
-//   other printed sheets (formulas...), kept on "Empezar de nuevo". Names
+//   other printed sheets (formulas...), kept on «Volver a la pantalla principal». Names
 //   must differ across both: each is named after its file.
 // ---------------------------------------------------------------------------
 
@@ -255,7 +255,8 @@ function renderizarEscaneos() {
   actualizarBotonSubir();
 }
 
-// Back to an empty scans box ("Empezar de nuevo": new exams, new scans).
+// Back to an empty scans box («Volver a la pantalla principal», «Quitar los
+// archivos cargados»: new exams, new scans).
 export function vaciarEscaneos() {
   estado.escaneos = [];
   ordenManual = false;

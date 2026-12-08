@@ -73,11 +73,11 @@ export const estado = {
   descargado: { principales: [], especiales: false }, // one flag per main ZIP
   zips: [], // the main ZIPs generated: [{modelo, nombre, num_carpetas}]
   // Name zone on the assign screen ("x0,y0,x1,y1" as fractions of the
-  // page, or null = show the full header). Remembered in this
-  // browser between sessions -- see leerZonaGuardada().
+  // page, or null = show the full header). Kept in the browser while the
+  // app runs (configuracion.js) -- see leerZonaGuardada().
   zonaNombre: null,
   // How much of the page's top the assign screen's cards show at least
-  // (page fraction; the user's "Mostrar más / menos cabecera", remembered).
+  // (page fraction; the user's «Cabecera: Más / Menos», kept while the app runs).
   altoCabeceraPedido: 0.25,
   zonaSugerida: false, // the zone is the one learned from the names read, not the user's
   dibujandoZona: false,

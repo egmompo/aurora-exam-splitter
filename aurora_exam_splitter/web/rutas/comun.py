@@ -10,6 +10,7 @@ from flask import current_app, jsonify
 from ...core import cover_look
 from ...core.blank_pages import BlankPages
 from ...core.originals import exam_models
+from ..exportacion import previstos
 from ..modelos import modelos, modelos_por_examen, nombres_de_originales
 from ..pipeline import paginas_en_blanco
 from ..serializers import serialize_blank_pages, serialize_plan
@@ -47,13 +48,24 @@ def requiere_pdf(ruta):
     return envuelta
 
 
+def pagina_del_pdf(ruta):
+    """For a route on one page (`<int:pagina>`) of the scanned PDF: loaded,
+    and the page in it (404 otherwise)."""
+
+    @functools.wraps(ruta)
+    @requiere_pdf
+    def envuelta(pagina: int, *args, **kwargs):
+        pdf = estado().pdf
+        assert pdf is not None  # @requiere_pdf
+        if not 0 <= pagina < pdf.page_count:
+            return error("Página fuera de rango.", 404)
+        return ruta(pagina, *args, **kwargs)
+
+    return envuelta
+
 
 CARPETA_SALIDA_NOMBRE = "carpetas_para_moodle"
-
-
 CARPETA_CASOS_ESPECIALES_NOMBRE = "casos_especiales"
-
-
 MAXIMO_DESHACER = 200  # review changes kept for undo
 
 
@@ -84,15 +96,18 @@ def guardar_archivo(file_storage, dest_dir: Path) -> Path:
 
 
 def respuesta_plan() -> dict:
-    """The plan as the frontend reads it, each exam with its model, and
-    the splits the user clicked (their look's doubt is settled)."""
+    """The plan as the frontend reads it, each exam with its model, the
+    splits the user clicked (their look's doubt is settled), and the
+    export's parts (web/exportacion.py)."""
     state = estado()
     assert state.plan is not None
+    modelos_examen = modelos_por_examen(state, state.plan.boundaries)
     return {
-        **serialize_plan(state.plan, modelos_por_examen(state, state.plan.boundaries), state.grupos,
-                         salida=state.salida),
+        **serialize_plan(state.plan, modelos_examen, state.grupos, salida=state.salida),
         "cortes_revisados": sorted(state.cortes_revisados),
         "cortes_confirmados": sorted(state.cortes_confirmados),
+        # What Exportar would make, for each choice of its options.
+        "previstos": previstos(state.plan, state.salida, modelos_examen, state.grupos),
     }
 
 

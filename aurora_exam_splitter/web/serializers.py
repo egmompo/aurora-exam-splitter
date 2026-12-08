@@ -1,20 +1,12 @@
 """Converts core domain objects into the JSON shapes the frontend expects."""
 
-import re
 import statistics
 from bisect import bisect_right
 from pathlib import Path
 
 from ..core.blank_pages import SHEET_KINDS, BlankPages, PageKind, parse_original_kind
-from ..core.model_words import OTHER
+from ..core.model_words import orden_modelo
 from ..core.split_plan import SplitPlan
-
-
-def orden_modelo(nombre: str) -> tuple:
-    """Models sorted by name, numbers by value ("Tipo 2" before "Tipo 10"),
-    «Otro» last (B was listed before A)."""
-    partes = re.split(r"(\d+)", nombre.casefold())
-    return (nombre == OTHER, [(0, int(t), "") if t.isdigit() else (1, 0, t) for t in partes])
 
 
 def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None,
@@ -30,12 +22,10 @@ def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None
     # The proposer (the names read) also gives each exam's best guesses (the
     # "Asignar a…" list's "Sugeridos") and the learned name zone (pre-drawn zoom).
     lector = plan.proposer
-    donde = getattr(lector, "name_page", None)  # NameReader only
-    marcas_de = getattr(lector, "marks_on_page", None)
     examenes = []
     for stat in plan.stats():
         a = stat.assignment
-        leida = donde(a.start_page, a.student.id_alumno) if donde else None
+        leida = lector.name_page(a.start_page, a.student.id_alumno)
         examenes.append(
             {
                 "dudoso": plan.is_doubtful(a.start_page),
@@ -50,7 +40,7 @@ def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None
                 # the group were read, to frame on the assign card.
                 "marcas": {
                     str(p): m for p in range(a.start_page, a.end_page, 2)
-                    if marcas_de and (m := marcas_de(p, a.student.id_alumno))
+                    if (m := lector.marks_on_page(p, a.student.id_alumno))
                 },
                 "num_paginas": a.page_count,
                 "atipico": stat.is_outlier,
@@ -111,7 +101,7 @@ def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None
         },
         # The learned cover name zone, as page fractions [x0, y0, x1, y1]
         # (y over the whole page), or None.
-        "zona_sugerida": getattr(lector, "zone", None),
+        "zona_sugerida": lector.zone,
         "alumnos": alumnos,
         # Split edits reset assignments to a new proposal (see SplitPlan);
         # the split-review screen uses this to confirm before discarding them.

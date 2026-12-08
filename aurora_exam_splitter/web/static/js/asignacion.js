@@ -3,8 +3,10 @@
 import { actualizarHud, renderizarAvisos } from "./avisos.js";
 import { mostrarDeshacer } from "./deshacer.js";
 import {
+  botonConfirmar,
   capitalizarNombre,
   estado,
+  filaConConfirmar,
   fijarClases,
   fijarContenido,
   llamarApi,
@@ -481,8 +483,6 @@ function contenidoTarjeta(pagina, examen, sinMoodle, mostrada) {
 
   if (examen?.dudoso && !sinMoodle) {
     // Amber, "take a look": the reading may well be right.
-    const filaDudoso = document.createElement("div");
-    filaDudoso.className = "fila-dudoso";
     const aviso = document.createElement("p");
     aviso.className = "stat atipico";
     // The reason, and how likely the pick is, in sight: a tooltip with it
@@ -490,14 +490,10 @@ function contenidoTarjeta(pagina, examen, sinMoodle, mostrada) {
     const conProbabilidad = examen.probabilidad !== null && examen.probabilidad !== undefined;
     textoConIcono(aviso, conProbabilidad ? `Nombre poco seguro (${porcentaje(examen.probabilidad)})` : "Nombre poco seguro", "alumno");
     conExplicacion(aviso, "nombre-dudoso");
-    const confirmar = document.createElement("button");
-    confirmar.type = "button";
-    confirmar.className = "btn-secundario btn-pequeno";
-    confirmar.textContent = "Confirmar";
-    confirmar.title = `Es ${nombreDe(examen.alumno)}: quitar la duda`;
-    confirmar.addEventListener("click", () => confirmarAlumno(pagina, examen.alumno.id_alumno));
-    filaDudoso.append(aviso, confirmar);
-    partes.push(filaDudoso);
+    const confirmar = botonConfirmar(`Es ${nombreDe(examen.alumno)}: quitar la duda`, () =>
+      confirmarAlumno(pagina, examen.alumno.id_alumno),
+    );
+    partes.push(filaConConfirmar(aviso, confirmar));
   }
   return partes;
 }

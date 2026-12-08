@@ -8,7 +8,6 @@ from .comun import error, estado, guardar_deshacer, instantanea, requiere_plan, 
 bp = Blueprint("modelos", __name__)
 
 
-
 def respuesta_modelos() -> dict:
     """The models screen: the models found and each exam's."""
     state = estado()

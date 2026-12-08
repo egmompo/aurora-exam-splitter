@@ -88,6 +88,10 @@ class AssignmentProposer(Protocol):
 
     def probability(self, page: int, id_alumno: str) -> float | None: ...
 
+    def name_page(self, page: int, id_alumno: str) -> int | None: ...
+
+    def marks_on_page(self, page: int, id_alumno: str | None) -> dict[str, list[tuple]]: ...
+
 
 class NoReading:
     """The proposer when no Moodle table was given: no students to read, so every exam stays without one,
@@ -106,6 +110,12 @@ class NoReading:
 
     def probability(self, page: int, id_alumno: str) -> float | None:
         return None
+
+    def name_page(self, page: int, id_alumno: str) -> int | None:
+        return None
+
+    def marks_on_page(self, page: int, id_alumno: str | None) -> dict[str, list[tuple]]:
+        return {}
 
 
 class SplitPlan:

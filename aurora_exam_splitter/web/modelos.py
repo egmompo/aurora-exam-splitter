@@ -8,9 +8,8 @@ from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path
 
-from ..core.model_words import OTHER, ModelReading, read_models
+from ..core.model_words import OTHER, ModelReading, orden_modelo, read_models
 from ..core.originals import exam_models, model_files
-from .serializers import orden_modelo
 from .state import AppState
 
 

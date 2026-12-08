@@ -146,13 +146,18 @@ export function configurarDropzone(tipo, extensionesPermitidas, nombreLegible) {
     }
   };
 
+  hacerSoltable(dropzone, input, (archivos) => asignarArchivo(archivos[0]));
+  input.addEventListener("change", () => asignarArchivo(input.files[0]));
+}
+
+// A drop box: a click (or Intro/Space) opens the file picker, and files
+// dropped on it go to `alSoltar` (an array). Both dragenter and dragover
+// must be cancelled for the box to count as a drop target in every browser
+// (Safari is the strict one; Firefox wants dragenter), and the dropEffect
+// makes the cursor show a copy, not a "can't drop" sign.
+function hacerSoltable(dropzone, input, alSoltar) {
   dropzone.addEventListener("click", () => input.click());
   hacerElegible(dropzone, input);
-  input.addEventListener("change", () => asignarArchivo(input.files[0]));
-
-  // Both dragenter and dragover must be cancelled for the box to count as a
-  // drop target in every browser (Safari is the strict one), and the
-  // dropEffect makes the cursor show a copy, not a "can't drop" sign.
   const aceptarArrastre = (ev) => {
     ev.preventDefault();
     if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy";
@@ -168,7 +173,7 @@ export function configurarDropzone(tipo, extensionesPermitidas, nombreLegible) {
     ev.preventDefault();
     ev.stopPropagation();
     dropzone.classList.remove("arrastrando");
-    asignarArchivo(ev.dataTransfer?.files?.[0]);
+    alSoltar([...(ev.dataTransfer?.files ?? [])]);
   });
 }
 
@@ -342,27 +347,10 @@ export function configurarZonasPdf() {
   for (const tipo of ["pdf", "originales", "extras"]) {
     const dropzone = document.getElementById(`drop-${tipo}`);
     const input = document.getElementById(`input-${tipo}`);
-    dropzone.addEventListener("click", () => input.click());
-    hacerElegible(dropzone, input);
+    hacerSoltable(dropzone, input, (archivos) => anadirPdfs(tipo, archivos));
     input.addEventListener("change", () => {
       anadirPdfs(tipo, [...input.files]);
       input.value = "";
-    });
-    const aceptarArrastre = (ev) => {
-      ev.preventDefault();
-      if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy";
-      dropzone.classList.add("arrastrando");
-    };
-    dropzone.addEventListener("dragenter", aceptarArrastre);
-    dropzone.addEventListener("dragover", aceptarArrastre);
-    dropzone.addEventListener("dragleave", (ev) => {
-      if (!dropzone.contains(ev.relatedTarget)) dropzone.classList.remove("arrastrando");
-    });
-    dropzone.addEventListener("drop", (ev) => {
-      ev.preventDefault();
-      ev.stopPropagation();
-      dropzone.classList.remove("arrastrando");
-      anadirPdfs(tipo, [...(ev.dataTransfer?.files ?? [])]);
     });
     renderizarPdfs(tipo);
   }

@@ -37,6 +37,12 @@ class _EnOrden:
     def probability(self, page, id_alumno):
         return None
 
+    def name_page(self, page, id_alumno):
+        return None
+
+    def marks_on_page(self, page, id_alumno):
+        return {}
+
 
 def make_plan(boundaries):
     return SplitPlan(total_pages=12, boundaries=boundaries, roster=STUDENTS, moodle_map=MOODLE_MAP,

@@ -1,7 +1,6 @@
 """Exportar: writing and zipping the output in one step (by model, group,
 or one ZIP), the downloads, and deleting them on «Volver»."""
 
-import shutil
 from pathlib import Path
 
 from flask import Blueprint, jsonify, request, send_file
@@ -14,8 +13,8 @@ from ...core.exporter import (
     zip_output,
 )
 from ...core.ids import sanitize_filename
+from ..exportacion import Lote, escritos, lotes
 from ..modelos import modelos_por_examen
-from ..serializers import orden_modelo
 from .comun import (
     CARPETA_CASOS_ESPECIALES_NOMBRE,
     CARPETA_SALIDA_NOMBRE,
@@ -27,14 +26,6 @@ from .comun import (
 )
 
 bp = Blueprint("exportar", __name__)
-
-
-
-SIN_GRUPO = "Sin grupo"  # the ZIP of exams whose student has no class group (course table given)
-
-
-SIN_MODELO = "Sin modelo"  # the ZIP (or folder) of exams without a model
-
 
 # The single ZIP's name, by what the Moodle tables make (AppState.salida).
 NOMBRE_ZIP = {
@@ -65,73 +56,44 @@ def confirmar():
         # Without the assignment's table nothing goes to Moodle's bulk
         # upload: always a single ZIP, a folder per part.
         un_zip = un_zip or salida != "moodle"
-        asignaciones = state.plan.assignments()
-        # One ZIP per exam model when there are several (for grading by
-        # model), and per class group when the course table
-        # was given: each ready for the
-        # same Moodle assignment. An exam without a model goes to a "Sin
-        # modelo" ZIP, one whose student has no group to a "Sin grupo"
-        # one (both still ready for Moodle).
-        # Otherwise one ZIP, as always.
-        modelos = modelos_por_examen(state, state.plan.boundaries) if separar_modelo else {}
-
-        def modelo_de(inicio: int) -> str | None:
-            return (modelos.get(inicio) or SIN_MODELO) if modelos else None
-
-        lotes: dict[tuple[str | None, str | None], list] = {}
-        if salida == "numerados":
-            # No names: every exam, numbered by its place in the stack.
-            fines = [*state.plan.boundaries[1:], state.plan.total_pages]
-            for numero, (inicio, fin) in enumerate(zip(state.plan.boundaries, fines, strict=True), start=1):
-                lotes.setdefault((None, modelo_de(inicio)), []).append((numero, inicio, fin))
-        else:
-            for a in asignaciones:
-                grupo = state.grupos.get(a.student.id_alumno, SIN_GRUPO) if state.grupos and separar_grupo else None
-                lotes.setdefault((grupo, modelo_de(a.start_page)), []).append(a)
-        if not lotes:
-            lotes[(None, None)] = []
-        orden_modelos = sorted({m for m in modelos.values() if m}, key=orden_modelo)
-        claves = sorted(lotes, key=lambda c: (c[0] == SIN_GRUPO, c[0] or "", c[1] == SIN_MODELO,
-                                              orden_modelos.index(c[1]) if c[1] in orden_modelos else 0))
-
+        # One part per exam model when there are several (for grading by
+        # model), and per class group when the course table was given
+        # (web/exportacion.py: the parts and their order).
+        partes = lotes(state.plan, salida, modelos_por_examen(state, state.plan.boundaries), state.grupos,
+                       por_modelo=separar_modelo, por_grupo=separar_grupo)
         pdf = state.pdf
         assert pdf is not None, "hay plan, así que hay PDF"
 
-        def escribir(lote: list, out_dir: Path) -> list[Path]:
+        def escribir(lote: Lote, out_dir: Path) -> int:
             if salida == "numerados":
-                return write_numbered_pdfs(lote, pdf, out_dir, skip=quitadas)
-            if salida == "curso":
-                return write_named_pdfs(lote, pdf, out_dir, skip=quitadas)
-            return write_moodle_folders(lote, pdf, out_dir, skip=quitadas)
+                write_numbered_pdfs(lote.examenes, pdf, out_dir, skip=quitadas)
+            elif salida == "curso":
+                write_named_pdfs(lote.examenes, pdf, out_dir, skip=quitadas)
+            else:
+                write_moodle_folders(lote.examenes, pdf, out_dir, skip=quitadas)
+            return escritos(lote, salida)
 
         try:
-            for _, ruta in state.zips:
-                ruta.unlink(missing_ok=True)
-            state.zips = []
-            shutil.rmtree(state.work_dir / CARPETA_SALIDA_NOMBRE, ignore_errors=True)
+            borrar_salida(state)
             escritos_por_zip = []
             carpetas: list[dict] = []  # a single ZIP's folders: [{grupo, modelo, num_carpetas}]
-            if un_zip and (len(claves) > 1 or salida != "moodle"):
+            if un_zip and (len(partes) > 1 or salida != "moodle"):
                 raiz = state.work_dir / CARPETA_SALIDA_NOMBRE / "todo"
-                for grupo, modelo in claves:
-                    out_dir = raiz.joinpath(*(sanitize_filename(x) for x in (modelo, grupo) if x))
-                    escritos = escribir(lotes[(grupo, modelo)], out_dir)
-                    if grupo or modelo:
-                        carpetas.append({"grupo": grupo, "modelo": modelo, "num_carpetas": len(escritos)})
-                    escritos_por_zip.append(len(escritos))
-                nombre = NOMBRE_ZIP[salida]
-                state.zips.append(((None, None), zip_output(raiz, state.work_dir / nombre)))
+                for lote in partes:
+                    n = escribir(lote, raiz.joinpath(*(sanitize_filename(x) for x in (lote.modelo, lote.grupo) if x)))
+                    if lote.grupo or lote.modelo:
+                        carpetas.append({"grupo": lote.grupo, "modelo": lote.modelo, "num_carpetas": n})
+                    escritos_por_zip.append(n)
+                state.zips.append(((None, None), zip_output(raiz, state.work_dir / NOMBRE_ZIP[salida])))
                 escritos_por_zip = [sum(escritos_por_zip)]
             else:
-                for grupo, modelo in claves:
-                    partes = [sanitize_filename(x) for x in (grupo, modelo) if x]
-                    subcarpeta = "_".join(partes) or "todos"
+                for lote in partes:
+                    nombres = [sanitize_filename(x) for x in (lote.grupo, lote.modelo) if x]
+                    subcarpeta = "_".join(nombres) or "todos"
                     out_dir = state.work_dir / CARPETA_SALIDA_NOMBRE / subcarpeta
-                    escritos = escribir(lotes[(grupo, modelo)], out_dir)
-                    nombre = (f"aurora_{subcarpeta}.zip" if partes
-                              else "aurora_salida.zip")
-                    state.zips.append(((grupo, modelo), zip_output(out_dir, state.work_dir / nombre)))
-                    escritos_por_zip.append(len(escritos))
+                    escritos_por_zip.append(escribir(lote, out_dir))
+                    nombre = f"aurora_{subcarpeta}.zip" if nombres else "aurora_salida.zip"
+                    state.zips.append(((lote.grupo, lote.modelo), zip_output(out_dir, state.work_dir / nombre)))
             written = sum(escritos_por_zip)
 
             # Separate zip, only created if there's actually something to
@@ -140,9 +102,8 @@ def confirmar():
             # (Without the assignment's table there are no Moodle ids to
             # miss: only exams without a student or a model.)
             especiales_dir = state.work_dir / CARPETA_CASOS_ESPECIALES_NOMBRE
-            shutil.rmtree(especiales_dir, ignore_errors=True)
             escritos_especiales = [] if salida == "numerados" else write_special_cases(
-                asignaciones if salida == "moodle" else [], state.plan.unassigned_splits(), state.pdf,
+                state.plan.assignments() if salida == "moodle" else [], state.plan.unassigned_splits(), pdf,
                 especiales_dir, skip=quitadas,
             )
             if escritos_especiales:

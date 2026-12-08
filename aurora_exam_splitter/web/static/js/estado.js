@@ -99,7 +99,9 @@ export const estado = {
 
 export async function llamarApi(ruta, opciones) {
   const respuesta = await fetch(ruta, opciones);
-  const datos = await respuesta.json();
+  // Every route answers JSON; anything else (a crash's error page) gets the
+  // app's own message, not the parser's.
+  const datos = await respuesta.json().catch(() => ({ ok: false }));
   if (!respuesta.ok || datos.ok === false) {
     const error = new Error(datos.error || "Ha ocurrido un error inesperado.");
     error.campo = datos.campo;
@@ -183,6 +185,29 @@ export function fijarContenido(el, firma, construir) {
   if (el._firma === firma) return;
   el._firma = firma;
   el.replaceChildren(...construir());
+}
+
+// «Confirmar» on an amber card, every review screen's: it's fine as it is
+// (`titulo` says what that means here). Its click isn't the card's.
+export function botonConfirmar(titulo, accion, clase = "") {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = `btn-secundario btn-pequeno ${clase}`.trim();
+  boton.textContent = "Confirmar";
+  boton.title = titulo;
+  boton.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    accion();
+  });
+  return boton;
+}
+
+// A warning's row: its line (if any), then its «Confirmar».
+export function filaConConfirmar(...elementos) {
+  const fila = document.createElement("div");
+  fila.className = "fila-dudoso";
+  fila.append(...elementos);
+  return fila;
 }
 
 // A clickable card (the splits and cleaning screens'): its click, and

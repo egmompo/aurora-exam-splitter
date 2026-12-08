@@ -11,7 +11,7 @@ import uuid
 
 from flask import Flask
 
-from .rutas import asignacion, cortes, exportar, limpieza, modelos, sistema, subir
+from .rutas import asignacion, cortes, deshacer, exportar, limpieza, modelos, sistema, subir
 from .rutas.comun import ESTADO
 from .state import AppState
 
@@ -37,6 +37,6 @@ def create_app() -> tuple[Flask, AppState]:
     def _touch_activity():
         state.touch()
 
-    for modulo in (sistema, subir, cortes, modelos, asignacion, limpieza, exportar):
+    for modulo in (sistema, subir, cortes, modelos, asignacion, limpieza, exportar, deshacer):
         app.register_blueprint(modulo.bp)
     return app, state

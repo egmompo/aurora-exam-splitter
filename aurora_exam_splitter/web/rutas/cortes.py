@@ -1,6 +1,5 @@
 """The splits screen: the plan, adding and removing splits, «Confirmar» on
-a split card, thumbnails and the enlarged page; undo, for every review
-screen."""
+a split card, thumbnails and the enlarged page."""
 
 import io
 
@@ -14,32 +13,12 @@ from .comun import (
     estado,
     guardar_deshacer,
     instantanea,
-    recordar_enunciado,
-    requiere_pdf,
+    pagina_del_pdf,
     requiere_plan,
     respuesta_plan,
 )
 
 bp = Blueprint("cortes", __name__)
-
-
-
-@bp.post("/api/deshacer")
-def deshacer():
-    """Puts back the copy made before change number `id`, dropping it
-    and every later one: {id} -> the plan and the covers' look."""
-    state = estado()
-    numero = (request.get_json(silent=True) or {}).get("id")
-    with state.lock:
-        k = next((i for i, (n, _) in enumerate(state.deshacer) if n == numero), None)
-        if k is None or state.plan is None:
-            return error("Ese cambio ya no se puede deshacer.")
-        instantanea = state.deshacer[k][1]
-        del state.deshacer[k:]
-        state.restore_review(instantanea)
-        if instantanea["paginas_blanco"] is not None and state.paginas_blanco is not None:
-            recordar_enunciado(state.paginas_blanco)
-    return jsonify({"ok": True, "plan": respuesta_plan(), "aspecto_portada": aspecto()})
 
 
 @bp.get("/api/plan")
@@ -90,31 +69,28 @@ def obtener_plan():
 @bp.post("/api/plan/anadir-split")
 @requiere_plan
 def anadir_split():
-    state = estado()
-    pagina = request.get_json(silent=True) or {}
-    antes = instantanea()
-    try:
-        state.plan.add_split(int(pagina.get("pagina")))
-    except (TypeError, ValueError) as exc:
-        return error(str(exc))
-    aspecto_tras_editar()
-    state.cortes_revisados.add(int(pagina.get("pagina")))  # clicked: decided (revision.js warns)
-    return jsonify({"ok": True, "plan": respuesta_plan(), "aspecto_portada": aspecto(),
-                    "deshacer": guardar_deshacer(antes)})
+    return _editar_corte(lambda plan, pagina: plan.add_split(pagina))
 
 
 @bp.post("/api/plan/eliminar-split")
 @requiere_plan
 def eliminar_split():
+    return _editar_corte(lambda plan, pagina: plan.remove_split(pagina))
+
+
+def _editar_corte(editar):
+    """A split added or removed ({pagina}): the look's second opinion
+    against the new splits, and the page settled by the click (revision.js
+    still warns when the click goes against its look)."""
     state = estado()
-    pagina = request.get_json(silent=True) or {}
     antes = instantanea()
     try:
-        state.plan.remove_split(int(pagina.get("pagina")))
+        pagina = int((request.get_json(silent=True) or {}).get("pagina"))
+        editar(state.plan, pagina)
     except (TypeError, ValueError) as exc:
         return error(str(exc))
     aspecto_tras_editar()
-    state.cortes_revisados.add(int(pagina.get("pagina")))  # clicked: decided (revision.js warns)
+    state.cortes_revisados.add(pagina)
     return jsonify({"ok": True, "plan": respuesta_plan(), "aspecto_portada": aspecto(),
                     "deshacer": guardar_deshacer(antes)})
 
@@ -135,12 +111,10 @@ def confirmar_corte():
 
 
 @bp.get("/api/miniatura/<int:pagina>")
-@requiere_pdf
+@pagina_del_pdf
 def miniatura(pagina: int):
     state = estado()
-    assert state.pdf is not None  # @requiere_pdf
-    if not (0 <= pagina < state.pdf.page_count):
-        return error("Página fuera de rango.", 404)
+    assert state.pdf is not None  # @pagina_del_pdf
     png_bytes = state.thumbnails.get(pagina)
     if png_bytes is None:
         png_bytes = state.pdf.thumbnail(pagina)
@@ -148,13 +122,11 @@ def miniatura(pagina: int):
 
 
 @bp.get("/api/pagina/<int:pagina>")
-@requiere_pdf
+@pagina_del_pdf
 def pagina_ampliada(pagina: int):
     """A whole page, large enough to read (the splits screen's
     magnifier). Rendered on demand -- only ever for the one page the
     user opens -- at 110dpi: ~1300px tall for A4, fills most screens."""
     state = estado()
-    assert state.pdf is not None  # @requiere_pdf
-    if not (0 <= pagina < state.pdf.page_count):
-        return error("Página fuera de rango.", 404)
+    assert state.pdf is not None  # @pagina_del_pdf
     return send_file(io.BytesIO(state.pdf.thumbnail(pagina, dpi=110)), mimetype="image/png")

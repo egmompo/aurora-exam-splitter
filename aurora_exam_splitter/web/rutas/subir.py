@@ -13,9 +13,7 @@ from ...core.groups import read_course
 from ...core.moodle_map import read_moodle_map
 from ...core.pdf_source import PdfSource, join_pdfs
 from ...core.roster import students_from_moodle
-from ..pipeline import (
-    ejecutar_deteccion,
-)
+from ..pipeline import ejecutar_deteccion
 from ..state import STAGE_NAMES, STAGE_OCR, STAGE_PAGES
 from .comun import (
     borrar_salida,
@@ -27,7 +25,6 @@ from .comun import (
 )
 
 bp = Blueprint("subir", __name__)
-
 
 
 EXTENSIONES_HOJA_CALCULO = {".ods", ".xlsx", ".xls", ".csv"}

@@ -6,10 +6,9 @@ import io
 from flask import Blueprint, jsonify, request, send_file
 
 from ...core.name_zone import BLANK_INK_FRACTION, HEADER_FRACTION, MAX_HEADER_FRACTION, NameZone
-from .comun import error, estado, guardar_deshacer, instantanea, requiere_pdf, requiere_plan, respuesta_plan
+from .comun import error, estado, guardar_deshacer, instantanea, pagina_del_pdf, requiere_plan, respuesta_plan
 
 bp = Blueprint("asignacion", __name__)
-
 
 
 @bp.post("/api/plan/reasignar")
@@ -27,7 +26,7 @@ def reasignar():
 
 
 @bp.get("/api/encabezado/<int:pagina>")
-@requiere_pdf
+@pagina_del_pdf
 def encabezado(pagina: int):
     """The top of a page -- where students write their name -- for the
     'assign students' screen where legibility of handwriting actually
@@ -56,9 +55,7 @@ def encabezado(pagina: int):
     only ever needed for the current boundary pages, a small, bounded
     set that can also change as the user edits splits."""
     state = estado()
-    assert state.pdf is not None  # @requiere_pdf
-    if not (0 <= pagina < state.pdf.page_count):
-        return error("Página fuera de rango.", 404)
+    assert state.pdf is not None  # @pagina_del_pdf
     try:
         x0 = float(request.args.get("x0", 0.0))
         x1 = float(request.args.get("x1", 1.0))

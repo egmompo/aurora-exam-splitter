@@ -41,6 +41,13 @@ _VALOR_INTEGRADO = re.compile(r"^(?:[A-Z]|\d{1,2})$")
 OTHER = "Otro"
 
 
+def orden_modelo(nombre: str) -> tuple:
+    """Models sorted by name, numbers by value ("Tipo 2" before "Tipo 10"),
+    «Otro» last (B was listed before A)."""
+    partes = re.split(r"(\d+)", nombre.casefold())
+    return (nombre == OTHER, [(0, int(t), "") if t.isdigit() else (1, 0, t) for t in partes])
+
+
 @dataclass(frozen=True)
 class ModelReading:
     model: str | None  # None: unread (no model word, or two)

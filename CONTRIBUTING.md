@@ -151,10 +151,14 @@ Bump `version` in `pyproject.toml` to match.
   `selectores.js`.
 - The web layer: `web/app.py` only builds the app; each screen's API is a
   Blueprint in `web/rutas/` (shared helpers in `rutas/comun.py`: the
-  state through `estado()`, `@requiere_plan` / `@requiere_pdf`, errors,
-  undo); the analysis job is `web/pipeline.py`; rules that aren't HTTP
-  (which model an exam gets) live in their own module without Flask
-  (`web/modelos.py`), tested directly.
+  state through `estado()`, `@requiere_plan` / `@requiere_pdf` /
+  `@pagina_del_pdf`, errors, the undo copy); the analysis job is
+  `web/pipeline.py`, in stages, saving nothing until it's done; rules
+  that aren't HTTP (which model an exam gets, how the export is split)
+  live in their own module without Flask (`web/modelos.py`,
+  `web/exportacion.py`), tested directly. A rule the screen needs too
+  (the Exportar preview) is computed on the server and sent, never
+  written again in JavaScript.
 - Server state: a new piece of one upload's state is a field of
   `UploadState` (`web/state.py`), with its default -- the next upload
   resets it; if a review screen can change it, it goes in `ReviewState`,

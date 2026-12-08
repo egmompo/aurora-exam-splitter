@@ -49,13 +49,13 @@ The side list numbers the steps a run has (`pasos.js`), so steps 4 on vary.
 | Decision | Made from | Paths | Code |
 |---|---|---|---|
 | How exams are split | the covers' look (keyword splits dropped, 2026-11-26) | against page 1, or the scanned page most like each original's first page (a one-sheet original found inside every exam is left out: a formula sheet); a model word's pages that aren't covers yet add a reference look | `RapidOcrBoundaryDetector.detect`/`_anchors`/`_anchors_from_words`, `cover_look` |
-| Each exam's model | originals (two models or more), else the model words, else "Modelo/Tipo/Versión/Variante + letter or number" on the covers; the models step's choices win; a model original is named after what its covers print, else its file; listed by name | a models step and one ZIP per model ("Sin modelo" too), or nothing with fewer than two | `web.modelos.lecturas_de_modelo`, `web.modelos.nombres_de_originales`, `serializers.orden_modelo`, `model_words.read_models`, `originals.exam_models` |
+| Each exam's model | originals (two models or more), else the model words, else "Modelo/Tipo/Versión/Variante + letter or number" on the covers; the models step's choices win; a model original is named after what its covers print, else its file; listed by name | a models step and one ZIP per model ("Sin modelo" too), or nothing with fewer than two | `web.modelos.lecturas_de_modelo`, `web.modelos.nombres_de_originales`, `model_words.orden_modelo`, `model_words.read_models`, `originals.exam_models` |
 | Whether names are read | Moodle's tables given (`AppState.salida`) | the assignment's table's students, else the course table's, are the candidates; with neither, no names stage, no assign screen | `NameReader` or `split_plan.NoReading` |
 | How students are assigned | the names written on the exams, and with the course table's groups the group written too | the likeliest assignment of every exam to a student; doubtful picks to confirm | `SplitPlan(proposer=NameReader)`, `name_reader.group_term` |
 | Whether blank pages are offered | the two upload options | measure every page during detection, add the cleaning step; or skip both | `AppState.quitar_enunciado` / `quitar_hojas` |
 | Front or back of an answer sheet | the printed header, if the sheets have one | by print; else by position | `blank_pages.page_kinds_by_print` |
 | What the ZIP holds | Moodle's tables given (`AppState.salida`) | none: every exam numbered (`0001.pdf`...); the course table only: one PDF per student, `Nombre Apellidos_ID.pdf`, a folder per group; the assignment's table: Moodle folders | `exporter.write_numbered_pdfs` / `write_named_pdfs` / `write_moodle_folders` |
-| Which exams go in which ZIP | student matched (and, for Moodle, with a Moodle id); with originals of two models or more, the exam's model; with the course table's groups, the student's group | Moodle ZIP (one per group and/or model, "Sin grupo" for students without one), or one ZIP with a folder per part; else the "casos especiales" ZIP | `exporter.write_moodle_folders` / `write_special_cases`, `originals.exam_models` |
+| Which exams go in which ZIP | student matched (and, for Moodle, with a Moodle id); with originals of two models or more, the exam's model; with the course table's groups, the student's group | Moodle ZIP (one per group and/or model, "Sin grupo" for students without one), or one ZIP with a folder per part; else the "casos especiales" ZIP | `web/exportacion.lotes` (the parts and their order; the Exportar screen's preview from the same function), `exporter.write_moodle_folders` / `write_special_cases`, `originals.exam_models` |
 | Whether a page was scanned upside down | covers: the bottom band, turned, against the reference cover; other printed pages (with originals or a cleaning option): their original matched turned, a printed cover back like the others' turned, an answer front's header at the bottom | turned (and read again, for covers) -- in the export too; pages with nothing printed stay as scanned | `RapidOcrBoundaryDetector.detect`, `blank_pages.upside_down_*`, `PdfSource.turn_upside_down` |
 
 ## 2. Each step, end to end
@@ -79,7 +79,7 @@ in-memory `AppState` (`web/state.py`).
 | processing | (polling, ~400 ms) | `procesando.js` | `GET /api/progreso`, then `GET /api/plan` | `serialize_plan` | none |
 | processing | «Cancelar», then «Detener» | `main.js` | `POST /api/detener` | `stop_detection`: the job's progress callbacks raise `_Detenido` at its next page; answers once it stopped | `upload_generation`, `progress` |
 | splits | click a page | `revision.js` | `POST /api/plan/anadir-split` / `/api/plan/eliminar-split` | `SplitPlan.add_split` / `remove_split` (assignment recomputed, manual picks lost: the JS asks first) | `plan` |
-| splits | «Confirmar» on an amber card | `revision.js` | `POST /api/plan/confirmar-corte` | none: the card is fine as it is (no amber of any kind) | `cortes_confirmados` (undoable) |
+| splits | «Confirmar» on an amber card (the button shared by every review screen, `botonConfirmar` in `estado.js`) | `revision.js` | `POST /api/plan/confirmar-corte` | none: the card is fine as it is (no amber of any kind) | `cortes_confirmados` (undoable) |
 | splits | (cards appear) | `revision.js` | `GET /api/miniatura/<p>` | thumbnails cached during detection, else `PdfSource.thumbnail` | none |
 | splits | magnifier | `revision.js` | `GET /api/pagina/<p>` | `PdfSource.thumbnail(dpi=110)` | none |
 | models | Continuar on the splits | `main.js` -> `modelos.js` | `GET /api/modelos` | `lecturas_de_modelo` (originals, `read_models` on `lineas_paginas`, choices) | none |
@@ -133,15 +133,17 @@ have the details.
 |---|---|
 | `app.py` | `create_app`: the Flask app, the session's `AppState` (in `app.extensions`), this launch's id, one Blueprint per screen registered; the `.js` MIME type |
 | `pipeline.py` | the analysis job (`ejecutar_deteccion`: OCR and splits, the names, every page measured; stops at its next page when its upload goes stale) and the builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
+| `exportacion.py` | how the export is split: the parts by group and model and their order (`lotes`), and the Exportar screen's preview of them (`previstos`, in every plan response); no Flask |
 | `modelos.py` | which model each exam gets: the originals, else the cover's words; the models screen's choices win, a choice other than the one read is amber until confirmed (`lecturas_de_modelo`, `modelos_por_examen`) |
-| `rutas/comun.py` | what the routes share: the state (`estado()`), `@requiere_plan` / `@requiere_pdf`, JSON errors, the plan response, undo (`instantanea`, `guardar_deshacer`), the cleaning review for the current splits |
+| `rutas/comun.py` | what the routes share: the state (`estado()`), `@requiere_plan` / `@requiere_pdf` / `@pagina_del_pdf` (a page of the PDF, in range), JSON errors, the plan response (with the export preview), the undo copy (`instantanea`, `guardar_deshacer`), the cleaning review for the current splits |
 | `rutas/sistema.py` | the page, version, factory settings, heartbeat, quit |
 | `rutas/subir.py` | checking a dropped file, the upload, starting and stopping the analysis, progress, removing the loaded files |
-| `rutas/cortes.py` | the plan, adding and removing splits, «Confirmar» on a split, thumbnails, the enlarged page, undo |
+| `rutas/cortes.py` | the plan, adding and removing splits, «Confirmar» on a split, thumbnails, the enlarged page |
 | `rutas/modelos.py` | the models screen |
 | `rutas/asignacion.py` | reassigning a student, the header crops, empty name zones |
-| `rutas/limpieza.py` | the cleaning review and its choices, contrast-stretched pages |
-| `rutas/exportar.py` | generating the ZIPs, downloading them, deleting them on «Volver» |
+| `rutas/limpieza.py` | the cleaning review and its choices (each change through `@cambio_de_limpieza`: undoable, statement choices remembered), contrast-stretched pages |
+| `rutas/exportar.py` | generating the ZIPs (the parts from `web/exportacion.py`), downloading them, deleting them on «Volver» |
+| `rutas/deshacer.py` | undo, for every review screen |
 | `state.py` | `AppState`: the session, in memory. One upload's state is declared once, as the fields of `UploadState` (reset whole by `reset_upload`); what the review screens can change is its `ReviewState` part (undo copies every field: `review_snapshot` / `restore_review`); `AppState` itself holds what outlives an upload -- progress with its own lock, stopping a detection (`stop_detection`), the remembered statement choices (`enunciado_recordado`, until `forget_exam`), the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
 | `serializers.py` | `SplitPlan` and `BlankPages` to the JSON the frontend reads |
 
@@ -202,7 +204,6 @@ What each one takes and returns: its handler's docstring in `web/rutas/` (one mo
 | GET | `/api/progreso` | `subir.progreso` | `procesando.js` |
 | GET | `/api/paginas-candidatas` | `subir.paginas_candidatas` | `subir.js` |
 | POST | `/api/quitar-archivos` | `subir.quitar_archivos` | `subir.js` |
-| POST | `/api/deshacer` | `cortes.deshacer` | `deshacer.js` |
 | GET | `/api/plan` | `cortes.obtener_plan` | `procesando.js` |
 | POST | `/api/plan/anadir-split` | `cortes.anadir_split` | `revision.js` |
 | POST | `/api/plan/eliminar-split` | `cortes.eliminar_split` | `revision.js` |
@@ -225,6 +226,7 @@ What each one takes and returns: its handler's docstring in `web/rutas/` (one mo
 | GET | `/api/descargar-zip` | `exportar.descargar_zip` | `confirmar.js` |
 | GET | `/api/descargar-zip-casos-especiales` | `exportar.descargar_zip_casos_especiales` | `confirmar.js` |
 | POST | `/api/confirmar/limpiar` | `exportar.limpiar_confirmacion` | `confirmar.js` |
+| POST | `/api/deshacer` | `deshacer.deshacer` | `deshacer.js` |
 <!-- /generated:api-routes -->
 
 ## 5. Dependencies (*generated*)
@@ -241,11 +243,13 @@ flowchart LR
   end
   subgraph web["web/"]
     web_app["app"]
+    web_exportacion["exportacion"]
     web_modelos["modelos"]
     web_pipeline["pipeline"]
     web_rutas_asignacion["asignacion"]
     web_rutas_comun["comun"]
     web_rutas_cortes["cortes"]
+    web_rutas_deshacer["deshacer"]
     web_rutas_exportar["exportar"]
     web_rutas_limpieza["limpieza"]
     web_rutas_modelos["modelos"]
@@ -299,15 +303,17 @@ flowchart LR
   web_app --> web_rutas_asignacion
   web_app --> web_rutas_comun
   web_app --> web_rutas_cortes
+  web_app --> web_rutas_deshacer
   web_app --> web_rutas_exportar
   web_app --> web_rutas_limpieza
   web_app --> web_rutas_modelos
   web_app --> web_rutas_sistema
   web_app --> web_rutas_subir
   web_app --> web_state
+  web_exportacion --> core_model_words
+  web_exportacion --> core_split_plan
   web_modelos --> core_model_words
   web_modelos --> core_originals
-  web_modelos --> web_serializers
   web_modelos --> web_state
   web_pipeline --> core_blank_pages
   web_pipeline --> core_boundary_detector
@@ -323,17 +329,20 @@ flowchart LR
   web_rutas_comun --> core_blank_pages
   web_rutas_comun --> core_cover_look
   web_rutas_comun --> core_originals
+  web_rutas_comun --> web_exportacion
   web_rutas_comun --> web_modelos
   web_rutas_comun --> web_pipeline
   web_rutas_comun --> web_serializers
   web_rutas_comun --> web_state
   web_rutas_cortes --> core_originals
   web_rutas_cortes --> web_rutas_comun
+  web_rutas_deshacer --> web_rutas_comun
   web_rutas_exportar --> core_exporter
   web_rutas_exportar --> core_ids
+  web_rutas_exportar --> web_exportacion
   web_rutas_exportar --> web_modelos
   web_rutas_exportar --> web_rutas_comun
-  web_rutas_exportar --> web_serializers
+  web_rutas_limpieza --> core_blank_pages
   web_rutas_limpieza --> web_rutas_comun
   web_rutas_modelos --> web_modelos
   web_rutas_modelos --> web_rutas_comun
@@ -506,6 +515,6 @@ hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
 | blank-page detection | `blank_pages.py` (its thresholds were measured on real stacks) |
 | what's exported and how it's named | `exporter.py`, `ids.py` |
 | a screen | its JS module (section 3) + `index.html` + `style.css` tokens; HUD rows in `avisos.js`; its help in `textos-ayuda.js` |
-| a new API call | a route in the screen's `web/rutas/` module (`@requiere_plan` / `@requiere_pdf` if it needs them, `state = estado()`), the screen's JS, then regenerate this file; a new screen's module goes in `create_app` and `ORDEN_RUTAS` (`tests/architecture_map.py`) |
+| a new API call | a route in the screen's `web/rutas/` module (`@requiere_plan` / `@requiere_pdf` / `@pagina_del_pdf` if it needs them, `state = estado()`), the screen's JS, then regenerate this file; a new screen's module goes in `create_app` and `ORDEN_RUTAS` (`tests/architecture_map.py`) |
 | a setting and its factory value | `static/configuracion-de-fabrica.json`, `estado.fabrica` (`estado.js`), the module that reads it, `configuracion.js` (`CLAVES_AJUSTES`, `configuracionCambiada`) |
 | packaging, CI | `aurora_exam_splitter.spec`, `.github/workflows/` (builds on each version tag, a smoke test of the frozen app first) |

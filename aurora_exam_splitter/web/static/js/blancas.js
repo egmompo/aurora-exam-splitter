@@ -7,9 +7,11 @@
 
 import { actualizarHud } from "./avisos.js";
 import {
+  botonConfirmar,
   capitalizarNombre,
   conNombres,
   estado,
+  filaConConfirmar,
   fijarClases,
   fijarContenido,
   hacerPulsable,
@@ -435,26 +437,20 @@ function actualizarTarjeta(el, datos, { sinAviso = false, examen = null } = {}) 
       // its ⓘ, as on every screen (the fold's cards have no warning line:
       // there it stands alone); above the switch, so the switches of a row
       // stay level. Its click isn't the card's.
-      const confirmar = document.createElement("button");
-      confirmar.type = "button";
-      confirmar.className = "btn-secundario btn-pequeno btn-confirmar-pagina";
-      confirmar.textContent = "Confirmar";
-      confirmar.title = datos.quitar ? "Está bien quitarla: quitar la duda" : "Está bien mantenerla: quitar la duda";
-      confirmar.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        elegirPagina(datos.pagina, datos.quitar);
-      });
-      const fila = document.createElement("div");
-      fila.className = "fila-dudoso";
+      const confirmar = botonConfirmar(
+        datos.quitar ? "Está bien quitarla: quitar la duda" : "Está bien mantenerla: quitar la duda",
+        () => elegirPagina(datos.pagina, datos.quitar),
+        "btn-confirmar-pagina",
+      );
+      const aviso = [];
       if (!sinAviso) {
-        const aviso = document.createElement("p");
-        aviso.className = "stat atipico";
-        textoConIcono(aviso, "Tiene algo escrito", "pagina");
-        conExplicacion(aviso, "pagina-dudosa");
-        fila.appendChild(aviso);
+        const linea = document.createElement("p");
+        linea.className = "stat atipico";
+        textoConIcono(linea, "Tiene algo escrito", "pagina");
+        conExplicacion(linea, "pagina-dudosa");
+        aviso.push(linea);
       }
-      fila.appendChild(confirmar);
-      partes.push(fila);
+      partes.push(filaConConfirmar(...aviso, confirmar));
     }
     partes.push(interruptor(datos.quitar, mayusculaInicial(referenciaPagina(datos.pagina)), (quitar) => {
       if (dudosa || quitar !== datos.quitar) elegirPagina(datos.pagina, quitar); // on a doubtful one, either half decides

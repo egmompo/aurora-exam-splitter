@@ -17,7 +17,7 @@ PAQUETE = RAIZ / "aurora_exam_splitter"
 JS = PAQUETE / "web" / "static" / "js"
 RUTAS = PAQUETE / "web" / "rutas"
 # Blueprints in screen order, as create_app registers them.
-ORDEN_RUTAS = ["sistema", "subir", "cortes", "modelos", "asignacion", "limpieza", "exportar"]
+ORDEN_RUTAS = ["sistema", "subir", "cortes", "modelos", "asignacion", "limpieza", "exportar", "deshacer"]
 DOC = RAIZ / "docs" / "development" / "ARCHITECTURE.md"
 
 # Leaf helpers almost every module imports: drawn once as a note, not as
@@ -83,7 +83,8 @@ def rutas() -> list[tuple[str, str, str]]:
     resultado = []
     for modulo in ORDEN_RUTAS + sorted(p.stem for p in RUTAS.glob("*.py") if p.stem not in ORDEN_RUTAS):
         texto = (RUTAS / f"{modulo}.py").read_text(encoding="utf-8")
-        patron = r'@bp\.(get|post)\("([^"]+)"\)\s*\n(?:\s*@\w+\s*\n)*\s*def (\w+)'  # decorators between too
+        # The decorators between too, with their arguments.
+        patron = r'@bp\.(get|post)\("([^"]+)"\)\s*\n(?:\s*@\w+(?:\([^)]*\))?\s*\n)*\s*def (\w+)'
         resultado += [(m, r, f"{modulo}.{f}") for m, r, f in re.findall(patron, texto)]
     return resultado
 

@@ -14,7 +14,6 @@ from .comun import estado
 bp = Blueprint("sistema", __name__)
 
 
-
 @bp.get("/")
 def index():
     return current_app.send_static_file("index.html")

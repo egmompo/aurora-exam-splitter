@@ -22,39 +22,18 @@ function criterioZips(porGrupo, porModelo) {
   return porGrupo && porModelo ? "por grupo y modelo" : porGrupo ? "por grupo" : "por modelo";
 }
 
-// The main ZIPs (or the single ZIP's folders) about to be made, as the
-// server will (web/app.py confirmar): label -> exams, "Sin grupo" and "Sin
-// modelo" last. Without names every split counts, numbered; with them,
-// the exams with a student (and, for Moodle, a Moodle id) -- the rest are
-// special cases. An exam without a model goes to "Sin modelo".
+// The main ZIPs (or the single ZIP's folders) these options make, as
+// [label, PDFs], in the server's order: the server works them out
+// (web/exportacion.py, in every plan response), so the preview can't drift
+// from what's generated. Exams going to the special cases aren't counted.
 function zipsPrevistos(porGrupo, porModelo) {
-  const lotes = new Map(); // label -> {grupo, modelo, n}
-  const contar = (grupo, modelo) => {
-    const etiqueta = etiquetaZip(grupo, modelo);
-    const lote = lotes.get(etiqueta) ?? { grupo, modelo, n: 0 };
-    lote.n += 1;
-    lotes.set(etiqueta, lote);
-  };
-  if (!conNombres()) {
-    estado.plan.boundaries.forEach((p) =>
-      contar(null, porModelo ? estado.plan.modelo_por_corte?.[p] || "Sin modelo" : null),
-    );
-  } else {
-    estado.plan.examenes.forEach((e) => {
-      if (exportaAparte(e)) return; // special cases
-      contar(porGrupo ? e.grupo || "Sin grupo" : null, porModelo ? e.modelo || "Sin modelo" : null);
-    });
-  }
-  // The server's order: groups by name ("Sin grupo" last), then models in
-  // order of first appearance ("Sin modelo" last).
-  const orden = (estado.plan.modelos || []).map((m) => m.nombre);
-  const posicion = (m) => (m === "Sin modelo" ? Infinity : Math.max(0, orden.indexOf(m)));
-  return [...lotes]
-    .sort(([, a], [, b]) =>
-      (a.grupo === "Sin grupo") - (b.grupo === "Sin grupo") ||
-      (a.grupo || "").localeCompare(b.grupo || "", "es") ||
-      posicion(a.modelo) - posicion(b.modelo))
-    .map(([etiqueta, { n }]) => [etiqueta, n]);
+  const clave = (porGrupo ? "g" : "") + (porModelo ? "m" : "");
+  return (estado.plan.previstos?.[clave] ?? []).map(({ grupo, modelo, n }) => [etiquetaZip(grupo, modelo), n]);
+}
+
+// Every PDF the main ZIPs get, however they're split.
+function totalPrevisto() {
+  return zipsPrevistos(false, false).reduce((suma, [, n]) => suma + n, 0);
 }
 
 // The download options: split by model and/or
@@ -63,12 +42,6 @@ function zipsPrevistos(porGrupo, porModelo) {
 // factory one unless changed.
 function opcionesGuardadas() {
   return leerObjeto(CLAVES.opcionesDescarga);
-}
-
-// An exam with a student that still goes to the special cases: no Moodle
-// id (only when going to Moodle). (Without a model: the "Sin modelo" ZIP.)
-function exportaAparte(examen) {
-  return estado.plan.salida === "moodle" && examen.id_moodle === null;
 }
 
 // What the confirm screen's options say, counting only what applies:
@@ -135,7 +108,7 @@ function renderizarResumenConfirmar() {
   const textoZips = document.getElementById("texto-zips-confirmar");
   if (!aMoodle) {
     // One ZIP of PDFs: numbered, or named after each student.
-    const n = lotes.length ? lotes.reduce((suma, [, k]) => suma + k, 0) : zipsPrevistos(false, false)[0]?.[1] ?? 0;
+    const n = totalPrevisto();
     const fuerte = document.createElement("strong");
     fuerte.textContent = n;
     textoZips.replaceChildren(
@@ -168,7 +141,7 @@ function renderizarResumenConfirmar() {
     textoZips.append(".");
   } else {
     const fuerte = document.createElement("strong");
-    const n = estado.plan.examenes.filter((e) => !exportaAparte(e)).length;
+    const n = totalPrevisto();
     fuerte.textContent = n;
     textoZips.replaceChildren(
       "Se generará un archivo .zip con ", fuerte, n === 1 ? " carpeta lista para subir a Moodle." : " carpetas listas para subir a Moodle.",

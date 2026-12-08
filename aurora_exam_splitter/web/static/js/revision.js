@@ -4,8 +4,10 @@ import { renderizarAsignacion } from "./asignacion.js";
 import { mostrarDeshacer } from "./deshacer.js";
 import { actualizarHud, renderizarAvisos } from "./avisos.js";
 import {
+  botonConfirmar,
   conNombres,
   estado,
+  filaConConfirmar,
   fijarClases,
   fijarContenido,
   hacerPulsable,
@@ -62,105 +64,12 @@ export function renderizarRevision() {
   const confirmados = new Set(estado.plan.cortes_confirmados || []);
   const habituales = estado.plan.paginas_habituales;
   const contenedor = document.getElementById("miniaturas");
+  const contexto = { splitsActivos, examenPorPagina, inicioEscaneo, revisados, confirmados, habituales };
   reconciliar(contenedor, estado.paginasCandidatas, crearTarjetaCorte, (tarjeta, pagina) => {
-    const activa = splitsActivos.has(pagina);
-    const examen = activa ? examenPorPagina[pagina] : null;
-    // A split can be active with no `examen`: there are more cortes than
-    // students, so this one is beyond the roster and will never get a
-    // folder. Flag it the same way as an outlier -- it needs a second look.
-    // (Without Moodle's tables no exam has a student: nothing to flag.)
-    const sinEstudiante = activa && !examen && conNombres();
-    // Its length and outlier flag, with or without a student.
-    const corte = activa ? estado.plan.cortes?.[pagina] : null;
-    const confirmado = confirmados.has(pagina);
-    const atipico = Boolean(corte?.atipico) && !confirmado;
-    // Second opinion, by the page's look against the median look of the
-    // covers (core/cover_look.py): a split that clearly doesn't look like a
-    // cover, a page without one that clearly does, or -- either way -- a
-    // doubtful look, said once and the same whether or not it's a split
-    // (it used to say "no parece" as a split and "parece" once removed).
-    // Amber: each can be fine. A click on a page decides it: it
-    // settles a doubtful look, and a choice against a clear one (a split on
-    // a page that plainly isn't a cover, or removed from one that plainly
-    // is) is only warned about, with no «Confirmar» -- that's for Aurora's
-    // own choices; the click already decided.
-    const decidida = revisados.has(pagina);
-    const visto = estado.aspectoPortada[pagina];
-    const aspecto = confirmado || (decidida && visto === "dudosa") ? null : visto;
-    const noPareceportada = activa && aspecto === "no";
-    const pareceportada = !activa && aspecto === "portada";
-    const portadaDudosa = aspecto === "dudosa";
-    // Before the first split: in no exam, so in no PDF. Possible when the
-    // scan doesn't start with a cover (the original gave the reference).
-    const antesDelPrimero = !confirmado && pagina < (estado.plan.boundaries[0] ?? 0);
-    fijarClases(
-      tarjeta,
-      "miniatura" +
-        (activa ? " activa" : "") +
-        (atipico ? " atipico" : "") +
-        (sinEstudiante ? " sin-estudiante" : "") +
-        (noPareceportada ? " no-parece-portada" : "") +
-        (pareceportada ? " parece-portada" : "") +
-        (portadaDudosa ? " portada-dudosa" : "") +
-        (antesDelPrimero ? " antes-primer-corte" : ""),
-    );
+    const { clases, lineas } = contenidoCorte(pagina, contexto);
+    fijarClases(tarjeta, clases);
     tarjeta.dataset.pagina = pagina;
-
-    // What the card says, as lines [class, text, icon, explanation (the
-    // warning's ⓘ, textos-ayuda.js)]: rebuilt only when one changes.
-    const lineas = [["", mayusculaInicial(referenciaPagina(pagina)), null, null]];
-    const escaneo = inicioEscaneo[pagina];
-    if (escaneo) {
-      lineas.push([
-        "stat inicio-escaneo",
-        `Empieza «${escaneo.nombre}»`, // the card's own line says which of its pages
-        null,
-        null,
-      ]);
-    }
-    if (corte && !sinEstudiante) {
-      // Its own icon: a page-count symptom (the cause may be a neighbouring
-      // split), unlike the look's line below.
-      // An outlier says which way, against the usual length: too many
-      // pages (a missing split) and too few (a split too many) read alike.
-      const muchas = corte.num_paginas > habituales;
-      lineas.push([
-        "stat" + (atipico ? " atipico" : ""),
-        atipico
-          ? `${corte.num_paginas} páginas: muchas ${muchas ? "más" : "menos"} que la mayoría (${Math.round(habituales)})`
-          : `${corte.num_paginas} páginas`,
-        atipico ? "paginas" : null,
-        atipico ? (muchas ? "paginas-muchas" : "paginas-pocas") : null,
-      ]);
-    }
-    if (noPareceportada || pareceportada || portadaDudosa) {
-      // Evidence about THIS page, so it says what the click does. Red on a
-      // red card (one colour per card), amber otherwise.
-      lineas.push([
-        "stat " + (sinEstudiante ? "error" : "atipico"),
-        portadaDudosa
-          ? "¿Es una portada?"
-          : noPareceportada
-            ? "No parece una portada"
-            : "Parece una portada",
-        "portada",
-        portadaDudosa ? "portada-dudosa" : noPareceportada ? "no-parece-portada" : "parece-portada",
-      ]);
-    }
-    if (antesDelPrimero && !pareceportada) {
-      lineas.push(["stat atipico", "Antes del primer corte: no irá en ningún PDF", "paginas", "antes-primer-corte"]);
-    }
-    // Amber, not red: «Confirmar» says it's fine as it is, without a click
-    // on the card (which adds or removes a split) -- on the row of the last
-    // warning, after its ⓘ, as on every screen. It's for Aurora's choices:
-    // a page the user clicked only warns (what follows from that click --
-    // its look, the exam's length -- was chosen by the click).
-    if (!sinEstudiante && !decidida && (atipico || noPareceportada || pareceportada || portadaDudosa || antesDelPrimero)) {
-      lineas.at(-1)[4] = true;
-    }
-    // A split beyond the number of students (sinEstudiante) is only marked
-    // red, with no text: students are assigned on the next screen, so
-    // "Sin estudiante asociado" here read as an error too early. The HUD's "cortes sobrantes" row explains it.
+    // Rebuilt only when a line changes.
     fijarContenido(tarjeta.querySelector(".info-tarjeta"), JSON.stringify(lineas), () =>
       lineas.map(([clase, texto, nombreIcono, explicacion, conConfirmar]) => {
         const linea = document.createElement("p");
@@ -169,10 +78,7 @@ export function renderizarRevision() {
         else linea.textContent = texto;
         if (explicacion) conExplicacion(linea, explicacion);
         if (!conConfirmar) return linea;
-        const fila = document.createElement("div");
-        fila.className = "fila-dudoso";
-        fila.append(linea, botonConfirmar(pagina));
-        return fila;
+        return filaConConfirmar(linea, botonConfirmar("Está bien así: quitar el aviso", () => confirmarCorte(pagina)));
       }),
     );
   });
@@ -190,6 +96,106 @@ export function renderizarRevision() {
     alCambiar: renderizarRevision,
   });
   actualizarHudRevision();
+}
+
+// What a splits card shows, from the plan alone (no DOM): its classes and
+// its lines [class, text, icon, explanation (the warning's ⓘ,
+// textos-ayuda.js), with «Confirmar»]. A split beyond the number of students
+// (sin-estudiante) is only marked red, with no text: students are assigned
+// on the next screen, so "Sin estudiante asociado" here read as an error
+// too early. The HUD's "cortes sobrantes" row explains it.
+function contenidoCorte(pagina, { splitsActivos, examenPorPagina, inicioEscaneo, revisados, confirmados, habituales }) {
+  const activa = splitsActivos.has(pagina);
+  const examen = activa ? examenPorPagina[pagina] : null;
+  // A split can be active with no `examen`: there are more cortes than
+  // students, so this one is beyond the roster and will never get a
+  // folder. Flag it the same way as an outlier -- it needs a second look.
+  // (Without Moodle's tables no exam has a student: nothing to flag.)
+  const sinEstudiante = activa && !examen && conNombres();
+  // Its length and outlier flag, with or without a student.
+  const corte = activa ? estado.plan.cortes?.[pagina] : null;
+  const confirmado = confirmados.has(pagina);
+  const atipico = Boolean(corte?.atipico) && !confirmado;
+  // Second opinion, by the page's look against the median look of the
+  // covers (core/cover_look.py): a split that clearly doesn't look like a
+  // cover, a page without one that clearly does, or -- either way -- a
+  // doubtful look, said once and the same whether or not it's a split
+  // (it used to say "no parece" as a split and "parece" once removed).
+  // Amber: each can be fine. A click on a page decides it: it
+  // settles a doubtful look, and a choice against a clear one (a split on
+  // a page that plainly isn't a cover, or removed from one that plainly
+  // is) is only warned about, with no «Confirmar» -- that's for Aurora's
+  // own choices; the click already decided.
+  const decidida = revisados.has(pagina);
+  const visto = estado.aspectoPortada[pagina];
+  const aspecto = confirmado || (decidida && visto === "dudosa") ? null : visto;
+  const noPareceportada = activa && aspecto === "no";
+  const pareceportada = !activa && aspecto === "portada";
+  const portadaDudosa = aspecto === "dudosa";
+  // Before the first split: in no exam, so in no PDF. Possible when the
+  // scan doesn't start with a cover (the original gave the reference).
+  const antesDelPrimero = !confirmado && pagina < (estado.plan.boundaries[0] ?? 0);
+  const clases =
+    "miniatura" +
+    (activa ? " activa" : "") +
+    (atipico ? " atipico" : "") +
+    (sinEstudiante ? " sin-estudiante" : "") +
+    (noPareceportada ? " no-parece-portada" : "") +
+    (pareceportada ? " parece-portada" : "") +
+    (portadaDudosa ? " portada-dudosa" : "") +
+    (antesDelPrimero ? " antes-primer-corte" : "");
+
+  const lineas = [["", mayusculaInicial(referenciaPagina(pagina)), null, null]];
+  const escaneo = inicioEscaneo[pagina];
+  if (escaneo) {
+    lineas.push([
+      "stat inicio-escaneo",
+      `Empieza «${escaneo.nombre}»`, // the card's own line says which of its pages
+      null,
+      null,
+    ]);
+  }
+  if (corte && !sinEstudiante) {
+    // Its own icon: a page-count symptom (the cause may be a neighbouring
+    // split), unlike the look's line below.
+    // An outlier says which way, against the usual length: too many
+    // pages (a missing split) and too few (a split too many) read alike.
+    const muchas = corte.num_paginas > habituales;
+    lineas.push([
+      "stat" + (atipico ? " atipico" : ""),
+      atipico
+        ? `${corte.num_paginas} páginas: muchas ${muchas ? "más" : "menos"} que la mayoría (${Math.round(habituales)})`
+        : `${corte.num_paginas} páginas`,
+      atipico ? "paginas" : null,
+      atipico ? (muchas ? "paginas-muchas" : "paginas-pocas") : null,
+    ]);
+  }
+  if (noPareceportada || pareceportada || portadaDudosa) {
+    // Evidence about THIS page, so it says what the click does. Red on a
+    // red card (one colour per card), amber otherwise.
+    lineas.push([
+      "stat " + (sinEstudiante ? "error" : "atipico"),
+      portadaDudosa
+        ? "¿Es una portada?"
+        : noPareceportada
+          ? "No parece una portada"
+          : "Parece una portada",
+      "portada",
+      portadaDudosa ? "portada-dudosa" : noPareceportada ? "no-parece-portada" : "parece-portada",
+    ]);
+  }
+  if (antesDelPrimero && !pareceportada) {
+    lineas.push(["stat atipico", "Antes del primer corte: no irá en ningún PDF", "paginas", "antes-primer-corte"]);
+  }
+  // Amber, not red: «Confirmar» says it's fine as it is, without a click
+  // on the card (which adds or removes a split) -- on the row of the last
+  // warning, after its ⓘ, as on every screen. It's for Aurora's choices:
+  // a page the user clicked only warns (what follows from that click --
+  // its look, the exam's length -- was chosen by the click).
+  if (!sinEstudiante && !decidida && (atipico || noPareceportada || pareceportada || portadaDudosa || antesDelPrimero)) {
+    lineas.at(-1)[4] = true;
+  }
+  return { clases, lineas };
 }
 
 // HUD for the splits screen: the live split count (always shown -- it's
@@ -369,20 +375,6 @@ function paginasEntreCortes(pagina) {
   const desde = cortes[j - 1] ?? 0;
   const hasta = cortes[j + 1] ?? Infinity;
   return estado.paginasCandidatas.filter((p) => p >= desde && p <= hasta);
-}
-
-// «Confirmar» on an amber card: fine as it is. Its click isn't the card's.
-function botonConfirmar(pagina) {
-  const boton = document.createElement("button");
-  boton.type = "button";
-  boton.className = "btn-secundario btn-pequeno btn-confirmar-corte";
-  boton.textContent = "Confirmar";
-  boton.title = "Está bien así: quitar el aviso";
-  boton.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    confirmarCorte(pagina);
-  });
-  return boton;
 }
 
 async function confirmarCorte(pagina) {

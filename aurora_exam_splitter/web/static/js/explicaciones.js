@@ -28,11 +28,11 @@ export function conExplicacion(linea, clave) {
     if (botonAbierto === boton) cerrarExplicacion();
     else abrirExplicacion(boton, clave);
   });
-  // First on the line, with the reason's icon and the first word
-  // (textoConIcono's unbreakable start); the line aligns left, so the ⓘ of
-  // a card's warnings line up.
-  (linea.querySelector(".sin-salto") ?? linea).prepend(boton);
-  linea.classList.add("con-explicacion");
+  // Right after the reason's icon, before the first word (textoConIcono's
+  // unbreakable start): each warning starts with its kind, then its ⓘ.
+  const suyo = linea.querySelector(".sin-salto > .icono");
+  if (suyo) suyo.after(boton);
+  else linea.prepend(boton);
 }
 
 function abrirExplicacion(boton, clave) {

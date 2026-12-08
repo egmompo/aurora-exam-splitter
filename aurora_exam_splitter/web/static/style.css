@@ -1404,7 +1404,7 @@ details[open] > summary::before {
   color: var(--color-texto-secundario);
 }
 
-/* A warning line's start -- its ⓘ, its reason's icon and the first word --
+/* A warning line's start -- its reason's icon, its ⓘ and the first word --
    stays together (textoConIcono, conExplicacion). */
 .sin-salto {
   white-space: nowrap;
@@ -1414,11 +1414,6 @@ details[open] > summary::before {
   margin: 0 0.3em 0 0;
 }
 
-/* A warning with its ⓘ: left-aligned on the card, so each warning's ⓘ and
-   icon start the line, one under the other. */
-.con-explicacion {
-  text-align: left;
-}
 
 /* An icon inline with text (the warning triangle after "Sin ID de
    Moodle"...): text-sized, in the text's colour. */
@@ -1445,7 +1440,7 @@ details[open] > summary::before {
 .fila-dudoso {
   display: flex;
   align-items: center;
-  justify-content: flex-start; /* its warning is left-aligned (.con-explicacion) */
+  justify-content: center;
   gap: 0.6rem;
   flex-wrap: wrap;
   margin-top: 0.25rem;
@@ -1453,6 +1448,10 @@ details[open] > summary::before {
 
 .fila-dudoso .stat {
   margin: 0;
+}
+
+#asignaciones .fila-dudoso {
+  justify-content: flex-start;
 }
 
 .miniatura .stat.error {
@@ -2625,7 +2624,10 @@ body.senalando::after {
   justify-content: center;
   width: 1.4rem;
   height: 1.4rem;
-  margin-right: 0.25rem;
+  /* Taller than a line of card text: the negative block margins keep the
+     line as tall as its neighbours (the first line of a warning grew),
+     the circle and its click area as they are. */
+  margin: -0.2rem 0.25rem -0.2rem 0;
   padding: 0.15rem;
   border: none;
   border-radius: var(--radio-circulo);

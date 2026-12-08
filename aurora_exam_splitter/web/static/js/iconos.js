@@ -58,7 +58,7 @@ export function icono(nombre, clase = "icono") {
 // A card's status line: its reason's icon, then `texto` -- the icon first,
 // so two warnings on one card read as two, each saying its kind before
 // its words; kept on the same line as the first word (on a narrow card it
-// otherwise sat on a line of its own). The ⓘ goes in front of it
+// otherwise sat on a line of its own). The ⓘ goes right after the icon
 // (explicaciones.js conExplicacion).
 export function textoConIcono(elemento, texto, nombre) {
   const corte = texto.indexOf(" ") + 1 || texto.length;

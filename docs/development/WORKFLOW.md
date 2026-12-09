@@ -1,8 +1,3 @@
----
-title: "Aurora Exam Splitter — how a run works"
-date: 2026-12-09
----
-
 # How a run works
 
 Each step as the user sees it, and what happens underneath: which pages it

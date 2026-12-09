@@ -1,8 +1,3 @@
----
-title: "Aurora Exam Splitter — the mathematical model"
-date: 2026-12-01
----
-
 # Aurora Exam Splitter — the mathematical model
 
 Every measurement and decision Aurora makes, as formulas, with what each is
@@ -11,7 +6,8 @@ constants (with their values) it uses; `docs/development/ARCHITECTURE.md` maps t
 code. The measurements quoted were made on real exam stacks (the "test
 stacks": from 6 to 349 exams), every page checked by eye.
 
-Math is written for Zettlr (`$…$` inline, `$$…$$` display).
+Math uses GitHub's syntax: ```` ```math ```` blocks and `` $`…`$ `` inline,
+which Markdown leaves alone (inside plain `$…$` it ate `\\`, `\{`, `\_`...).
 
 ## 0. The pipeline and where each model sits
 
@@ -27,11 +23,11 @@ Math is written for Zettlr (`$…$` inline, `$$…$$` display).
 | Review | Is an exam's length unusual? | Ratio to the median (§7) | `split_plan.py` |
 
 **Notation.** Pages are 0-indexed; exams start only on even indices (odd
-physical pages, double-sided scans). $\mathcal{P}$ is the set of candidate
-pages $\{0, 2, 4, \dots\}$. $\lVert\cdot\rVert$ is the Euclidean norm,
-$\bar{x}$ the mean of a vector's entries, $\operatorname{med}$ the
+physical pages, double-sided scans). $`\mathcal{P}`$ is the set of candidate
+pages $`\{0, 2, 4, \dots\}`$. $`\lVert\cdot\rVert`$ is the Euclidean norm,
+$`\bar{x}`$ the mean of a vector's entries, $`\operatorname{med}`$ the
 coordinate-wise median. A page's **darkness** at a pixel is
-$d = 255 - \text{grey}$ (0–255).
+$`d = 255 - \text{grey}`$ (0–255).
 
 ---
 
@@ -39,12 +35,12 @@ $d = 255 - \text{grey}$ (0–255).
 
 ### 1.1 Darkness (cleaning and originals)
 
-For an RGB pixel with grey value $g = (R+G+B)/3$ and saturation
-$\sigma = \max(R,G,B) - \min(R,G,B)$:
+For an RGB pixel with grey value $`g = (R+G+B)/3`$ and saturation
+$`\sigma = \max(R,G,B) - \min(R,G,B)`$:
 
-$$
+```math
 d = \begin{cases} 0 & \text{if } \sigma \ge 40 \text{ and } g \ge 160 \quad\text{(light coloured print, e.g. a sheet's grid: not ink)}\\ 255 - g & \text{otherwise} \end{cases}
-$$
+```
 
 Rendered at 60 dpi, leaving out 1.5 % of the page on every side (scanner
 edges; 4 % on answer-sheet fronts, whose top is the printed header). *Purpose:* faint pencil counts as ink; the answer sheets' light
@@ -52,21 +48,21 @@ coloured grid doesn't. (`blank_pages.darkness`)
 
 ### 1.2 The look of a header band (fingerprint)
 
-For a band covering a fraction $h$ of the page height (detection: the top
-$h = 0.30$ at 200 dpi), with pixels averaged over the colour channels into
-grey $g$:
+For a band covering a fraction $`h`$ of the page height (detection: the top
+$`h = 0.30`$ at 200 dpi), with pixels averaged over the colour channels into
+grey $`g`$:
 
-1. Ink: $t = 1 - g/255 \in [0,1]$.
-2. Area-resize $t$ to a grid of $40$ columns $\times$ $\max(8, \operatorname{round}(56h))$ rows (≈ A4 proportions over the whole page).
-3. A $3\times3$ Gaussian blur, flattened into a vector $v$.
+1. Ink: $`t = 1 - g/255 \in [0,1]`$.
+2. Area-resize $`t`$ to a grid of $`40`$ columns $`\times`$ $`\max(8, \operatorname{round}(56h))`$ rows (≈ A4 proportions over the whole page).
+3. A $`3\times3`$ Gaussian blur, flattened into a vector $`v`$.
 4. Centred and normalised:
 
-$$
+```math
 f = \frac{v - \bar{v}}{\lVert v - \bar{v} \rVert} \qquad (f = 0 \text{ if } \lVert v - \bar{v}\rVert \le 10^{-6})
-$$
+```
 
 The similarity of two looks is then the **cosine**, a dot product:
-$\operatorname{sim}(f_1, f_2) = f_1 \cdot f_2 \in [-1, 1]$.
+$`\operatorname{sim}(f_1, f_2) = f_1 \cdot f_2 \in [-1, 1]`$.
 
 *Purpose:* the coarse grid keeps the printed layout (title, boxes, logo)
 and absorbs scan shifts and handwriting detail. (`cover_look.fingerprint`,
@@ -74,8 +70,8 @@ and absorbs scan shifts and handwriting detail. (`cover_look.fingerprint`,
 
 ### 1.3 Whole-page ink grid (originals, statement pages)
 
-The darkness thresholded at print ($d > 60$), area-resized to
-$24 \times 34$ cells (≈ 8.5 mm), centred and normalised as above.
+The darkness thresholded at print ($`d > 60`$), area-resized to
+$`24 \times 34`$ cells (≈ 8.5 mm), centred and normalised as above.
 *Purpose:* a cheap screen of whole-page layouts. (`originals._grid`,
 `blank_pages._ink_grid`)
 
@@ -85,27 +81,27 @@ $24 \times 34$ cells (≈ 8.5 mm), centred and normalised as above.
 
 ### 2.1 Reference covers (anchors)
 
-A set of anchor looks $A = \{a_1, \dots, a_K\}$:
+A set of anchor looks $`A = \{a_1, \dots, a_K\}`$:
 
-- **Without originals:** $A = \{f_0\}$, page 1's look (the scan must start
+- **Without originals:** $`A = \{f_0\}`$, page 1's look (the scan must start
   with a cover).
-- **With originals:** for each original $o$, with $\phi_o$ its first page's
-  fingerprint, and $f_p^{\uparrow}$, $f_p^{\downarrow}$ page $p$'s top band
+- **With originals:** for each original $`o`$, with $`\phi_o`$ its first page's
+  fingerprint, and $`f_p^{\uparrow}`$, $`f_p^{\downarrow}`$ page $`p`$'s top band
   and its bottom band turned 180°:
 
-$$
+```math
 m_o = \arg\max_p \max\!\left(f_p^{\uparrow}\cdot\phi_o,\; f_p^{\downarrow}\cdot\phi_o\right)
-$$
+```
 
-  The original counts only if that maximum is $\ge 0.55$
-  (`ORIGINAL_MATCH`); its anchor is the *scanned* page $m_o$ (as it reads
+  The original counts only if that maximum is $`\ge 0.55`$
+  (`ORIGINAL_MATCH`); its anchor is the *scanned* page $`m_o`$ (as it reads
   upright), not the clean original: scans resemble scans (covers 0.91+
   against a scanned anchor, 0.64+ against the original itself). The scan
   then needn't start with a cover.
-- **Formula-sheet guard:** with $L_o = \{p : \max(f_p^{\uparrow}\cdot a_o, f_p^{\downarrow}\cdot a_o) \ge 0.75\}$
-  an original's lookalikes and $L^{\star}$ those of the original with the most,
+- **Formula-sheet guard:** with $`L_o = \{p : \max(f_p^{\uparrow}\cdot a_o, f_p^{\downarrow}\cdot a_o) \ge 0.75\}`$
+  an original's lookalikes and $`L^{\star}`$ those of the original with the most,
   an original is dropped when it is a **loose sheet**: at most 2 pages, at
-  most one lookalike inside each exam of $L^{\star}$, and lookalikes in at least
+  most one lookalike inside each exam of $`L^{\star}`$, and lookalikes in at least
   80 % of those exams (`boundary_detector._loose_sheet`,
   `LOOSE_SHEET_SHARE`).
 
@@ -113,31 +109,31 @@ $$
 
 Each candidate page's similarity to the covers:
 
-$$
+```math
 s(p) = \max_{a \in A} f_p \cdot a
-$$
+```
 
 The splits:
 
-$$
+```math
 \text{Covers} = \{p \in \mathcal{P} : s(p) \ge \tau_c\} \;\cup\; \{0 \text{ if the reference is page 1}\}, \qquad \tau_c = 0.75
-$$
+```
 
 *Measured:* on the test stacks covers score 0.93–1.00, every other odd page
-at most 0.53; $\tau_c$ sits in the gap. (`cover_look.covers`, `COVER`)
+at most 0.53; $`\tau_c`$ sits in the gap. (`cover_look.covers`, `COVER`)
 
 ### 2.3 Consensus: the median cover as reference
 
 One cover with writing on it shouldn't set the bar for the rest. After a
 first pass, every cover found is attached to its nearest anchor,
-$k(p) = \arg\max_k f_p\cdot a_k$, and each anchor with at least 3 covers
+$`k(p) = \arg\max_k f_p\cdot a_k`$, and each anchor with at least 3 covers
 is replaced by their median look:
 
-$$
+```math
 a_k \leftarrow \frac{\operatorname{med}\{f_p : k(p) = k\} - \overline{\operatorname{med}}}{\lVert \cdot \rVert}
-$$
+```
 
-$s(p)$ and the covers are recomputed; done twice. Every split edit in the
+$`s(p)`$ and the covers are recomputed; done twice. Every split edit in the
 review recomputes it from the splits as they are then. *Measured (a
 31-exam test stack):* with page 1 alone, 4 real covers were doubtful (lowest 0.80); with
 the median, none (lowest 0.91). (`cover_look.consensus`,
@@ -145,53 +141,53 @@ the median, none (lowest 0.91). (`cover_look.consensus`,
 
 ### 2.4 The second opinion on the splits screen
 
-$$
+```math
 \text{kind}(p) = \begin{cases} \text{"portada"} & s(p) \ge 0.85 \\ \text{"dudosa"} & 0.60 \le s(p) < 0.85 \\ \text{"no"} & s(p) < 0.60 \end{cases}
-$$
+```
 
 A split of kind "no", a non-split of kind "portada", or any "dudosa" page is
 shown amber. (`cover_look.kind`, `SURELY_COVER`, `SURELY_NOT_COVER`)
 
 ### 2.5 Covers scanned upside down
 
-$b_p$: the fingerprint of page $p$'s **bottom** band, turned 180°
+$`b_p`$: the fingerprint of page $`p`$'s **bottom** band, turned 180°
 (rendered at 50 dpi). The page is turned before OCR when
 
-$$
+```math
 \max_{a\in A} b_p\cdot a \ge 0.75 \quad\text{and}\quad \max_{a\in A} b_p\cdot a > \max_{a\in A} f_p\cdot a .
-$$
+```
 
 *Measured:* pages as scanned at most 0.62, covers turned at least 0.95.
 
 ### 2.6 Statements fed face-down
 
 A face-down statement puts its cover on an even page, where no exam can
-start. With $K$ the covers found and $r_k$ the look of the page after each
+start. With $`K`$ the covers found and $`r_k`$ the look of the page after each
 (the cover's back, as scanned), the backs' reference is
 
-$$
+```math
 R = \frac{\operatorname{med}_k r_k}{\lVert\cdot\rVert} \quad\text{if}\quad \operatorname{med}_k (r_k \cdot R) \ge 0.75 \quad(\text{else none: the backs don't share a look}).
-$$
+```
 
-A non-cover odd page $p$ is swapped with $p+1$ when it looks like a back
-($R$ undefined, or $f_p\cdot R \ge 0.75$) **and** page $p+1$ looks like a
-cover ($\max_a f_{p+1}\cdot a \ge 0.75$). Face-down *and* upside down: the
+A non-cover odd page $`p`$ is swapped with $`p+1`$ when it looks like a back
+($`R`$ undefined, or $`f_p\cdot R \ge 0.75`$) **and** page $`p+1`$ looks like a
+cover ($`\max_a f_{p+1}\cdot a \ge 0.75`$). Face-down *and* upside down: the
 same with the bottom bands turned; both pages are then also turned.
 *Measured (a 349-exam test stack):* exactly its 7 face-down statements.
 
 ### 2.7 A model whose covers look different (model words)
 
-When the user gives words that tell the models apart (§3.1), each word $w$
-may add an anchor. With $P_w$ the odd pages whose text contains $w$ and
+When the user gives words that tell the models apart (§3.1), each word $`w`$
+may add an anchor. With $`P_w`$ the odd pages whose text contains $`w`$ and
 that aren't covers yet:
 
-$$
+```math
 m_w = \frac{\operatorname{med}_{p \in P_w} f_p - \overline{\operatorname{med}}}{\lVert\cdot\rVert}, \qquad G_w = \{p \in P_w : f_p\cdot m_w \ge 0.75\}
-$$
+```
 
-$m_w$ is added to $A$ unless some page of $G_w$ would sit on a sheet next
-to another cover (sorted covers $\cup\, G_w$ with a gap $\le 2$ pages
-involving $G_w$): covers are never on consecutive sheets, so such a group
+$`m_w`$ is added to $`A`$ unless some page of $`G_w`$ would sit on a sheet next
+to another cover (sorted covers $`\cup\, G_w`$ with a gap $`\le 2`$ pages
+involving $`G_w`$): covers are never on consecutive sheets, so such a group
 is answer sheets carrying the word. Then §2.2–2.3 again.
 (`RapidOcrBoundaryDetector._anchors_from_words`)
 
@@ -202,20 +198,20 @@ is answer sheets carrying the word. Then §2.2–2.3 again.
 ### 3.1 From the words on the cover
 
 Text is normalised to tokens: accents removed, upper case, maximal runs of
-`[A-Z0-9]`. A word or phrase $w$ (its token sequence) **occurs** on a cover
+`[A-Z0-9]`. A word or phrase $`w`$ (its token sequence) **occurs** on a cover
 when the sequence appears contiguously in one of its OCR lines (whole
-words). With $C$ the covers and $\sigma_w = |\{c \in C : w \text{ occurs on } c\}| / |C|$:
+words). With $`C`$ the covers and $`\sigma_w = |\{c \in C : w \text{ occurs on } c\}| / |C|`$:
 
-- **Label** if $\sigma_w \ge 0.8$: a cover's model is $w$ followed by the
+- **Label** if $`\sigma_w \ge 0.8`$: a cover's model is $`w`$ followed by the
   token after it ("EXAMEN" → "EXAMEN FINAL").
-- **Name** if $\sigma_w < 0.8$: a cover's model is $w$ itself.
+- **Name** if $`\sigma_w < 0.8`$: a cover's model is $`w`$ itself.
 - **Without words:** the built-in labels MODELO, TIPO, VERSION, VARIANTE,
   with the next token required to be a single letter or a number of one
   or two digits.
 - A label-derived model counts only if it occurs on **at least 2 covers**
   (a "B" misread once as "8" is not a model).
-- Per cover, the distinct candidate models $M_c$: the model is the single
-  element if $|M_c| = 1$, else **unread** (none, or two).
+- Per cover, the distinct candidate models $`M_c`$: the model is the single
+  element if $`|M_c| = 1`$, else **unread** (none, or two).
 - **A single name and no label:** a cover whose text was read but has no
   candidate is **«Otro»**.
 - If fewer than 2 distinct models result, there are **no models**.
@@ -230,28 +226,28 @@ Each scanned page (darkness, 60 dpi) is matched to the original page it was
 printed from, in two stages:
 
 **Screen.** For every original page (as is and turned 180°), the cosine of
-their ink grids (§1.3); only those $\ge 0.4$ go on (`SCREEN`). *Measured:*
+their ink grids (§1.3); only those $`\ge 0.4`$ go on (`SCREEN`). *Measured:*
 real matches 0.49+, others 0.48 at most.
 
 **Comparison** (at half resolution, 30 dpi). The original is registered onto
-the page by an affine map $T$, maximising the enhanced correlation
+the page by an affine map $`T`$, maximising the enhanced correlation
 coefficient (ECC) between Gaussian-blurred images, coarse to fine (¼ size,
-$\sigma = 1.5$; then full, $\sigma = 2$), starting from the identity — and,
+$`\sigma = 1.5`$; then full, $`\sigma = 2`$), starting from the identity — and,
 if that falls short, from the map sending the original's ink bounding box
-onto the page's with one scale $s = \sqrt{\text{area ratio}} \in [0.8, 1.2]$.
-With $I$ the page's ink ($d > 60$), $O$ the registered print, $\oplus$
-dilation by a $3\times3$ square:
+onto the page's with one scale $`s = \sqrt{\text{area ratio}} \in [0.8, 1.2]`$.
+With $`I`$ the page's ink ($`d > 60`$), $`O`$ the registered print, $`\oplus`$
+dilation by a $`3\times3`$ square:
 
-$$
+```math
 \text{coverage} = \frac{|(I \oplus 3) \cap O|}{|O|}, \qquad \text{unexplained} = 1 - \frac{|I \cap (O \oplus 3)|}{|I|}
-$$
+```
 
-A match needs coverage $\ge 0.6$ (`COVERAGE`; real matches 0.94+, others
+A match needs coverage $`\ge 0.6`$ (`COVERAGE`; real matches 0.94+, others
 under 0.45). Among matches the best has the highest
 
-$$
+```math
 \text{score} = \text{coverage} - \text{unexplained}
-$$
+```
 
 (the handwriting is the same for every candidate, so the difference is the
 print: this tells two models of one exam apart). Originals within 0.01 of
@@ -263,16 +259,16 @@ original is a **model** if some cover matched its first page.
 ### 3.3 Which source decides
 
 - **Two model originals or more:** the originals decide; the cover's words
-  confirm. For each model $m$, its usual word reading $h_m$ is the mode over
-  its covers; a cover whose word reading differs from $h_m$ is **doubtful**.
-  The same mode names the model: original $m$ is shown as $h_m$ ("Modelo
+  confirm. For each model $`m`$, its usual word reading $`h_m`$ is the mode over
+  its covers; a cover whose word reading differs from $`h_m`$ is **doubtful**.
+  The same mode names the model: original $`m`$ is shown as $`h_m`$ ("Modelo
   B") when it exists, isn't «Otro» and no other original takes it, else as
   its file name (`web.modelos.nombres_de_originales`).
 - **Else:** the words (§3.1).
 - Models are listed by name, numbers by value, «Otro» last
   (`model_words.orden_modelo`).
 - The models step's choices override both. An unread model is doubtful until
-  chosen; a chosen model $\ne$ the one read is doubtful too, until chosen
+  chosen; a chosen model $`\ne`$ the one read is doubtful too, until chosen
   again (a misclick shows). (`web.modelos.lecturas_de_modelo`)
 
 ---
@@ -281,10 +277,10 @@ original is a **model** if some cover matched its first page.
 
 ### 4.1 Separating handwriting from the printed template
 
-Per page kind (covers; answer sheets), with $N$ exams and counting **per
+Per page kind (covers; answer sheets), with $`N`$ exams and counting **per
 exam** (a student's name repeats on their own sheets; the template repeats
 across exams), a word is printed if it appears in at least
-$\max(2, 0.25N)$ exams, and a whole line (spaces removed) is printed if
+$`\max(2, 0.25N)`$ exams, and a whole line (spaces removed) is printed if
 lines at least 80 % similar (rapidfuzz ratio) appear in that many exams.
 A line is **handwriting** if it has at least 3 letters, letters are at least
 60 % of its non-space characters, it isn't a printed line, and at least 3
@@ -306,31 +302,31 @@ words of at least 3 letters (all of them if none is that long).
 ### 4.2 CTC word spotting: a name part against a handwriting line
 
 The recogniser (PP-OCRv5 Latin, run on the line's crop, 48 px high) gives
-per frame $t = 1..T$ a probability $\pi_t(k)$ over its classes, class 0
+per frame $`t = 1..T`$ a probability $`\pi_t(k)`$ over its classes, class 0
 being the CTC blank. Letters are case- and accent-insensitive:
 
-$$
+```math
 \ell_t(x) = \sum_{k \,:\, \operatorname{base}(k) = x} \pi_t(k) \quad (x \in \texttt{a..z}), \qquad \beta_t = \pi_t(0), \qquad \mu_t = \max_k \pi_t(k)
-$$
+```
 
-**Free reading:** $F = \sum_t \log \mu_t$ (the best unconstrained path).
+**Free reading:** $`F = \sum_t \log \mu_t`$ (the best unconstrained path).
 
-**Constrained reading** of a part $x_1 \dots x_n$: the best path that reads
+**Constrained reading** of a part $`x_1 \dots x_n`$: the best path that reads
 *anything*, then the part, then *anything*. "Anything" frames contribute
-$\log\mu_t$; the part follows the standard CTC topology over the states
-$\text{blank}, x_1, \text{blank}, x_2, \dots, x_n, \text{blank}$ (a state may
+$`\log\mu_t`$; the part follows the standard CTC topology over the states
+$`\text{blank}, x_1, \text{blank}, x_2, \dots, x_n, \text{blank}`$ (a state may
 repeat, advance by one, or skip a blank between two **different** letters),
-emitting $\log \ell_t(x_i)$ or $\log\beta_t$. By Viterbi:
+emitting $`\log \ell_t(x_i)`$ or $`\log\beta_t`$. By Viterbi:
 
-$$
+```math
 V = \max_{\text{paths}} \sum_t \log(\text{emission}_t)
-$$
+```
 
 **The score** is the per-letter likelihood ratio, as 0–100:
 
-$$
+```math
 \operatorname{score}(\text{line}, \text{part}) = 100\, \exp\!\left(\frac{V - F}{n}\right) \in (0, 100]
-$$
+```
 
 100 means the free reading already contains the part. *Purpose:* it uses
 the recogniser's uncertainty instead of its single best string, so a name
@@ -338,95 +334,95 @@ the OCR "half-reads" still scores. (`ctc_scorer._spot`)
 
 ### 4.3 From scores to log-likelihood ratios
 
-For exam $e$ (pages $p \in e$, its cover $p_0$) and part $k$: each page's
-best line, $s_{p,k} = \max_{\text{lines of } p} \operatorname{score}$. Each
+For exam $`e`$ (pages $`p \in e`$, its cover $`p_0`$) and part $`k`$: each page's
+best line, $`s_{p,k} = \max_{\text{lines of } p} \operatorname{score}`$. Each
 becomes a log-likelihood ratio (right student vs. anyone) from a table over
 5-point bins:
 
-$$
+```math
 \lambda(s) = \text{TABLE}\big[\min(\lfloor s/5 \rfloor, 19)\big], \qquad \text{TABLE} = \begin{cases} \text{LLR\_COVER} & p = p_0 \\ \text{LLR\_SHEET} & \text{otherwise}\end{cases}
-$$
+```
 
 Summed over the exam's pages and the candidate's parts:
 
-$$
+```math
 L_{e,c} = \sum_{k \in \text{parts}(c)} \;\sum_{p \in e} \lambda_p(s_{p,k})
-$$
+```
 
 The tables were learned **without labels** (EM) on four test stacks'
 readings; they depend on the recogniser, not on the exam template.
-For instance $\text{LLR\_COVER}$ goes from $-1.13$ (score 0–4) to $+3.17$
+For instance $`\text{LLR\_COVER}`$ goes from $`-1.13`$ (score 0–4) to $`+3.17`$
 (95–100). (`name_reader._loglik`, `LLR_COVER`, `LLR_SHEET`)
 
 *For ranking only* (before probabilities exist), an exam's raw score for
-$c$ weights parts by length, $w_{c,k} = |k| / \sum_{k' \in c}|k'|$:
-$\operatorname{raw}_{e,c} = \sum_k w_{c,k} \max_{p\in e} s_{p,k}$.
+$`c`$ weights parts by length, $`w_{c,k} = |k| / \sum_{k' \in c}|k'|`$:
+$`\operatorname{raw}_{e,c} = \sum_k w_{c,k} \max_{p\in e} s_{p,k}`$.
 
 ### 4.4 Probabilities: Sinkhorn with an "absent" row
 
-With $n$ exams and $m \ge n$ candidates, each exam is exactly one
-candidate and each candidate at most one exam; the $m-n$ who didn't sit it
-go to an **absent** row holding neutral evidence. With $\beta = 2.5$
+With $`n`$ exams and $`m \ge n`$ candidates, each exam is exactly one
+candidate and each candidate at most one exam; the $`m-n`$ who didn't sit it
+go to an **absent** row holding neutral evidence. With $`\beta = 2.5`$
 (`PROBABILITY_SCALE`: pages and parts aren't independent evidence):
 
-$$
+```math
 K = \begin{pmatrix} e^{\beta L} \\ \mathbf{1}^\top \end{pmatrix} \in \mathbb{R}^{(n+1)\times m}, \qquad \text{row masses } r = (1, \dots, 1, \; m-n), \qquad \text{column masses } 1
-$$
+```
 
-Sinkhorn scaling finds $u, v$ (200 iterations, alternately
-$u = r \oslash (K v)$ and $v = \mathbf{1} \oslash (K^\top u)$; each row of
-$\beta L$ is first shifted by its maximum, which $u$ absorbs, so $K \le 1$
+Sinkhorn scaling finds $`u, v`$ (200 iterations, alternately
+$`u = r \oslash (K v)`$ and $`v = \mathbf{1} \oslash (K^\top u)`$; each row of
+$`\beta L`$ is first shifted by its maximum, which $`u`$ absorbs, so $`K \le 1`$
 and nothing overflows) such that
-$P = \operatorname{diag}(u)\, K \operatorname{diag}(v)$ has those row and
-column sums. $P_{e,c}$ for the first $n$ rows is **the probability that
-exam $e$ is candidate $c$**. (`name_reader.sinkhorn`)
+$`P = \operatorname{diag}(u)\, K \operatorname{diag}(v)`$ has those row and
+column sums. $`P_{e,c}`$ for the first $`n`$ rows is **the probability that
+exam $`e`$ is candidate $`c`$**. (`name_reader.sinkhorn`)
 
 ### 4.5 The assignment and the doubt
 
 The proposal is the likeliest assignment overall, each student once, by the
-Hungarian algorithm (shortest augmenting paths, $O(n^2 m)$):
+Hungarian algorithm (shortest augmenting paths, $`O(n^2 m)`$):
 
-$$
+```math
 \pi^{\star} = \arg\max_{\pi \text{ injective}} \sum_e \log P_{e,\pi(e)}
-$$
+```
 
 A pick is **doubtful** (amber, "Confirmar") when
 
-$$
+```math
 P_{e,\pi^{\star}(e)} < 0.9 \qquad (\texttt{DOUBTFUL\_PROBABILITY})
-$$
+```
 
-or the exam got no one. Suggestions are the three highest $P_{e,\cdot}$.
+or the exam got no one. Suggestions are the three highest $`P_{e,\cdot}`$.
 *Measured:* 110/112 right on four test stacks; every wrong pick
-doubtful; every pick $\ge 0.9$ right. (`hungarian_max`)
+doubtful; every pick $`\ge 0.9`$ right. (`hungarian_max`)
 
 ### 4.6 The written class group (with Moodle's course table)
 
-Let $\mathcal{G}$ be the groups' letters (at least 2; "GRADO-1-C - Anual" →
+Let $`\mathcal{G}`$ be the groups' letters (at least 2; "GRADO-1-C - Anual" →
 C). On each page with a printed "Grupo" label, the field after it is
-spotted (§4.2) for each letter, giving $z_p(g)$; an exam's letter
+spotted (§4.2) for each letter, giving $`z_p(g)`$; an exam's letter
 distribution is a softmax of the pages' average:
 
-$$
+```math
 q_e(g) = \frac{\exp(\bar z_e(g)/T)}{\sum_{g'} \exp(\bar z_e(g')/T)}, \qquad T = 5
-$$
+```
 
-Students write the wrong letter with probability $\varepsilon = 0.05$:
+Students write the wrong letter with probability $`\varepsilon = 0.05`$:
 
-$$
+```math
 P(w \mid g) = \begin{cases} 1-\varepsilon & w = g \\ \varepsilon / (|\mathcal{G}|-1) & w \ne g \end{cases}, \qquad P(q_e \mid g) = \sum_w q_e(w)\, P(w \mid g)
-$$
+```
 
-The term for candidate $c$ in group $g_c$ (groups equally likely a priori):
+The term for candidate $`c`$ in group $`g_c`$ (groups equally likely a priori):
 
-$$
+```math
 \gamma_{e,c} = \log \frac{P(q_e \mid g_c)}{\frac{1}{|\mathcal{G}|}\sum_g P(q_e \mid g)}
-$$
+```
 
-It is **bounded** (it can't exceed $\log\frac{1-\varepsilon}{\varepsilon/(|\mathcal G|-1)}$),
+It is **bounded** (it can't exceed $`\log\frac{1-\varepsilon}{\varepsilon/(|\mathcal G|-1)}`$),
 it is **never a filter**, and it is zero where there's nothing to compare
 (no field read, or a candidate without a group). It is added to the names'
-evidence as $L_{e,c} + \gamma_{e,c}/\beta$, so after the scale $\beta$ it
+evidence as $`L_{e,c} + \gamma_{e,c}/\beta`$, so after the scale $`\beta`$ it
 enters in nats, as read. *Measured (a 349-exam test stack, 8 groups):* the letter read
 right 72 % of the time, yet 13 exams to confirm instead of 19 and none
 wrong after the review. (`group_term`, `GROUP_TEMPERATURE`,
@@ -434,15 +430,15 @@ wrong after the review. (`group_term`, `GROUP_TEMPERATURE`,
 
 A written group that differs from the pick's is **not** a reason for
 doubt on its own: flagging every exam whose letter was read with
-$\max_g q_e(g) \ge 0.9$ and differs from its student's tripled the
+$`\max_g q_e(g) \ge 0.9`$ and differs from its student's tripled the
 exams to confirm (13 → 43) to show one or two more hidden errors, since
 even a confident letter is often a look-alike (F/E, G/C); the review ended
 the same without it.
 
 ### 4.7 The name zone (display only)
 
-From the confident picks ($P \ge 0.9$), each name part's best-matching cover
-line (rapidfuzz partial ratio $\ge 65$) gives a box; with at least 3 boxes,
+From the confident picks ($`P \ge 0.9`$), each name part's best-matching cover
+line (rapidfuzz partial ratio $`\ge 65`$) gives a box; with at least 3 boxes,
 the zone is their 10 % quantile (left, top) to 90 % quantile (right,
 bottom), widened by margins (3 %, 1.5 %, 8 %, 1.5 % of the page). With the
 course table, the same quantiles of the "Grupo" fields' boxes widen it so
@@ -456,7 +452,7 @@ stacks, junk 25 and below), and the "Grupo" label with the short piece (at most
 6 characters) written right after it (`group_display_box`).
 
 A zone is **empty** on an exam when the share of pixels darker than 160
-(grey, 60 dpi) inside it is below $0.001$ (`BLANK_INK_FRACTION`): the
+(grey, 60 dpi) inside it is below $`0.001`$ (`BLANK_INK_FRACTION`): the
 faintest real name was 0.0026, so this only catches practically empty
 zones.
 
@@ -464,16 +460,16 @@ zones.
 
 ## 5. Corrections: steal, don't cascade
 
-Assigning student $c$ to exam $e$ by hand:
+Assigning student $`c`$ to exam $`e`$ by hand:
 
-1. If $c$ held another exam $e'$, $e'$ loses $c$ — **only $e'$ changes**
+1. If $`c`$ held another exam $`e'`$, $`e'`$ loses $`c`$ — **only $`e'`$ changes**
    (never a cascade).
-2. $e'$ is refilled with its likeliest free candidate
-   $c' = \arg\max_{c'' \text{ free}} P_{e',c''}$, but only if
-   $P_{e',c'} \ge 0.4$ (`REFILL_MIN_PROBABILITY`); else it stays empty (red).
-3. $e'$ is doubtful unless $c'$ is the student the proposal gave it with
+2. $`e'`$ is refilled with its likeliest free candidate
+   $`c' = \arg\max_{c'' \text{ free}} P_{e',c''}`$, but only if
+   $`P_{e',c'} \ge 0.4`$ (`REFILL_MIN_PROBABILITY`); else it stays empty (red).
+3. $`e'`$ is doubtful unless $`c'`$ is the student the proposal gave it with
    confidence (undoing a swap leaves nothing amber).
-4. $e$ stops being doubtful.
+4. $`e`$ stops being doubtful.
 
 *Why a review of only the flagged exams is enough in practice:* a hidden
 error (wrong but confident) is usually the end of a **displacement chain**
@@ -494,16 +490,16 @@ the new exams.
 By position within each exam: cover, cover's back, then answer sheets
 alternating front/back. Answer sheets are then re-typed **by print** when
 the fronts carry a printed header: the fronts' top 15 % bands are
-median-averaged into a header template $H$ (aligned twice, §6.2), its print
-$I_H = \{H > 60\}$; a page's header coverage is
+median-averaged into a header template $`H`$ (aligned twice, §6.2), its print
+$`I_H = \{H > 60\}`$; a page's header coverage is
 
-$$
+```math
 \kappa = \frac{|(\text{its aligned band's ink} \oplus 3) \cap I_H|}{|I_H|}
-$$
+```
 
-A sheet page is a **front** if $\kappa \ge 0.8$ (fronts 0.95–1.00, backs
+A sheet page is a **front** if $`\kappa \ge 0.8`$ (fronts 0.95–1.00, backs
 at most 0.67). It is a front **upside down** if its bottom band, turned,
-has $\kappa \ge 0.8$ and more than its top. With the originals, every page
+has $`\kappa \ge 0.8`$ and more than its top. With the originals, every page
 matched to an original page (§3.2) gets that page's own kind instead.
 
 ### 6.2 Template and alignment
@@ -512,38 +508,38 @@ For one kind with at least 3 pages, the template is the pixel-wise median
 of their darkness, re-computed twice after aligning every page to it
 (normalised cross-correlation, shifts up to 12 px = 5 mm at 60 dpi):
 
-$$
+```math
 \Theta = \operatorname{med}_p \operatorname{align}(D_p, \Theta)
-$$
+```
 
 (With fewer pages the template is empty: print then counts as marks, so the
 page is never proposed.)
 
 ### 6.3 Marks and the score
 
-Each page is aligned to $\Theta$ **tile by tile** (4 rows × 3 columns,
+Each page is aligned to $`\Theta`$ **tile by tile** (4 rows × 3 columns,
 each its own shift: small rotations and scale become local shifts), giving
-the residual $\Delta = D - \Theta$. The **free area** is everything away
+the residual $`\Delta = D - \Theta`$. The **free area** is everything away
 from print:
 
-$$
+```math
 \Phi = \neg\big(\{\Theta > 60\} \oplus 9\big)
-$$
+```
 
 (a 9 px dilation: next to print, what alignment leaves over is noise). The
 page's score is its marked share of the free area:
 
-$$
+```math
 \text{score}(p) = \frac{|\{\Delta > 40\} \cap \Phi|}{|\Phi|}
-$$
+```
 
 The page is never blurred: at 60 dpi a pen stroke is a pixel or two wide.
 
 ### 6.4 Classes and what is proposed
 
-$$
+```math
 \text{class}(p) = \begin{cases} \text{blank} & \text{score} < 0.00015 \\ \text{doubtful} & 0.00015 \le \text{score} < 0.003 \\ \text{written} & \text{score} \ge 0.003 \end{cases}
-$$
+```
 
 Blank pages are **proposed for removal**; doubtful ones are **kept unless
 the user removes them**; written ones aren't shown. The asymmetry is
@@ -555,22 +551,22 @@ written): then it looks like an answer page.
 
 ### 6.5 Printed cover backs upside down
 
-When the cover backs are printed (their median share of $d>60$ pixels is
+When the cover backs are printed (their median share of $`d>60`$ pixels is
 at least 1 %) and there are at least 3: their ink grids' median is the
-template $\Theta_g$; a back is upside down if its turned grid's cosine with
-$\Theta_g$ is $\ge 0.6$ and higher than as scanned. *Measured:* 0.86+ as
+template $`\Theta_g`$; a back is upside down if its turned grid's cosine with
+$`\Theta_g`$ is $`\ge 0.6`$ and higher than as scanned. *Measured:* 0.86+ as
 scanned, 0.08 at most turned.
 
 ---
 
 ## 7. Exams of unusual length
 
-With $\tilde n$ the median page count of the exams, an exam of $n$ pages is
+With $`\tilde n`$ the median page count of the exams, an exam of $`n`$ pages is
 flagged when
 
-$$
+```math
 n \ge 2\tilde n \quad\text{or}\quad n \le \tilde n / 2
-$$
+```
 
 — the signature of a missed split (two exams merged) or a spurious one.
 (`split_plan._OUTLIER_RATIO = 2`)
@@ -591,7 +587,7 @@ $$
 | `LABEL_SHARE` | 0.8 | `model_words` | a word on this share of covers is a label |
 | `SCREEN` / `COVERAGE` / `SAME_PRINT` | 0.4 / 0.6 / 0.01 | `originals` | page matching |
 | `TEMPLATE_SHARE` | 0.25 | `name_reader` | printed if in this share of exams |
-| `PROBABILITY_SCALE` $\beta$ | 2.5 | `name_reader` | sharpens summed evidence |
+| `PROBABILITY_SCALE` $`\beta`$ | 2.5 | `name_reader` | sharpens summed evidence |
 | `DOUBTFUL_PROBABILITY` | 0.9 | `name_reader` | a pick below is doubtful |
 | `GROUP_TEMPERATURE` / `GROUP_WRITING_ERROR` | 5 / 0.05 | `name_reader` | group letter distribution / error |
 | `REFILL_MIN_PROBABILITY` | 0.4 | `split_plan` | refill a robbed exam only from here |

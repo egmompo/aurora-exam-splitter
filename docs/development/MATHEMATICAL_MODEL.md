@@ -270,7 +270,7 @@ original is a **model** if some cover matched its first page.
   its file name (`web.modelos.nombres_de_originales`).
 - **Else:** the words (§3.1).
 - Models are listed by name, numbers by value, «Otro» last
-  (`serializers.orden_modelo`).
+  (`model_words.orden_modelo`).
 - The models step's choices override both. An unread model is doubtful until
   chosen; a chosen model $\ne$ the one read is doubtful too, until chosen
   again (a misclick shows). (`web.modelos.lecturas_de_modelo`)

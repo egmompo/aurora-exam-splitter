@@ -60,7 +60,8 @@ PDF is in). A side list shows this run's steps from here on.
 - Back from the splits screen with the same files and options (compared by
   name, size and date), "Seguir con la revisión" returns to the review; the
   analysis isn't repeated. "Analizar" asks first when a review would be lost.
-- "Quitar los archivos cargados" empties every box and deletes the uploads
+- "Quitar los archivos cargados" (after asking: it sits just under
+  "Más opciones") empties every box and deletes the uploads
   on the server, with the review and what the session remembered of the
   exam (the statement choices, the name zone).
 - **Settings** (review mode, cleaning and download options...): every

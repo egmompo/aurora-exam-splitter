@@ -414,11 +414,10 @@ function actualizarAccionesSubir() {
 
 // «Quitar los archivos cargados»: every file and model word out, and this
 // session's memory of them (server: the review, the «Enunciado» choices);
-// the settings stay. Asks first when a review would be lost. Resolves
-// true when done (main.js forgets the name zone then).
-// Always asks (the button sits just under «Más opciones»: a click aimed at
-// the fold could land on it), saying what goes: the files, and the review
-// when there is one.
+// the settings stay. Always asks first (the button sits just under «Más
+// opciones»: a click aimed at the fold could land on it), saying what goes:
+// the files, and the review when there is one. Resolves true when done
+// (main.js forgets the name zone then).
 export async function quitarArchivosCargados() {
   const pregunta = estado.plan
     ? "Se quitarán todos los archivos cargados y se perderá la revisión de cortes y estudiantes."

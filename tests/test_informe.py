@@ -56,10 +56,10 @@ def _informe():
 def test_una_fila_por_examen():
     filas = {f[0]: dict(zip(COLUMNAS_EXAMENES, f, strict=True)) for f in _informe().examenes}
     assert filas[1]["Estudiante"] == "Marie Curie" and filas[1]["ID"] == "007" and filas[1]["Grupo"] == "A"
-    assert filas[1]["Páginas quitadas"] == "a.pdf: 2–3" and filas[1]["Páginas en el PDF"] == 2
+    assert filas[1]["Páginas quitadas del PDF"] == "a.pdf: 2–3" and filas[1]["Páginas en el PDF"] == 2
     assert filas[1]["Asignación"] == "Leído" and filas[1]["ZIP"] == "aurora_salida.zip"
     # Exam 2 spans the cut between the two files.
-    assert filas[2]["Origen"] == "a.pdf, 5–6; b.pdf, 1–2" and filas[2]["Páginas quitadas"] == "b.pdf: 2"
+    assert filas[2]["Origen"] == "a.pdf, 5–6; b.pdf, 1–2" and filas[2]["Páginas quitadas del PDF"] == "b.pdf: 2"
     assert filas[2]["Asignación"] == "Leído con duda, sin revisar" and filas[2]["ZIP"] == ""
     assert filas[3]["Estudiante"] == "" and filas[3]["ZIP"] == "aurora_casos_especiales.zip"
 

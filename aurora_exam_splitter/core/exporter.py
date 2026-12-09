@@ -8,7 +8,7 @@ until the user confirms.
 """
 
 import shutil
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from .ids import sanitize_filename
@@ -89,6 +89,7 @@ def write_special_cases(
     pdf: PdfSource,
     out_dir: Path,
     skip: set[int] | frozenset[int] = frozenset(),
+    page_name: Callable[[int], str] | None = None,
 ) -> list[Path]:
     """Writes the kinds of exam write_moodle_folders() above leaves
     out -- a matched student with no Moodle id, and a split matched to no
@@ -108,9 +109,10 @@ def write_special_cases(
     missed/ignored once downloaded. Filenames carry whatever's actually
     known: the student's name for a missing Moodle id (we know exactly
     who), the page number for a missing student (we don't know who at
-    all, but the page number says exactly where to go look). Pages in
-    `skip` are left out, as in write_moodle_folders(). Returns the list of
-    PDF paths written.
+    all, but the page number says exactly where to go look: `page_name`
+    names it -- in its own scanned file, with several -- else "pagina-N",
+    1-indexed). Pages in `skip` are left out, as in write_moodle_folders().
+    Returns the list of PDF paths written.
     """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -119,7 +121,7 @@ def write_special_cases(
     for assignment in assignments:
         if assignment.id_moodle is not None:
             continue
-        nombre_archivo = sanitize_filename(f"00-sin-id-moodle_{assignment.student.nombre}.pdf")
+        nombre_archivo = sanitize_filename(f"00-sin-id-en-la-tarea_{assignment.student.nombre}.pdf")
         ruta = out_dir / nombre_archivo
         ruta.write_bytes(pdf.extract_range(assignment.start_page, assignment.end_page, skip))
         written.append(ruta)
@@ -127,7 +129,8 @@ def write_special_cases(
     for split in unassigned:
         # +1: human-facing page numbers throughout this app are 1-indexed
         # (see "Página N" everywhere in the UI), start_page is 0-indexed.
-        nombre_archivo = sanitize_filename(f"00-sin-estudiante_pagina-{split.start_page + 1}.pdf")
+        pagina = page_name(split.start_page) if page_name else f"pagina-{split.start_page + 1}"
+        nombre_archivo = sanitize_filename(f"00-sin-estudiante_{pagina}.pdf")
         ruta = out_dir / nombre_archivo
         ruta.write_bytes(pdf.extract_range(split.start_page, split.end_page, skip))
         written.append(ruta)

@@ -26,8 +26,9 @@ fórmulas.
   derecha junto a «Acerca de» (o **F1** en Windows y Linux), abre a la
   derecha qué hacer en la pantalla en la que estás y qué significa cada
   cosa; con **«Señálamelo»**, o pasando el ratón por el nombre de cada
-  cosa, Aurora te la señala en la pantalla. Cada aviso de una tarjeta lleva
-  una **ⓘ** que explica por qué sale y qué hacer. Las pantallas de revisión
+  cosa, Aurora te la señala en la pantalla. Cada aviso de una tarjeta empieza
+  por el icono de su motivo y acaba en una **ⓘ** que explica por qué sale
+  y qué hacer. Las pantallas de revisión
   empiezan con «Cómo funciona esta pantalla», abierto la primera vez.
 
 ## 2. Antes de empezar
@@ -359,7 +360,10 @@ quitan; qué no se ha revisado según el modo elegido.
   «Descargas»), con el nombre de cada ZIP.
 - El ZIP de **casos especiales** recoge, aparte, los exámenes sin
   estudiante y, para Moodle, los de estudiantes sin ID en la tarea (su
-  número de participante en esa tarea de Moodle), con nombres que empiezan por `00-` para que no se pasen por alto.
+  número de participante en esa tarea de Moodle), con nombres que empiezan
+  por `00-` para que no se pasen por alto: el del estudiante, o la página
+  donde empieza el examen en su PDF escaneado (`00-sin-estudiante_pagina-41.pdf`;
+  con varios PDF, también el nombre del archivo).
 - Una vez exportado, la pantalla enseña lo que se ha generado y dónde está
   (en lugar del resumen previo).
 - Debajo, el enlace **«Descargar el informe de lo exportado (.xlsx)»**

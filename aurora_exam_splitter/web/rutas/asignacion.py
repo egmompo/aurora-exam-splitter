@@ -77,6 +77,7 @@ def encabezado(pagina: int):
 
 
 @bp.get("/api/zonas-vacias")
+@requiere_plan
 def zonas_vacias():
     """Which current exam start pages have nothing written inside the
     name zone (`?zona=x0,y0,x1,y1`, page fractions -- core/name_zone.py),
@@ -84,8 +85,7 @@ def zonas_vacias():
     its amber "name not found" state with the full header. One request
     for all cards; a cheap low-DPI ink check per page."""
     state = estado()
-    if state.pdf is None or state.plan is None:
-        return error("Todavía no se han detectado los cortes.", 404)
+    assert state.pdf is not None and state.plan is not None  # @requiere_plan: a plan comes from a PDF
     try:
         zona = NameZone.parse(request.args.get("zona", ""))
     except ValueError as exc:

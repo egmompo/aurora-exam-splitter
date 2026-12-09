@@ -62,7 +62,10 @@ RapidOCR's models and run real inference. Some checks worth knowing:
 
 - `test_frontend_modules.py` checks the JS modules statically (imports,
   exports, no import cycles, every `getElementById` id exists, every card
-  warning has its help text): CI has no browser.
+  warning has its help text) and parses each with Node when it's
+  installed: CI has no browser. Run the fast tests right after any JS
+  edit -- a name declared twice in one function stops its module from
+  loading, which in the app is only a blank page.
 - `test_architecture_doc.py` fails when ARCHITECTURE.md's generated parts
   are stale or a new module or route isn't described there.
 
@@ -118,7 +121,11 @@ Bump `version` in `pyproject.toml` to match.
   another module imports.
 - Every colour, shadow, text size and corner radius is a custom property
   on `:root` in `style.css`; no loose values below it.
-- Icons are inline SVGs from `iconos.js`, never Unicode symbols.
+- Icons are inline SVGs from `iconos.js`, never Unicode symbols. A
+  card's warning line starts with its reason's icon (`textoConIcono`),
+  then the text, and ends with its ⓘ (`conExplicacion`), centred; the
+  icon is glued to the first word and the ⓘ to the last, so neither
+  wraps alone.
   Questions and notices use the app's own dialog (`dialogo.js`), never
   `confirm()`/`alert()`.
 - Colour by meaning: blue = interactive or selected, amber = to review
@@ -156,9 +163,15 @@ Bump `version` in `pyproject.toml` to match.
   `web/pipeline.py`, in stages, saving nothing until it's done; rules
   that aren't HTTP (which model an exam gets, how the export is split)
   live in their own module without Flask (`web/modelos.py`,
-  `web/exportacion.py`), tested directly. A rule the screen needs too
+  `web/exportacion.py`, the export's report in `web/informe.py`), tested
+  directly. A rule the screen needs too
   (the Exportar preview) is computed on the server and sent, never
   written again in JavaScript.
+- Students: one record each (`core/roster.py`: ID, name, the
+  assignment's participant number, group; blank where no table says),
+  built once from Moodle's tables, joined by ID; anything new about a
+  student goes there, not in a dict of its own. Tables are read by their
+  column headers (`spreadsheet.find_column`), Spanish or English.
 - Server state: a new piece of one upload's state is a field of
   `UploadState` (`web/state.py`), with its default -- the next upload
   resets it; if a review screen can change it, it goes in `ReviewState`,

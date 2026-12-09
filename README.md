@@ -44,6 +44,9 @@ ningún archivo salga de tu ordenador**.
   escáner.
 - **Limpia los PDF**, si quieres: quita el enunciado y las caras en blanco
   de las hojas de respuesta, siempre con tu revisión.
+- **Un informe de lo exportado**: una hoja de cálculo con cada examen
+  (de quién es, de qué páginas del escaneo sale, qué páginas se quitaron,
+  cómo se asignó y en qué ZIP está) y los estudiantes sin examen.
 - **Te deja revisar tanto como quieras**, de verlo todo a no revisar nada,
   y todo se puede deshacer. Un clic cambia; lo que está bien así se
   confirma con su botón «Confirmar».

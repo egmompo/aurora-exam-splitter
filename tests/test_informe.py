@@ -78,3 +78,10 @@ def test_sin_nombres_sin_hoja_de_estudiantes(tmp_path):
     libro = load_workbook(escribir_xlsx(datos, tmp_path / "informe.xlsx"))
     assert libro.sheetnames == ["Exámenes"]
     assert list(libro["Exámenes"].values)[0] == ("Nº", "Origen", "Páginas en el PDF", "ZIP", "Archivo en el ZIP")
+
+
+def test_el_nombre_de_una_pagina_en_su_archivo():
+    from aurora_exam_splitter.web.informe import nombre_de_pagina
+
+    assert nombre_de_pagina(8, [("a.pdf", 0)]) == "pagina-9"
+    assert nombre_de_pagina(8, [("a.pdf", 0), ("examenes102.pdf", 6)]) == "examenes102-pagina-3"

@@ -10,6 +10,7 @@ import {
   botonConfirmar,
   capitalizarNombre,
   conNombres,
+  contarExamenes,
   estado,
   filaConConfirmar,
   fijarClases,
@@ -316,7 +317,7 @@ function tarjetaRol(rol, esPortada) {
   // Two short lines, not one wrapping anywhere.
   const cuenta = document.createElement("p");
   cuenta.className = "nota-ayuda";
-  cuenta.textContent = `En ${rol.num_examenes} ${rol.num_examenes === 1 ? "examen" : "exámenes"}`;
+  cuenta.textContent = `En ${contarExamenes(rol.num_examenes)}`;
   el.appendChild(cuenta);
   if (!esPortada) {
     const escritas = document.createElement("p");

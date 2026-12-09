@@ -59,6 +59,14 @@ def por_archivo(paginas: list[int], escaneos: list[tuple[str, int]]) -> dict[str
     return resultado
 
 
+def nombre_de_pagina(pagina: int, escaneos: list[tuple[str, int]]) -> str:
+    """A page of the joined PDF as a file name part, in its own scanned
+    file's numbering: "pagina-41", or "examenes102-pagina-41" with several
+    files (the special cases' names, as the screens name pages)."""
+    nombre, paginas = next(iter(por_archivo([pagina], escaneos or [("", 0)]).items()))
+    return f"{Path(nombre).stem}-pagina-{paginas[0]}" if len(escaneos) > 1 else f"pagina-{paginas[0]}"
+
+
 def _origen(inicio: int, fin: int, escaneos: list[tuple[str, int]]) -> str:
     """ "examenes102.pdf, 41–52" (two files when the exam spans a cut)."""
     return "; ".join(f"{nombre}, {lista_compacta(ps)}"

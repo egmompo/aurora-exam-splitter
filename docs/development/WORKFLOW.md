@@ -1,6 +1,6 @@
 ---
 title: "Aurora Exam Splitter — how a run works"
-date: 2026-11-27
+date: 2026-12-09
 ---
 
 # How a run works
@@ -54,6 +54,13 @@ PDF is in). A side list shows this run's steps from here on.
 - On "Analizar", the files are stored in the run's temporary folder.
   Several scanned PDFs are joined into one, in the list's order; an exam may
   start in one file and end in the next.
+- Both tables' columns are found by their headers, Spanish or English (the
+  assignment's table falls back to Moodle's column order). The student ID is
+  their third column, «Número de ID»: what's left of the `@` when it holds
+  an email. The two tables become **one record per student**, joined by
+  that ID: name, ID, the participant number in the assignment («ID en la
+  tarea», from its table) and class group (from the course table), blank
+  where no table says.
 - The tables decide what the run will produce (and whether names are read):
   none → numbered PDFs; the course table only → one PDF per student, by
   group; the assignment's table → folders for Moodle's bulk upload.
@@ -211,15 +218,27 @@ a note «Como en el PDF anterior»; the cover's removal is asked every time.
 ## Exportar (the confirm step)
 
 **The user:** chooses how to organise the download and presses "Generar y
-descargar ZIP".
+descargar ZIP". Afterwards, "Descargar el informe de lo exportado (.xlsx)"
+gives the report, as a separate download.
 
 **Underneath:**
+- The summary before generating ("Se generará un ZIP por modelo…") comes
+  from the server, from the very function that splits the export into ZIPs,
+  for every choice of the options: it can't differ from what is made.
 - Only now is anything written: each exam's pages are copied from the
   (joined) PDF, without the removed pages and with the turned ones upright,
   into folders or files named for Moodle, per student, or numbered; then
   zipped.
-- Exams without a student (or, for Moodle, without a Moodle id) go to a
-  separate "casos especiales" ZIP. Exams without a model go to "Sin modelo".
+- Exams without a student (or, for Moodle, without an «ID en la tarea»)
+  go to a separate "casos especiales" ZIP, named `00-…` so they sort first:
+  the student's name, or the exam's first page in its own scanned file.
+  Exams without a model go to "Sin modelo".
+- **The report** is recorded at the same time, from what was written: one
+  row per exam (its number in the pile, the student, its pages in each
+  scanned file, the pages removed, the model, how the student was assigned
+  -- read, confirmed, still doubtful or chosen by hand --, and its ZIP and
+  file) and the students without an exam. The spreadsheet itself is only
+  written when its link is pressed, and goes with the ZIPs.
 - "Volver" or "Volver a la pantalla principal" delete what was generated.
   "Volver a la pantalla principal" is for the next group of the same exam:
   the scans and the assignment's table go (one per Moodle assignment); the

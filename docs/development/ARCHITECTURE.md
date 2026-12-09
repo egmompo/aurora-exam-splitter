@@ -55,7 +55,7 @@ The side list numbers the steps a run has (`pasos.js`), so steps 4 on vary.
 | Whether blank pages are offered | the two upload options | measure every page during detection, add the cleaning step; or skip both | `AppState.quitar_enunciado` / `quitar_hojas` |
 | Front or back of an answer sheet | the printed header, if the sheets have one | by print; else by position | `blank_pages.page_kinds_by_print` |
 | What the ZIP holds | Moodle's tables given (`AppState.salida`) | none: every exam numbered (`0001.pdf`...); the course table only: one PDF per student, `Nombre Apellidos_ID.pdf`, a folder per group; the assignment's table: Moodle folders | `exporter.write_numbered_pdfs` / `write_named_pdfs` / `write_moodle_folders` |
-| Which exams go in which ZIP | student matched (and, for Moodle, with a Moodle id); with originals of two models or more, the exam's model; with the course table's groups, the student's group | Moodle ZIP (one per group and/or model, "Sin grupo" for students without one), or one ZIP with a folder per part; else the "casos especiales" ZIP | `web/exportacion.lotes` (the parts and their order; the Exportar screen's preview from the same function), `exporter.write_moodle_folders` / `write_special_cases`, `originals.exam_models` |
+| Which exams go in which ZIP | student matched (and, for Moodle, with an «ID en la tarea»: the assignment's participant number); with originals of two models or more, the exam's model; with the course table's groups, the student's group | Moodle ZIP (one per group and/or model, "Sin grupo" for students without one), or one ZIP with a folder per part; else the "casos especiales" ZIP | `web/exportacion.lotes` (the parts and their order; the Exportar screen's preview from the same function), `exporter.write_moodle_folders` / `write_special_cases`, `originals.exam_models` |
 | Whether a page was scanned upside down | covers: the bottom band, turned, against the reference cover; other printed pages (with originals or a cleaning option): their original matched turned, a printed cover back like the others' turned, an answer front's header at the bottom | turned (and read again, for covers) -- in the export too; pages with nothing printed stay as scanned | `RapidOcrBoundaryDetector.detect`, `blank_pages.upside_down_*`, `PdfSource.turn_upside_down` |
 
 ## 2. Each step, end to end
@@ -505,7 +505,8 @@ hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
 | Data | Where | Until |
 |---|---|---|
 | Uploaded files, output folders, ZIPs | `AppState.work_dir` (a temp dir per run) | "Salir", idle timeout, or the next start's orphan sweep (older than 2 h) |
-| The plan, OCR lines, thumbnails, darkness, blank-page choices | `AppState` (memory) | the next upload (`reset_upload`) or quitting |
+| The plan, the student records, OCR lines, thumbnails, darkness, blank-page choices | `AppState` (memory) | the next upload (`reset_upload`) or quitting |
+| The export's report | `AppState.informe` (memory); its `.xlsx` in `work_dir` only once downloaded | the ZIPs going («Volver», an option changed), the next upload, or quitting |
 | The OCR engine | `AppState` (memory), one per process | quitting |
 | Settings: review mode, cleaning options, download options, the cleaning screen's order | the browser (`localStorage`, `aurora-…` keys), starting from `static/configuracion-de-fabrica.json` | the app's next launch (`configuracion.js`), or «Restablecer la configuración» |
 | Name zone, header height, which "Cómo funciona" folds were seen, «Más opciones» open | the browser (`localStorage`) | the app's next launch; the name zone also with «Quitar los archivos cargados» |

@@ -67,7 +67,7 @@ def test_write_special_cases_exports_missing_moodle_id_by_name(tiny_pdf, tmp_pat
         written = write_special_cases(assignments, [], pdf, out_dir)
 
     assert len(written) == 1
-    assert (out_dir / "00-sin-id-moodle_Luis Perez.pdf").is_file()
+    assert (out_dir / "00-sin-id-en-la-tarea_Luis Perez.pdf").is_file()
 
 
 def test_write_special_cases_exports_unassigned_splits_by_page_number(tiny_pdf, tmp_path):

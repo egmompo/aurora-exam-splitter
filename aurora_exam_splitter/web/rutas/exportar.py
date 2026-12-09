@@ -14,7 +14,7 @@ from ...core.exporter import (
 )
 from ...core.ids import sanitize_filename
 from ..exportacion import Lote, escritos, lotes
-from ..informe import escribir_xlsx, informe
+from ..informe import escribir_xlsx, informe, nombre_de_pagina
 from ..modelos import modelos_por_examen
 from .comun import (
     CARPETA_CASOS_ESPECIALES_NOMBRE,
@@ -119,6 +119,7 @@ def confirmar():
             sin_estudiante = state.plan.unassigned_splits() if salida != "numerados" else []
             escritos_especiales = [] if salida == "numerados" else write_special_cases(
                 sin_moodle, sin_estudiante, pdf, especiales_dir, skip=quitadas,
+                page_name=lambda p: nombre_de_pagina(p, state.escaneos),
             )
             if escritos_especiales:
                 zip_especiales_destino = state.work_dir / "aurora_casos_especiales.zip"

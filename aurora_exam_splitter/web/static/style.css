@@ -3044,3 +3044,12 @@ body.senalando::after {
   width: 1.6rem;
   height: 1.6rem;
 }
+
+/* With room right of the screen's box (pasos.js), the HUD and the floating
+   «Ayuda» mirror the steps list on the left: left-aligned, the same gap
+   from the box. */
+body.flotantes-junto .hud,
+body.flotantes-junto .btn-ayuda-flotante {
+  left: var(--izquierda-flotantes);
+  right: auto;
+}

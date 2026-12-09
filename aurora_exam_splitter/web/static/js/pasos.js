@@ -99,11 +99,17 @@ export function rellenarListaPasos() {
 // (fixed: in view on scrolling); numbers only when the names don't fit (the
 // help panel open, a smaller window), gone when nothing fits -- then the
 // titles carry the step's number instead.
+// The gap between the screen's box and the floating boxes beside it: the
+// steps list on the left, the HUD and the floating «Ayuda» on the right.
+const SEPARACION = 20;
+const ANCHO_HUD = 240; // .hud's 15rem
+
 function colocarListaPasos() {
   const nav = document.getElementById("lista-pasos");
   const paso = document.getElementById(pasoActual);
   if (!paso) return;
   const caja = paso.getBoundingClientRect();
+  colocarALaDerecha(caja);
   const hueco = caja.left;
   const modo = hueco >= ANCHO_CON_NOMBRES ? "nombres" : hueco >= ANCHO_SOLO_NUMEROS ? "numeros" : "ninguna";
   nav.classList.toggle("oculto", modo === "ninguna");
@@ -116,7 +122,23 @@ function colocarListaPasos() {
   if (modo === "ninguna") return;
   // Its height is the HUD's (CSS): both floating boxes level, in view on
   // scrolling.
-  nav.style.left = `${Math.max(8, hueco - (modo === "nombres" ? 190 : 52))}px`;
+  nav.style.left = `${Math.max(8, hueco - (modo === "nombres" ? 170 + SEPARACION : 32 + SEPARACION))}px`;
+}
+
+// The HUD and the floating «Ayuda» mirror the steps list: left-aligned,
+// SEPARACION right of the screen's box -- when the full HUD fits before the
+// window's edge (or the help panel). Otherwise the CSS's places hold: by
+// the window's right edge, collapsed to dots, or at the bottom.
+function colocarALaDerecha(caja) {
+  const panel = document.getElementById("panel-ayuda");
+  const limite = panel.classList.contains("oculto")
+    ? document.documentElement.clientWidth
+    : panel.getBoundingClientRect().left;
+  const izquierda = caja.right + SEPARACION;
+  // Below 1400px the CSS collapses the HUD to dots by the window's edge.
+  const cabe = limite - izquierda >= ANCHO_HUD + 8 && window.matchMedia("(min-width: 1400px)").matches;
+  document.body.classList.toggle("flotantes-junto", cabe);
+  if (cabe) document.body.style.setProperty("--izquierda-flotantes", `${izquierda}px`);
 }
 
 export function configurarListaPasos() {

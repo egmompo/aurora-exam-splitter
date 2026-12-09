@@ -22,8 +22,9 @@ ASIGNACION = {
 }
 
 # The Moodle number is the participant's in that assignment ("Participante
-# 9990001" in its table), not an ID across Moodle: named so.
-PARTICIPANTE = "Nº de participante en la tarea"
+# 9990001" in its table), not an ID across Moodle: «ID en la tarea», as the
+# screens say it.
+PARTICIPANTE = "ID en la tarea"
 COLUMNAS_EXAMENES = ["Nº", "Estudiante", "ID", PARTICIPANTE, "Grupo", "Origen", "Páginas en el PDF",
                      "Páginas quitadas del PDF", "Modelo", "Asignación", "ZIP", "Archivo en el ZIP"]
 COLUMNAS_SIN_EXAMEN = ["Estudiante", "ID", PARTICIPANTE, "Grupo"]

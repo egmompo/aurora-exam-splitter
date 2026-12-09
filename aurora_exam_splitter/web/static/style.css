@@ -1405,8 +1405,9 @@ details[open] > summary::before {
   color: var(--color-texto-secundario);
 }
 
-/* A warning line's start -- its reason's icon, its ⓘ and the first word --
-   stays together (textoConIcono, conExplicacion). */
+/* A warning line's start -- its reason's icon and the first word -- and
+   its end -- the last word and its ⓘ -- stay together (textoConIcono,
+   conExplicacion). */
 .sin-salto {
   white-space: nowrap;
 }
@@ -2628,7 +2629,7 @@ body.senalando::after {
   /* Taller than a line of card text: the negative block margins keep the
      line as tall as its neighbours (the first line of a warning grew),
      the circle and its click area as they are. */
-  margin: -0.2rem 0.25rem -0.2rem 0;
+  margin: -0.2rem 0 -0.2rem 0.25rem;
   padding: 0.15rem;
   border: none;
   border-radius: var(--radio-circulo);

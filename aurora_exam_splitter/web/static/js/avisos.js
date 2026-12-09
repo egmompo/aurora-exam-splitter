@@ -10,7 +10,7 @@ import { icono } from "./iconos.js";
 // ---------------------------------------------------------------------------
 
 const TEXTOS_AVISOS_COLAPSABLES = {
-  sin_id_moodle: "Estudiantes sin ID de Moodle asociado (no se creará su carpeta)",
+  sin_id_moodle: "Estudiantes sin ID en la tarea (no se creará su carpeta)",
   // Informational, not alarming: usually correct (the student was absent),
   // sometimes a real mismatch (a reassignment moved them elsewhere) -- a
   // collapsible list rather than a per-card badge.
@@ -19,7 +19,7 @@ const TEXTOS_AVISOS_COLAPSABLES = {
 
 // The box's title, by what it holds (both lists: a title naming both).
 const TITULOS_CAJA = {
-  sin_id_moodle: "Estudiantes sin ID de Moodle",
+  sin_id_moodle: "Estudiantes sin ID en la tarea",
   sin_examen: "Estudiantes sin examen",
 };
 
@@ -77,7 +77,7 @@ export function renderizarAvisos(avisos, idContenedor, omitir = []) {
   resumen.textContent =
     presentes.length === 1
       ? `${TITULOS_CAJA[presentes[0]]} (${avisos[presentes[0]].length})`
-      : "Estudiantes sin examen o sin ID de Moodle";
+      : "Estudiantes sin examen o sin ID en la tarea";
   caja.append(resumen, ...partes);
   contenedor.appendChild(caja);
 }

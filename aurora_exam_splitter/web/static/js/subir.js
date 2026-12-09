@@ -416,16 +416,14 @@ function actualizarAccionesSubir() {
 // session's memory of them (server: the review, the «Enunciado» choices);
 // the settings stay. Asks first when a review would be lost. Resolves
 // true when done (main.js forgets the name zone then).
+// Always asks (the button sits just under «Más opciones»: a click aimed at
+// the fold could land on it), saying what goes: the files, and the review
+// when there is one.
 export async function quitarArchivosCargados() {
-  if (
-    estado.plan &&
-    !(await preguntar(
-      "Se quitarán todos los archivos cargados y se perderá la revisión de cortes y estudiantes.",
-      "Quitar los archivos",
-    ))
-  ) {
-    return false;
-  }
+  const pregunta = estado.plan
+    ? "Se quitarán todos los archivos cargados y se perderá la revisión de cortes y estudiantes."
+    : "Se quitarán todos los archivos cargados: tendrás que volver a añadirlos.";
+  if (!(await preguntar(pregunta, "Quitar los archivos"))) return false;
   try {
     await llamarApi("/api/quitar-archivos", { method: "POST" });
   } catch {

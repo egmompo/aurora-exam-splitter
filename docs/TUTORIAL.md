@@ -203,7 +203,8 @@ qué falta (por ejemplo, «Carga el PDF escaneado para empezar»).
 
 **«Quitar los archivos cargados»** (abajo a la izquierda, en rojo) quita
 todos los archivos, las palabras de los modelos y la zona del nombre, para
-empezar con otro examen. Si ya hay una revisión hecha, pregunta antes.
+empezar con otro examen. Siempre pregunta antes (y avisa si se perdería
+una revisión hecha), por si se pulsa sin querer.
 
 Si vuelves aquí desde la revisión de los cortes sin cambiar nada,
 **«Seguir con la revisión»** te devuelve a ella tal como la dejaste;
@@ -357,15 +358,14 @@ quitan; qué no se ha revisado según el modo elegido.
   dice dónde quedan: en la carpeta de descargas del navegador (normalmente
   «Descargas»), con el nombre de cada ZIP.
 - El ZIP de **casos especiales** recoge, aparte, los exámenes sin
-  estudiante y, para Moodle, los de estudiantes sin identificador de
-  Moodle, con nombres que empiezan por `00-` para que no se pasen por alto.
+  estudiante y, para Moodle, los de estudiantes sin ID en la tarea (su
+  número de participante en esa tarea de Moodle), con nombres que empiezan por `00-` para que no se pasen por alto.
 - Una vez exportado, la pantalla enseña lo que se ha generado y dónde está
   (en lugar del resumen previo).
 - Debajo, el enlace **«Descargar el informe de lo exportado (.xlsx)»**
   descarga, aparte de los ZIP, una hoja de cálculo con todo lo exportado:
   en la hoja «Exámenes», una fila por examen (su número en el montón, el
-  estudiante con su ID, su número de participante en la tarea de Moodle y
-  su grupo, de qué archivo escaneado y qué páginas sale, qué páginas se
+  estudiante con su ID, su ID en la tarea de Moodle y su grupo, de qué archivo escaneado y qué páginas sale, qué páginas se
   quitaron del PDF, el modelo, cómo se asignó el
   estudiante —leído, confirmado, sin revisar o elegido a mano— y en qué ZIP
   y archivo está); en «Sin examen», los estudiantes de la tabla que no

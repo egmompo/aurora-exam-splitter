@@ -180,7 +180,7 @@ export const AYUDA = {
         nombre: "las zonas del nombre vacías",
         selector: "#asignaciones .miniatura.zona-vacia:not(.sin-estudiante):not(.sin-moodle)",
       },
-      { muestra: "error", texto: "Rojo: sin estudiante, o sin ID de Moodle", nombre: "los exámenes en rojo", selector: `${ASIGNACION.sinEstudiante}, ${ASIGNACION.sinMoodle}` },
+      { muestra: "error", texto: "Rojo: sin estudiante, o sin ID en la tarea", nombre: "los exámenes en rojo", selector: `${ASIGNACION.sinEstudiante}, ${ASIGNACION.sinMoodle}` },
       { muestra: "buscar", texto: "«Ir al examen de…»: busca a un estudiante y salta a su examen", resaltar: ".buscador-alumno" },
       { muestra: "zoomMas", texto: "Zona del nombre y Cabecera: qué parte de la portada se ve", resaltar: "#barra-zona-nombre" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
@@ -255,7 +255,7 @@ export const AYUDA = {
       {
         pregunta: "¿Qué son los «casos especiales»?",
         respuesta:
-          "Los exámenes sin estudiante y, para Moodle, los de estudiantes sin ID de Moodle: van en un ZIP aparte, con nombres que empiezan por «00-».",
+          "Los exámenes sin estudiante y, para Moodle, los de estudiantes sin ID en la tarea: van en un ZIP aparte, con nombres que empiezan por «00-».",
       },
     ],
   },
@@ -338,7 +338,7 @@ export const EXPLICACIONES = {
     hacer: ["Lee el nombre en la cabecera.", "Búscalo en «Asignar a…» y elígelo."],
   },
   "sin-moodle": {
-    titulo: "Sin ID de Moodle",
+    titulo: "Sin ID en la tarea",
     que: "Este estudiante no está en la tabla de la tarea: no se puede crear su carpeta para Moodle, así que va al ZIP de casos especiales.",
     hacer: ["Comprueba que es el estudiante correcto.", "Si lo es, súbelo a mano en Moodle, o revisa la tabla de la tarea."],
   },

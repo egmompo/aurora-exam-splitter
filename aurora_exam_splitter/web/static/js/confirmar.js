@@ -160,7 +160,7 @@ function renderizarResumenConfirmar() {
   if (numEspeciales > 0) {
     const partes = [];
     if (numSinEstudiante > 0) partes.push(`${contarExamenes(numSinEstudiante)} sin estudiante asignado`);
-    if (numSinMoodle > 0) partes.push(`${contarExamenes(numSinMoodle)} sin ID de Moodle`);
+    if (numSinMoodle > 0) partes.push(`${contarExamenes(numSinMoodle)} sin ID en la tarea`);
     const lista = partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : partes[0];
     avisoPrevio.textContent = `${lista} se exportará${numEspeciales === 1 ? "" : "n"} aparte, en un ZIP de casos especiales.`;
     avisoPrevio.classList.remove("oculto");

@@ -28,11 +28,19 @@ export function conExplicacion(linea, clave) {
     if (botonAbierto === boton) cerrarExplicacion();
     else abrirExplicacion(boton, clave);
   });
-  // Right after the reason's icon, before the first word (textoConIcono's
-  // unbreakable start): each warning starts with its kind, then its ⓘ.
-  const suyo = linea.querySelector(".sin-salto > .icono");
-  if (suyo) suyo.after(boton);
-  else linea.prepend(boton);
+  // At the end, glued to the last word so it never wraps alone: the
+  // warning starts with its reason's icon (textoConIcono) and ends with its ⓘ.
+  const ultimo = [...linea.childNodes].reverse().find((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+  if (!ultimo) {
+    (linea.querySelector(".sin-salto") ?? linea).append(boton); // one word: it's in the icon's start
+    return;
+  }
+  const palabras = ultimo.textContent.trimEnd();
+  const corte = palabras.lastIndexOf(" ") + 1;
+  const final = document.createElement("span");
+  final.className = "sin-salto";
+  final.append(palabras.slice(corte), boton);
+  ultimo.replaceWith(palabras.slice(0, corte), final);
 }
 
 function abrirExplicacion(boton, clave) {

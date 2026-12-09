@@ -476,7 +476,7 @@ function contenidoTarjeta(pagina, examen, sinMoodle, mostrada) {
   if (sinMoodle) {
     const avisoMoodle = document.createElement("p");
     avisoMoodle.className = "stat error";
-    textoConIcono(avisoMoodle, "Sin ID de Moodle", "idMoodle");
+    textoConIcono(avisoMoodle, "Sin ID en la tarea", "idMoodle");
     conExplicacion(avisoMoodle, "sin-moodle");
     partes.push(avisoMoodle);
   }
@@ -524,9 +524,9 @@ function actualizarHudAsignacion() {
       {
         tipo: "error",
         numero: contar(sel.sinMoodle),
-        texto: "sin ID de Moodle",
+        texto: "sin ID en la tarea",
         selector: sel.sinMoodle,
-        titulo: "Estudiantes sin ID de Moodle: su examen irá al ZIP de casos especiales.",
+        titulo: "Estudiantes sin ID en la tarea: su examen irá al ZIP de casos especiales.",
       },
       {
         tipo: "aviso",

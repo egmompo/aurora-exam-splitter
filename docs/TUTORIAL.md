@@ -361,6 +361,15 @@ quitan; qué no se ha revisado según el modo elegido.
   Moodle, con nombres que empiezan por `00-` para que no se pasen por alto.
 - Una vez exportado, la pantalla enseña lo que se ha generado y dónde está
   (en lugar del resumen previo).
+- Debajo, el enlace **«Descargar el informe de lo exportado (.xlsx)»**
+  descarga, aparte de los ZIP, una hoja de cálculo con todo lo exportado:
+  en la hoja «Exámenes», una fila por examen (su número en el montón, el
+  estudiante con su ID, ID de Moodle y grupo, de qué archivo escaneado y
+  qué páginas sale, qué páginas se quitaron, el modelo, cómo se asignó el
+  estudiante —leído, confirmado, sin revisar o elegido a mano— y en qué ZIP
+  y archivo está); en «Sin examen», los estudiantes de la tabla que no
+  tienen ninguno. Sirve, por ejemplo, para saber qué páginas llevó el PDF
+  de alguien. Se borra con los ZIP al volver.
 
 #### Subir los ZIP a Moodle
 

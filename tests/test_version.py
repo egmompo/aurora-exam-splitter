@@ -25,3 +25,13 @@ def test_el_sello_de_la_compilacion_manda(monkeypatch):
     sello.VERSION = "v9.9.9-beta.1"
     monkeypatch.setitem(sys.modules, "aurora_exam_splitter._version", sello)
     assert modulo.app_version() == "v9.9.9-beta.1"
+
+
+def test_la_version_del_paquete_de_macos_solo_lleva_numeros(monkeypatch):
+    sello = types.ModuleType("aurora_exam_splitter._version")
+    sello.VERSION = "v1.4.1-beta.3"
+    monkeypatch.setitem(sys.modules, "aurora_exam_splitter._version", sello)
+    assert modulo.bundle_version() == "1.4.1"
+    monkeypatch.setitem(sys.modules, "aurora_exam_splitter._version", None)
+    monkeypatch.setattr(modulo, "app_version", lambda: "desarrollo")
+    assert modulo.bundle_version() == "0.0.0"

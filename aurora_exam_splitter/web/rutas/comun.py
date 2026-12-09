@@ -66,19 +66,23 @@ def pagina_del_pdf(ruta):
 
 CARPETA_SALIDA_NOMBRE = "carpetas_para_moodle"
 CARPETA_CASOS_ESPECIALES_NOMBRE = "casos_especiales"
+NOMBRE_INFORME = "aurora_informe.xlsx"  # the export's report (web/informe.py)
 MAXIMO_DESHACER = 200  # review changes kept for undo
 
 
 def borrar_salida(state: AppState) -> None:
-    """The output folders and every ZIP made, if any (call under state.lock)."""
+    """The output folders, every ZIP made and their report, if any (call
+    under state.lock)."""
     shutil.rmtree(state.work_dir / CARPETA_SALIDA_NOMBRE, ignore_errors=True)
     shutil.rmtree(state.work_dir / CARPETA_CASOS_ESPECIALES_NOMBRE, ignore_errors=True)
     for _, ruta in state.zips:
         ruta.unlink(missing_ok=True)
+    (state.work_dir / NOMBRE_INFORME).unlink(missing_ok=True)
     if state.zip_casos_especiales_path is not None and state.zip_casos_especiales_path.exists():
         state.zip_casos_especiales_path.unlink()
     state.zips = []
     state.zip_casos_especiales_path = None
+    state.informe = None  # the report describes those ZIPs
 
 
 def error(mensaje: str, status: int = 400):
@@ -103,11 +107,11 @@ def respuesta_plan() -> dict:
     assert state.plan is not None
     modelos_examen = modelos_por_examen(state, state.plan.boundaries)
     return {
-        **serialize_plan(state.plan, modelos_examen, state.grupos, salida=state.salida),
+        **serialize_plan(state.plan, modelos_examen, con_grupos=state.con_grupos, salida=state.salida),
         "cortes_revisados": sorted(state.cortes_revisados),
         "cortes_confirmados": sorted(state.cortes_confirmados),
         # What Exportar would make, for each choice of its options.
-        "previstos": previstos(state.plan, state.salida, modelos_examen, state.grupos),
+        "previstos": previstos(state.plan, state.salida, modelos_examen, state.con_grupos),
     }
 
 

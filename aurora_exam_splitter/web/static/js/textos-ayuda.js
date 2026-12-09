@@ -244,6 +244,7 @@ export const AYUDA = {
       { muestra: "anterior", texto: "Volver a la pantalla principal: para el siguiente grupo del mismo examen; conserva la tabla de grupos, los originales y lo elegido del enunciado", resaltar: "#btn-pantalla-principal" },
       { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está por revisar", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
       { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
+      { muestra: "pagina", texto: "El informe de lo exportado: una hoja de cálculo con cada examen (estudiante, páginas de origen y quitadas, modelo, cómo se asignó, en qué ZIP está) y los estudiantes sin examen", resaltar: "#btn-informe" },
     ],
     atajos: [],
     problemas: [

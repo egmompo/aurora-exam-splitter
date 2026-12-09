@@ -23,12 +23,13 @@ class Lote:
     examenes: list
 
 
-def lotes(plan: SplitPlan, salida: str, modelos: dict[int, str | None], grupos: dict[str, str], *,
+def lotes(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con_grupos: bool, *,
           por_modelo: bool, por_grupo: bool) -> list[Lote]:
     """The parts, in order: groups by name («Sin grupo» last), then models
     by name («Sin modelo» last). `modelos`: each exam's model by start page
     (web.modelos.modelos_por_examen: empty without two models or more);
-    `salida`: AppState.salida. Always at least one part."""
+    `con_grupos`: the course table gave groups (each student's, in their
+    record); `salida`: AppState.salida. Always at least one part."""
     modelos = modelos if por_modelo else {}
 
     def modelo_de(inicio: int) -> str | None:
@@ -42,7 +43,7 @@ def lotes(plan: SplitPlan, salida: str, modelos: dict[int, str | None], grupos: 
             partes.setdefault((None, modelo_de(inicio)), []).append((numero, inicio, fin))
     else:
         for a in plan.assignments():
-            grupo = grupos.get(a.student.id_alumno, SIN_GRUPO) if grupos and por_grupo else None
+            grupo = (a.student.grupo or SIN_GRUPO) if con_grupos and por_grupo else None
             partes.setdefault((grupo, modelo_de(a.start_page)), []).append(a)
     if not partes:
         partes[(None, None)] = []
@@ -60,14 +61,14 @@ def escritos(lote: Lote, salida: str) -> int:
     return len(lote.examenes)
 
 
-def previstos(plan: SplitPlan, salida: str, modelos: dict[int, str | None], grupos: dict[str, str]) -> dict:
+def previstos(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con_grupos: bool) -> dict:
     """The Exportar screen's preview, for each choice of its options:
     "gm" (by group and model), "g", "m" and "" (neither) -> the parts as
     [{grupo, modelo, n}], n the PDFs each gets."""
     return {
         ("g" if g else "") + ("m" if m else ""): [
             {"grupo": lote.grupo, "modelo": lote.modelo, "n": escritos(lote, salida)}
-            for lote in lotes(plan, salida, modelos, grupos, por_modelo=m, por_grupo=g)
+            for lote in lotes(plan, salida, modelos, con_grupos, por_modelo=m, por_grupo=g)
         ]
         for g in (True, False) for m in (True, False)
     }

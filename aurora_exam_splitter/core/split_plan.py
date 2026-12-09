@@ -124,16 +124,15 @@ class SplitPlan:
         total_pages: int,
         boundaries: list[int],
         roster: list[Student],
-        moodle_map: dict[str, str],
         *,
         proposer: AssignmentProposer,
     ):
-        """`roster`: every Moodle student, the candidates; `proposer`: who
+        """`roster`: every Moodle student, the candidates (with their Moodle
+        number when the assignment's table was given); `proposer`: who
         wrote each exam (the names read, core/name_reader.py)."""
         self._total_pages = total_pages
         self._boundaries = sorted(set(boundaries))
         self._roster = roster
-        self._moodle_map = moodle_map
         # Explicit, fully-materialized page -> student_id assignment (or
         # None for "no student"). This is the single source of truth for
         # who goes with which exam. Its default is the proposer's proposal,
@@ -192,6 +191,20 @@ class SplitPlan:
     def is_doubtful(self, page_index: int) -> bool:
         """A proposed pick (name reading) the user hasn't confirmed or changed yet."""
         return page_index in self._doubtful
+
+    def assignment_origin(self, page_index: int) -> str | None:
+        """How this exam's student came to be (the export's report): "read"
+        (the reading, sure), "confirmed" (read with doubt, the user
+        confirmed it), "doubtful" (still to confirm: never reviewed, or
+        refilled after a steal), "manual" (the user chose another), or
+        None without a student."""
+        if self._assignments.get(page_index) is None:
+            return None
+        if page_index in self._doubtful:
+            return "doubtful"
+        if self._assignments[page_index] != self._default.get(page_index):
+            return "manual"
+        return "confirmed" if page_index in self._default_doubtful else "read"
 
     @property
     def boundaries(self) -> list[int]:
@@ -288,7 +301,7 @@ class SplitPlan:
                     student=student,
                     start_page=start,
                     end_page=end,
-                    id_moodle=self._moodle_map.get(student.id_alumno),
+                    id_moodle=student.id_moodle,
                 )
             )
         return result
@@ -311,8 +324,8 @@ class SplitPlan:
         assignments = self.assignments()
         asignados = {a.student.id_alumno for a in assignments}
         return SplitPlanWarnings(
-            sin_id_moodle=[a.student.nombre_completo for a in assignments if a.id_moodle is None],
-            sin_examen=sorted(s.nombre_completo for s in self._roster if s.id_alumno not in asignados),
+            sin_id_moodle=[a.student.nombre for a in assignments if a.id_moodle is None],
+            sin_examen=sorted(s.nombre for s in self._roster if s.id_alumno not in asignados),
         )
 
     def split_stats(self) -> dict[int, tuple[int, bool]]:

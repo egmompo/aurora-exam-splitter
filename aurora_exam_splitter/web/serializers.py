@@ -9,16 +9,15 @@ from ..core.model_words import orden_modelo
 from ..core.split_plan import SplitPlan
 
 
-def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None,
-                   grupos: dict[str, str] | None = None, *, salida: str = "moodle") -> dict:
+def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None, *,
+                   con_grupos: bool = False, salida: str = "moodle") -> dict:
     """`modelos`: each exam's model by start page (two models or more given
-    as originals, web.modelos.modelos_por_examen); none otherwise. `grupos`:
-    each student's class group (the course table, core/groups.py), or
-    none when it wasn't given. `salida`: what the Moodle tables make
+    as originals, web.modelos.modelos_por_examen); none otherwise. `con_grupos`:
+    the course table gave class groups (each student's is in their record,
+    core/roster.py). `salida`: what the Moodle tables make
     (AppState.salida) -- only with the assignment's table can a Moodle id
     be missing."""
     modelos = modelos or {}
-    grupos = grupos or {}
     # The proposer (the names read) also gives each exam's best guesses (the
     # "Asignar a…" list's "Sugeridos") and the learned name zone (pre-drawn zoom).
     lector = plan.proposer
@@ -47,27 +46,20 @@ def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None
                 # Its model (the original its cover matched), or None.
                 "modelo": modelos.get(a.start_page),
                 # Its student's class group (course table given), or None.
-                "grupo": grupos.get(a.student.id_alumno),
+                "grupo": a.student.grupo,
                 "id_moodle": a.id_moodle,
-                "alumno": {
-                    "id_alumno": a.student.id_alumno,
-                    "nombre": a.student.nombre,
-                    "apellidos": a.student.apellidos,
-                },
+                "alumno": {"id_alumno": a.student.id_alumno, "nombre": a.student.nombre},
             }
         )
 
     warnings = plan.warnings()
-    # Full roster, alphabetical by surname/name -- not exam order -- since
-    # this backs the "Asignar a…" box on the assignment screen,
-    # where a reviewer looks a student up by name, not by where they sat.
-    alumnos = sorted(
-        (
-            {"id_alumno": s.id_alumno, "nombre": s.nombre, "apellidos": s.apellidos, "grupo": grupos.get(s.id_alumno)}
-            for s in plan.roster
-        ),
-        key=lambda s: (str(s["apellidos"]).lower(), str(s["nombre"]).lower()),
-    )
+    # Full roster, alphabetical by name -- not exam order -- since this
+    # backs the "Asignar a…" box on the assignment screen, where a reviewer
+    # looks a student up by name, not by where they sat.
+    alumnos = [
+        {"id_alumno": s.id_alumno, "nombre": s.nombre, "grupo": s.grupo}
+        for s in sorted(plan.roster, key=lambda s: s.nombre.lower())
+    ]
 
     cortes = plan.split_stats()
     return {
@@ -89,7 +81,7 @@ def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None
         # the exams are exported numbered, by model: "examenes" is empty).
         "modelo_por_corte": {str(p): modelos.get(p) for p in plan.boundaries},
         # The course table gave groups: a ZIP or folder per group (and per model).
-        "con_grupos": bool(grupos),
+        "con_grupos": con_grupos,
         # "numerados" (no names read: no assign screen), "curso" or "moodle".
         "salida": salida,
         # Per exam start page (also for exams without a student, which
@@ -153,7 +145,7 @@ def serialize_blank_pages(paginas: BlankPages, plan: SplitPlan, *, modelos: dict
     modelos = modelos or {}
     model_files = model_files or []
     nombres_modelo = nombres_modelo or {}
-    alumno_de = {a.start_page: a.student.nombre_completo for a in plan.assignments()}
+    alumno_de = {a.start_page: a.student.nombre for a in plan.assignments()}
     candidatos = paginas.candidates()
     inicios = sorted(paginas.boundaries)
 

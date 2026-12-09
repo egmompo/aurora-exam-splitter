@@ -11,6 +11,7 @@ install keeps the version it was installed with (a dev machine showed
 `v0.8.0` at `0.9.3`).
 """
 
+import re
 import tomllib
 from pathlib import Path
 
@@ -29,3 +30,11 @@ def app_version() -> str:
             return f"v{tomllib.load(f)['project']['version']} (desarrollo)"
     except (OSError, KeyError, tomllib.TOMLDecodeError):
         return "desarrollo"
+
+
+def bundle_version() -> str:
+    """The version as macOS wants it in the app bundle (Finder's "Get
+    Info", and notarization): "1.4.1" from "v1.4.1-beta.3" -- numbers only,
+    a beta carrying its stable version's. Read by the PyInstaller spec."""
+    encontrada = re.search(r"\d+\.\d+\.\d+", app_version())
+    return encontrada.group(0) if encontrada else "0.0.0"

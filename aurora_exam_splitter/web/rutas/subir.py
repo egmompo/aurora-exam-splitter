@@ -12,7 +12,7 @@ from ...core.boundary_detector import candidate_boundary_pages
 from ...core.groups import read_course
 from ...core.moodle_map import read_moodle_map
 from ...core.pdf_source import PdfSource, join_pdfs
-from ...core.roster import students_from_moodle
+from ...core.roster import students_from_tables
 from ..pipeline import ejecutar_deteccion
 from ..state import STAGE_NAMES, STAGE_OCR, STAGE_PAGES
 from .comun import (
@@ -90,31 +90,33 @@ def subir():
         shutil.rmtree(carpeta_escaneos, ignore_errors=True)  # a previous upload's
         carpeta_escaneos.mkdir()
         rutas_escaneos = [guardar_archivo(f, carpeta_escaneos) for f in pdf_files]
+        moodle_map: dict[str, str] = {}
+        moodle_names: dict[str, str] = {}
         if moodle_file is not None:
             moodle_path = guardar_archivo(moodle_file, state.work_dir)
             try:
-                state.moodle_map, state.moodle_names = read_moodle_map(moodle_path)
+                moodle_map, moodle_names = read_moodle_map(moodle_path)
             except Exception as exc:  # noqa: BLE001
                 return error_campo("moodle", f"No se pudo leer la tabla de la tarea: {exc}")
-            if not state.moodle_names:
+            if not moodle_names:
                 return error_campo("moodle", "La tabla de la tarea no contiene estudiantes válidos.")
 
-        nombres_curso: dict[str, str] = {}
         if grupos_file is not None:
             ruta_grupos = guardar_archivo(grupos_file, state.work_dir)
             try:
                 curso = read_course(ruta_grupos)
             except Exception as exc:  # noqa: BLE001
                 return error_campo("grupos", f"No se pudo leer la tabla de grupos: {exc}")
-            state.grupos, nombres_curso = curso.groups, curso.names
-            if state.moodle_map and not (set(curso.names) | set(curso.groups)) & set(state.moodle_map):
+            if moodle_map and not (set(curso.names) | set(curso.groups)) & set(moodle_map):
                 return error_campo("grupos", "Ningún estudiante de la tabla de grupos está en la de la tarea.")
-            if not state.moodle_map and not nombres_curso:
+            if not moodle_map and not curso.names:
                 return error_campo("grupos", "La tabla de grupos no trae los nombres de los estudiantes.")
+            state.curso = curso
 
-        # The candidates: the assignment's students, else the course's;
-        # the names written on the exams decide. Neither table: no one -- the exams are only split.
-        state.roster = students_from_moodle(state.moodle_names or nombres_curso)
+        # One record per student, and the candidates: the assignment's
+        # students, else the course's; the names written on the exams
+        # decide. Neither table: no one -- the exams are only split.
+        state.roster = students_from_tables(moodle_map, moodle_names, state.curso)
 
         for f, ruta in zip(pdf_files, rutas_escaneos, strict=True):
             try:

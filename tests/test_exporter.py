@@ -28,13 +28,13 @@ def _open(path):
 def test_write_moodle_folders_creates_expected_structure(tiny_pdf, tmp_path):
     assignments = [
         ExamAssignment(
-            student=Student(id_alumno="111", nombre="Ana", apellidos="Garcia"),
+            student=Student(id_alumno="111", nombre="Ana Garcia"),
             start_page=0,
             end_page=2,
             id_moodle="9001",
         ),
         ExamAssignment(
-            student=Student(id_alumno="222", nombre="Luis", apellidos="Perez"),
+            student=Student(id_alumno="222", nombre="Luis Perez"),
             start_page=2,
             end_page=4,
             id_moodle=None,  # should be skipped
@@ -55,7 +55,7 @@ def test_write_moodle_folders_creates_expected_structure(tiny_pdf, tmp_path):
 def test_write_special_cases_exports_missing_moodle_id_by_name(tiny_pdf, tmp_path):
     assignments = [
         ExamAssignment(
-            student=Student(id_alumno="222", nombre="Luis", apellidos="Perez"),
+            student=Student(id_alumno="222", nombre="Luis Perez"),
             start_page=2,
             end_page=4,
             id_moodle=None,  # write_moodle_folders would silently skip this one
@@ -85,7 +85,7 @@ def test_write_special_cases_exports_unassigned_splits_by_page_number(tiny_pdf, 
 def test_write_special_cases_ignores_fully_resolved_assignments(tiny_pdf, tmp_path):
     assignments = [
         ExamAssignment(
-            student=Student(id_alumno="111", nombre="Ana", apellidos="Garcia"),
+            student=Student(id_alumno="111", nombre="Ana Garcia"),
             start_page=0,
             end_page=2,
             id_moodle="9001",  # has everything -- write_moodle_folders handles this one
@@ -126,8 +126,8 @@ def test_skipped_pages_are_left_out_and_the_rest_keep_their_order(tmp_path):
         doc.new_page().insert_text((72, 72), f"pagina {n}")
     doc.save(path)
     doc.close()
-    alumno = ExamAssignment(Student("1", "Ana", "Garcia"), start_page=0, end_page=6, id_moodle="9")
-    sin_moodle = ExamAssignment(Student("2", "Luis", "Perez"), start_page=6, end_page=8, id_moodle=None)
+    alumno = ExamAssignment(Student("1", "Ana Garcia"), start_page=0, end_page=6, id_moodle="9")
+    sin_moodle = ExamAssignment(Student("2", "Luis Perez"), start_page=6, end_page=8, id_moodle=None)
 
     with _open(path) as pdf:
         [moodle] = write_moodle_folders([alumno], pdf, tmp_path / "m", skip={1, 3, 4})

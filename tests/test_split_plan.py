@@ -1,12 +1,19 @@
+import dataclasses
+
 import pytest
 
 from aurora_exam_splitter.core.roster import Student
 from aurora_exam_splitter.core.split_plan import NoReading, SplitPlan
 
+
+def con_moodle(alumnos, mapa):
+    """The students with their Moodle number, as the assignment's table gives it."""
+    return [dataclasses.replace(s, id_moodle=mapa.get(s.id_alumno)) for s in alumnos]
+
 STUDENTS = [
-    Student(id_alumno="1", nombre="Ana", apellidos="Garcia"),
-    Student(id_alumno="2", nombre="Luis", apellidos="Perez"),
-    Student(id_alumno="3", nombre="Eva", apellidos="Ruiz"),
+    Student(id_alumno="1", nombre="Ana Garcia"),
+    Student(id_alumno="2", nombre="Luis Perez"),
+    Student(id_alumno="3", nombre="Eva Ruiz"),
 ]
 MOODLE_MAP = {"1": "1001", "2": "1002"}  # student 3 deliberately missing
 
@@ -45,7 +52,7 @@ class _EnOrden:
 
 
 def make_plan(boundaries):
-    return SplitPlan(total_pages=12, boundaries=boundaries, roster=STUDENTS, moodle_map=MOODLE_MAP,
+    return SplitPlan(total_pages=12, boundaries=boundaries, roster=con_moodle(STUDENTS, MOODLE_MAP),
                      proposer=_EnOrden(STUDENTS))
 
 
@@ -243,7 +250,7 @@ def test_unassigned_splits_reflects_a_steal_caused_orphan():
 def test_stats_flags_outlier_page_counts():
     # pages: student1 2..4(2pp), student2 4..6(2pp), student3 6..12(6pp);
     # 6pp is >2x the 2pp median -> outlier (likely a missed/merged split).
-    plan = SplitPlan(total_pages=12, boundaries=[2, 4, 6], roster=STUDENTS, moodle_map=MOODLE_MAP,
+    plan = SplitPlan(total_pages=12, boundaries=[2, 4, 6], roster=con_moodle(STUDENTS, MOODLE_MAP),
                      proposer=_EnOrden(STUDENTS))
     stats = plan.stats()
 
@@ -255,9 +262,8 @@ def test_stats_flags_a_half_length_exam_too():
     # 2pp against a 4pp median: an exam cut in two by a spurious split.
     # (The old |count - median| / median >= 1 rule could only flag the long
     # side: a short exam would have needed 0 pages.)
-    alumnos = [Student(str(i), f"Alumno {i}", "X") for i in range(5)]
-    plan = SplitPlan(total_pages=18, boundaries=[0, 4, 8, 12, 14], roster=alumnos,
-                     moodle_map={str(i): str(i) for i in range(5)}, proposer=_EnOrden(alumnos))
+    alumnos = [Student(str(i), f"Alumno {i}", id_moodle=str(i)) for i in range(5)]
+    plan = SplitPlan(total_pages=18, boundaries=[0, 4, 8, 12, 14], roster=alumnos, proposer=_EnOrden(alumnos))
     stats = plan.stats()
 
     assert [s.assignment.page_count for s in stats] == [4, 4, 4, 2, 4]
@@ -267,7 +273,7 @@ def test_stats_flags_a_half_length_exam_too():
 def test_stats_does_not_flag_ordinary_length_variation():
     # 6pp vs a 4pp median is legitimately longer (e.g. a different exam
     # model), not a 2x+ jump -> must NOT be flagged as an outlier.
-    plan = SplitPlan(total_pages=28, boundaries=[0, 4, 8, 12, 16, 22], roster=STUDENTS * 2, moodle_map=MOODLE_MAP,
+    plan = SplitPlan(total_pages=28, boundaries=[0, 4, 8, 12, 16, 22], roster=con_moodle(STUDENTS * 2, MOODLE_MAP),
                      proposer=_EnOrden(STUDENTS * 2))
     stats = plan.stats()
 
@@ -328,13 +334,12 @@ class _ProponenteFalso:
 
 
 def _plan_leyendo(tabla, dudosas=(), boundaries=(0, 4, 8)):
-    alumnos = [Student(i, f"Alumno {i.upper()}", "") for i in ("a", "b", "c", "d")]
+    alumnos = [Student(i, f"Alumno {i.upper()}") for i in ("a", "b", "c", "d")]
     proponente = _ProponenteFalso(tabla, dudosas)
     plan = SplitPlan(
         total_pages=12,
         boundaries=list(boundaries),
-        roster=alumnos,
-        moodle_map={i: f"m{i}" for i in "abcd"},
+        roster=con_moodle(alumnos, {i: f"m{i}" for i in "abcd"}),
         proposer=proponente,
     )
     return plan, proponente
@@ -384,9 +389,9 @@ def test_reading_names_a_refill_is_doubtful_unless_it_restores_the_proposal():
     # hand and back must leave both clean (a refill was always amber before).
     # Any other refill waits for confirmation, however sure the reading:
     # the user didn't touch that exam.
-    alumnos = [Student(i, f"Alumno {i.upper()}", "") for i in ("a", "b")]
+    alumnos = [Student(i, f"Alumno {i.upper()}") for i in ("a", "b")]
     proponente = _ProponenteFalso({0: "a", 4: "b"}, orden=("a", "b"))  # both proposals sure
-    plan = SplitPlan(total_pages=8, boundaries=[0, 4], roster=alumnos, moodle_map={"a": "1", "b": "2"},
+    plan = SplitPlan(total_pages=8, boundaries=[0, 4], roster=con_moodle(alumnos, {"a": "1", "b": "2"}),
                      proposer=proponente)
     plan.set_assignment(0, "b")  # take b's student: page 4 refilled with a, which the reading doesn't back
     assert plan.is_doubtful(4)
@@ -408,10 +413,10 @@ def test_reading_names_a_refill_without_real_support_leaves_the_exam_empty():
         def probability(self, page, id_alumno):
             return self.probabilidades.get((page, id_alumno), 0.0)
 
-    alumnos = [Student(i, f"Alumno {i.upper()}", "") for i in ("a", "b", "c")]
+    alumnos = [Student(i, f"Alumno {i.upper()}") for i in ("a", "b", "c")]
     for p_relleno, esperado in ((REFILL_MIN_PROBABILITY - 0.01, None), (REFILL_MIN_PROBABILITY, "c")):
         proponente = _ConProbabilidad({0: "a", 4: "b"}, orden=("c", "a", "b"), probabilidades={(4, "c"): p_relleno})
-        plan = SplitPlan(total_pages=8, boundaries=[0, 4], roster=alumnos, moodle_map={i: i for i in "abc"},
+        plan = SplitPlan(total_pages=8, boundaries=[0, 4], roster=con_moodle(alumnos, {i: i for i in "abc"}),
                          proposer=proponente)
         plan.set_assignment(0, "b")  # robs page 4; its best free reading is "c"
         asignado = {a.start_page: a.student.id_alumno for a in plan.assignments()}
@@ -420,10 +425,10 @@ def test_reading_names_a_refill_without_real_support_leaves_the_exam_empty():
 
 
 def test_reading_names_a_sure_refill_that_is_not_the_proposal_still_needs_confirming():
-    alumnos = [Student(i, f"Alumno {i.upper()}", "") for i in ("a", "b", "c")]
+    alumnos = [Student(i, f"Alumno {i.upper()}") for i in ("a", "b", "c")]
     # page 4 proposed "b" (surely); once b is taken its best free reading is "c"
     proponente = _ProponenteFalso({0: "a", 4: "b"}, orden=("c", "a", "b"))
-    plan = SplitPlan(total_pages=8, boundaries=[0, 4], roster=alumnos, moodle_map={i: i for i in "abc"},
+    plan = SplitPlan(total_pages=8, boundaries=[0, 4], roster=con_moodle(alumnos, {i: i for i in "abc"}),
                      proposer=proponente)
     plan.set_assignment(0, "b")  # robs page 4, refilled with "c": sure, but not what it had
     assert {a.start_page: a.student.id_alumno for a in plan.assignments()}[4] == "c"
@@ -435,8 +440,24 @@ def test_without_moodle_tables_no_student_but_every_split_has_its_length():
     nothing doubtful, and split_stats() still gives each exam's length and
     outlier flag -- the splits screen shows them (no assignments to count
     from)."""
-    plan = SplitPlan(total_pages=20, boundaries=[0, 4, 8, 16], roster=[], moodle_map={}, proposer=NoReading())
+    plan = SplitPlan(total_pages=20, boundaries=[0, 4, 8, 16], roster=[], proposer=NoReading())
     assert plan.assignments() == []
     assert [s.start_page for s in plan.unassigned_splits()] == [0, 4, 8, 16]
     assert not any(plan.is_doubtful(p) for p in plan.boundaries)
     assert plan.split_stats() == {0: (4, False), 4: (4, False), 8: (8, True), 16: (4, False)}
+
+
+def test_de_donde_sale_cada_estudiante():
+    alumnos = [Student(i, f"Alumno {i.upper()}") for i in ("a", "b", "c")]
+
+    class _ConDudas(_EnOrden):
+        def propose(self, boundaries, total_pages):
+            from aurora_exam_splitter.core.split_plan import Proposal
+
+            return Proposal(assignments={0: "a", 4: "b", 8: None}, doubtful={4})
+
+    plan = SplitPlan(total_pages=12, boundaries=[0, 4, 8], roster=alumnos, proposer=_ConDudas(alumnos))
+    assert [plan.assignment_origin(p) for p in (0, 4, 8)] == ["read", "doubtful", None]
+    plan.set_assignment(4, "b")  # confirmed as it is
+    plan.set_assignment(8, "c")  # chosen by hand
+    assert [plan.assignment_origin(p) for p in (0, 4, 8)] == ["read", "confirmed", "manual"]

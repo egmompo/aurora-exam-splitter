@@ -52,7 +52,7 @@ def lector_de_nombres(pdf: PdfSource, page_lines: dict, roster: list,
 
     return NameReader(
         page_lines,
-        [(s.id_alumno, s.nombre_completo) for s in roster],
+        [(s.id_alumno, s.nombre) for s in roster],
         scorer=CtcLineScorer(banda, LECTURA_FRACCION),
         groups=grupos,
     )
@@ -152,7 +152,6 @@ def ejecutar_deteccion(state: AppState, generation: int) -> None:
             total_pages=pdf.page_count,
             boundaries=lectura.boundaries,
             roster=state.roster,
-            moodle_map=state.moodle_map,
             proposer=_leer_nombres(state, pdf, lectura, seguir),
         )
         medidas = (_medir_paginas(state, pdf, lectura, seguir)
@@ -229,7 +228,8 @@ def _leer_nombres(state: AppState, pdf: PdfSource, lectura: _Lectura, seguir) ->
     names: without a Moodle table the exams are only split."""
     if not state.roster:
         return NoReading()
-    lector = lector_de_nombres(pdf, lectura.detector.page_lines, state.roster, state.grupos)
+    lector = lector_de_nombres(pdf, lectura.detector.page_lines, state.roster,
+                               state.curso.groups if state.curso else None)
 
     def progreso(hechas: int, total: int) -> None:
         seguir()

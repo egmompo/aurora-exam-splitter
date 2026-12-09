@@ -70,7 +70,7 @@ in-memory `AppState` (`web/state.py`).
 | upload | drop scanned PDFs, reorder them | `subir.js` | `POST /api/inspeccionar` per file | `PdfSource` (checks only) | none (the order lives in the browser: by name, or as the arrows left it) |
 | upload | drop originals / other sheets | `subir.js` | `POST /api/inspeccionar` | `PdfSource` (checks only) | none (kept in the browser, also on "Volver a la pantalla principal") |
 | upload | model words, cleaning options, review mode, «Más opciones» | `opciones.js` (settings kept through `configuracion.js`); a change calls back `subir.js` (`alCambiarOpciones`) | none (sent with «Analizar») | none | none (the browser only) |
-| upload | "Analizar" (asks first when a review would be lost) | `subir.js` | `POST /api/subir` (stops a detection still running first, `stop_detection`) | `students_from_moodle`, `read_moodle_map`, `read_course` (each table optional), `join_pdfs` (several scans), `PdfSource` | `reset_upload()` (bumps `upload_generation`), `pdf`, `escaneos`, `roster`, `moodle_map`, `moodle_names`, `grupos`, `palabras_modelo`, blank-page options, `originales` |
+| upload | "Analizar" (asks first when a review would be lost) | `subir.js` | `POST /api/subir` (stops a detection still running first, `stop_detection`) | `read_moodle_map`, `read_course` (each table optional), `students_from_tables` (one record per student), `join_pdfs` (several scans), `PdfSource` | `reset_upload()` (bumps `upload_generation`), `pdf`, `escaneos`, `roster` (the student records), `curso`, `palabras_modelo`, blank-page options, `originales` |
 | upload | (right after) | `subir.js` | `GET /api/paginas-candidatas`, `POST /api/detectar` | starts `pipeline.ejecutar_deteccion` in a thread | `detection_thread`, `progress` |
 | upload | «Seguir con la revisión» (back from the splits, the same files and options: `firmaEntrada`) | `main.js` | none | none (the plan is still there) | none |
 | upload | «Quitar los archivos cargados» (asks first when a review would be lost) | `subir.js`, `zona-nombre.js` (`olvidarZona`) | `POST /api/quitar-archivos` | `stop_detection`, the output deleted | `reset_upload()`, `forget_exam()` (the remembered statement choices), uploads deleted |
@@ -91,7 +91,8 @@ in-memory `AppState` (`web/state.py`).
 | cleaning | open ("Limpieza de los PDF") | `blancas.js` | `GET /api/paginas-blanco` | re-scores (`paginas_en_blanco`) if the splits changed since detection | `paginas_blanco` |
 | cleaning | (cards, magnifier) | `blancas.js` | `GET /api/pagina-contraste/<p>` | `PdfSource.contrast_image` | none |
 | cleaning | click a card or its switch / toolbar | `blancas.js` | `POST /api/paginas-blanco/pagina`, `/api/paginas-blanco/paginas` ("Quitar todas" / "Mantener todas"), `/api/paginas-blanco/tipo`, `/api/paginas-blanco/ninguna`, `/api/paginas-blanco/propuesta` | `BlankPages.set_page`, `set_kind`, `remove_none`, `restore` | `paginas_blanco`; statement choices also in `enunciado_recordado` (the next upload's `BlankPages.carry_kind_choices`) |
-| confirm | "Generar y descargar ZIP" (with the download options: by model/group, one ZIP or one per part) | `confirmar.js` | `POST /api/confirmar` (`separar_modelo`, `separar_grupo`, `un_zip`), then `GET /api/descargar-zip?n=` per main ZIP (and `/api/descargar-zip-casos-especiales`) | `write_moodle_folders` (per group and/or model, or into their folders of one ZIP), `write_special_cases`, `zip_output`, `PdfSource.extract_range` (skipping removed pages) | `zips`, `zip_casos_especiales_path`; files in `work_dir` |
+| confirm | "Generar y descargar ZIP" (with the download options: by model/group, one ZIP or one per part) | `confirmar.js` | `POST /api/confirmar` (`separar_modelo`, `separar_grupo`, `un_zip`), then `GET /api/descargar-zip?n=` per main ZIP (and `/api/descargar-zip-casos-especiales`) | `write_moodle_folders` (per group and/or model, or into their folders of one ZIP), `write_special_cases`, `zip_output`, `PdfSource.extract_range` (skipping removed pages); the report of what was made (`web/informe.informe`) | `zips`, `zip_casos_especiales_path`, `informe`; files in `work_dir` |
+| confirm | «Descargar el informe de lo exportado (.xlsx)» (shown after generating) | `confirmar.js` | `GET /api/descargar-informe` | `web/informe.escribir_xlsx` (written when asked) | none |
 | confirm | back after generating | `confirmar.js` | `POST /api/confirmar/limpiar` | deletes the output folders and ZIPs | both ZIP paths cleared |
 | confirm | «Volver a la pantalla principal» (asks first if a ZIP wasn't downloaded) | `confirmar.js` | `POST /api/confirmar/limpiar` | deletes the output | none else: the next upload resets the run; the course table, originals, model words and statement choices stay for the next group |
 | any | (page load, for "Acerca de") | `main.js` | `GET /api/version` | `version.app_version` | none |
@@ -112,8 +113,8 @@ have the details.
 |---|---|---|---|
 | `spreadsheet.py` | reads a table by extension | path (.ods/.xls/.xlsx/.csv) | `DataFrame` |
 | `ids.py` | cleans student and Moodle ids, file names | raw cell values | clean strings |
-| `roster.py` | the students: every Moodle student, the candidates | Moodle names | `list[Student]` |
-| `moodle_map.py` | Moodle's assignment table: student id -> Moodle participant id and name | file path | two dicts |
+| `roster.py` | the students: one record each (ID, name, Moodle number, group; blank where no table says), joined across Moodle's tables by ID; the candidates | the tables as read | `list[Student]` |
+| `moodle_map.py` | Moodle's assignment table: student id -> Moodle participant id and name; columns by header (Spanish or English), else by position | file path | two dicts |
 | `groups.py` | Moodle's course table (participants export): each student's name and class group (the largest of theirs), columns found by header | file path | `Course(names, groups)` |
 | `pdf_source.py` | every access to the scanned PDF: renders, ink, darkness, page ranges; pages turned or a sheet's two sides swapped in memory (upside-down pages, face-down statements); `join_pdfs` joins several scans into one | PDF path(s) | PNG bytes, arrays, PDF bytes; each joined file's first page |
 | `name_zone.py` | the user-drawn name rectangle, as page fractions | the zone's text form | rectangles, blank-ink threshold |
@@ -133,6 +134,7 @@ have the details.
 |---|---|
 | `app.py` | `create_app`: the Flask app, the session's `AppState` (in `app.extensions`), this launch's id, one Blueprint per screen registered; the `.js` MIME type |
 | `pipeline.py` | the analysis job (`ejecutar_deteccion`: OCR and splits, the names, every page measured; stops at its next page when its upload goes stale) and the builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
+| `informe.py` | the export's report: a row per exam (student, source file and pages, removed pages, model, how the student was assigned -- `SplitPlan.assignment_origin` --, ZIP and file) and the students without an exam (`informe`, at export), written as .xlsx when asked (`escribir_xlsx`); no Flask |
 | `exportacion.py` | how the export is split: the parts by group and model and their order (`lotes`), and the Exportar screen's preview of them (`previstos`, in every plan response); no Flask |
 | `modelos.py` | which model each exam gets: the originals, else the cover's words; the models screen's choices win, a choice other than the one read is amber until confirmed (`lecturas_de_modelo`, `modelos_por_examen`) |
 | `rutas/comun.py` | what the routes share: the state (`estado()`), `@requiere_plan` / `@requiere_pdf` / `@pagina_del_pdf` (a page of the PDF, in range), JSON errors, the plan response (with the export preview), the undo copy (`instantanea`, `guardar_deshacer`), the cleaning review for the current splits |
@@ -142,7 +144,7 @@ have the details.
 | `rutas/modelos.py` | the models screen |
 | `rutas/asignacion.py` | reassigning a student, the header crops, empty name zones |
 | `rutas/limpieza.py` | the cleaning review and its choices (each change through `@cambio_de_limpieza`: undoable, statement choices remembered), contrast-stretched pages |
-| `rutas/exportar.py` | generating the ZIPs (the parts from `web/exportacion.py`), downloading them, deleting them on «Volver» |
+| `rutas/exportar.py` | generating the ZIPs (the parts from `web/exportacion.py`) and their report (`web/informe.py`), downloading them, deleting them on «Volver» |
 | `rutas/deshacer.py` | undo, for every review screen |
 | `state.py` | `AppState`: the session, in memory. One upload's state is declared once, as the fields of `UploadState` (reset whole by `reset_upload`); what the review screens can change is its `ReviewState` part (undo copies every field: `review_snapshot` / `restore_review`); `AppState` itself holds what outlives an upload -- progress with its own lock, stopping a detection (`stop_detection`), the remembered statement choices (`enunciado_recordado`, until `forget_exam`), the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
 | `serializers.py` | `SplitPlan` and `BlankPages` to the JSON the frontend reads |
@@ -224,6 +226,7 @@ What each one takes and returns: its handler's docstring in `web/rutas/` (one mo
 | GET | `/api/pagina-contraste/<int:pagina>` | `limpieza.pagina_contraste` | `blancas.js`, `visor.js` |
 | POST | `/api/confirmar` | `exportar.confirmar` | `confirmar.js` |
 | GET | `/api/descargar-zip` | `exportar.descargar_zip` | `confirmar.js` |
+| GET | `/api/descargar-informe` | `exportar.descargar_informe` | `confirmar.js` |
 | GET | `/api/descargar-zip-casos-especiales` | `exportar.descargar_zip_casos_especiales` | `confirmar.js` |
 | POST | `/api/confirmar/limpiar` | `exportar.limpiar_confirmacion` | `confirmar.js` |
 | POST | `/api/deshacer` | `deshacer.deshacer` | `deshacer.js` |
@@ -244,6 +247,7 @@ flowchart LR
   subgraph web["web/"]
     web_app["app"]
     web_exportacion["exportacion"]
+    web_informe["informe"]
     web_modelos["modelos"]
     web_pipeline["pipeline"]
     web_rutas_asignacion["asignacion"]
@@ -292,6 +296,7 @@ flowchart LR
   core_name_reader --> core_split_plan
   core_originals --> core_blank_pages
   core_pdf_source --> core_blank_pages
+  core_roster --> core_groups
   core_split_plan --> core_roster
   launcher --> medida_hilos
   launcher --> web_app
@@ -312,6 +317,8 @@ flowchart LR
   web_app --> web_state
   web_exportacion --> core_model_words
   web_exportacion --> core_split_plan
+  web_informe --> core_roster
+  web_informe --> core_split_plan
   web_modelos --> core_model_words
   web_modelos --> core_originals
   web_modelos --> web_state
@@ -340,6 +347,7 @@ flowchart LR
   web_rutas_exportar --> core_exporter
   web_rutas_exportar --> core_ids
   web_rutas_exportar --> web_exportacion
+  web_rutas_exportar --> web_informe
   web_rutas_exportar --> web_modelos
   web_rutas_exportar --> web_rutas_comun
   web_rutas_limpieza --> core_blank_pages
@@ -361,10 +369,12 @@ flowchart LR
   web_serializers --> core_split_plan
   web_state --> core_blank_pages
   web_state --> core_boundary_detector
+  web_state --> core_groups
   web_state --> core_originals
   web_state --> core_pdf_source
   web_state --> core_roster
   web_state --> core_split_plan
+  web_state --> web_informe
 ```
 <!-- /generated:python-deps -->
 

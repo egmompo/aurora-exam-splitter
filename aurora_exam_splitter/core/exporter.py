@@ -37,7 +37,7 @@ def write_moodle_folders(
             continue
 
         nombre_carpeta = sanitize_filename(
-            f"{assignment.student.nombre_completo}_{assignment.id_moodle}_assignsubmission_file"
+            f"{assignment.student.nombre}_{assignment.id_moodle}_assignsubmission_file"
         )
         carpeta = out_dir / nombre_carpeta
         carpeta.mkdir(parents=True, exist_ok=True)
@@ -60,7 +60,7 @@ def write_named_pdfs(
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
     for assignment in assignments:
-        ruta = out_dir / sanitize_filename(f"{assignment.student.nombre_completo}_{assignment.student.id_alumno}.pdf")
+        ruta = out_dir / sanitize_filename(f"{assignment.student.nombre}_{assignment.student.id_alumno}.pdf")
         ruta.write_bytes(pdf.extract_range(assignment.start_page, assignment.end_page, skip))
         written.append(ruta)
     return written
@@ -119,7 +119,7 @@ def write_special_cases(
     for assignment in assignments:
         if assignment.id_moodle is not None:
             continue
-        nombre_archivo = sanitize_filename(f"00-sin-id-moodle_{assignment.student.nombre_completo}.pdf")
+        nombre_archivo = sanitize_filename(f"00-sin-id-moodle_{assignment.student.nombre}.pdf")
         ruta = out_dir / nombre_archivo
         ruta.write_bytes(pdf.extract_range(assignment.start_page, assignment.end_page, skip))
         written.append(ruta)

@@ -18,6 +18,8 @@ import sys
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
+from aurora_exam_splitter.version import bundle_version
+
 datas = [("aurora_exam_splitter/web/static", "aurora_exam_splitter/web/static")]
 # rapidocr 3.x: its config/model lists and the downloaded PP-OCRv5 .onnx
 # models (models/ -- fetched before packaging, see build.yml; the packaged
@@ -86,6 +88,9 @@ if sys.platform == "darwin":
         info_plist={
             "LSUIElement": True,
             "NSHighResolutionCapable": True,
-            "CFBundleShortVersionString": "0.1.0",
+            # From the pushed tag (build.yml writes _version.py first), as
+            # the "Acerca de" dialog: it said 0.1.0 for every release.
+            "CFBundleShortVersionString": bundle_version(),
+            "CFBundleVersion": bundle_version(),
         },
     )

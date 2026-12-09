@@ -11,14 +11,13 @@ assignment's table by the student ID, cleaned the same way
 (ids.clean_moodle_student_id).
 """
 
-import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 
 import pandas as pd
 
 from .ids import clean_moodle_student_id
-from .spreadsheet import read_table
+from .spreadsheet import find_column, read_table
 
 _COLUMNAS_ID = ("numero de id", "id number")
 _COLUMNAS_GRUPOS = ("grupos", "groups")
@@ -32,11 +31,6 @@ class Course:
     groups: dict[str, str] = field(default_factory=dict)  # id_alumno -> class group (only those in one)
 
 
-def _normalizar(texto) -> str:
-    sin_tildes = unicodedata.normalize("NFKD", str(texto)).encode("ascii", "ignore").decode()
-    return " ".join(sin_tildes.lower().split())
-
-
 def _texto(valor) -> str:
     return "" if pd.isna(valor) else str(valor).strip()
 
@@ -48,13 +42,8 @@ def read_course(path) -> Course:
     name; a student in none has no group. Raises ValueError without an ID
     column, or with neither the name columns nor the groups column."""
     df = read_table(path)
-    cabeceras = [_normalizar(c) for c in df.columns]
-
-    def columna(nombres):
-        return next((i for i, c in enumerate(cabeceras) if c in nombres), None)
-
-    col_id, col_grupos = columna(_COLUMNAS_ID), columna(_COLUMNAS_GRUPOS)
-    col_nombre, col_apellidos = columna(_COLUMNAS_NOMBRE), columna(_COLUMNAS_APELLIDOS)
+    col_id, col_grupos = find_column(df, _COLUMNAS_ID), find_column(df, _COLUMNAS_GRUPOS)
+    col_nombre, col_apellidos = find_column(df, _COLUMNAS_NOMBRE), find_column(df, _COLUMNAS_APELLIDOS)
     if col_id is None or (col_grupos is None and col_nombre is None):
         raise ValueError("no tiene las columnas «Nombre», «Número de ID» y «Grupos» "
                          "de la exportación de participantes de Moodle")

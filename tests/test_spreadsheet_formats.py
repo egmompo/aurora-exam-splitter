@@ -29,3 +29,21 @@ def test_read_moodle_map_from_csv_strips_email_suffix(tmp_path):
 
     assert mapa == {"111": "111"}
     assert nombres == {"111": "Ana Garcia"}
+
+
+def test_la_tabla_de_la_tarea_se_lee_por_sus_cabeceras(tmp_path):
+    # Columns in another order (a site's own export): found by header,
+    # Spanish or English, not by position.
+    ruta = tmp_path / "tarea.csv"
+    ruta.write_text(
+        "Dirección de correo,Número de ID,Identificador,Nombre completo\n"
+        "fermi@uni.edu,202699003@uni.edu,Participante 9990003,Enrico Fermi\n",
+        encoding="utf-8",
+    )
+    assert read_moodle_map(ruta) == ({"202699003": "9990003"}, {"202699003": "Enrico Fermi"})
+
+
+def test_sin_cabeceras_conocidas_se_lee_por_posicion(tmp_path):
+    ruta = tmp_path / "tarea.csv"
+    ruta.write_text("A,B,C\nParticipant 9990004,Niels Bohr,202699004\n", encoding="utf-8")
+    assert read_moodle_map(ruta) == ({"202699004": "9990004"}, {"202699004": "Niels Bohr"})

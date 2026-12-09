@@ -268,7 +268,7 @@ function porcentaje(p) {
 // "Nombre Apellidos": Moodle's full name, all in `nombre`.
 // Display only (exported folders keep Moodle's own text).
 export function nombreDe(alumno) {
-  return capitalizarNombre(`${alumno.nombre} ${alumno.apellidos}`.trim());
+  return capitalizarNombre(alumno.nombre);
 }
 
 function nombreAlumno(idAlumno) {

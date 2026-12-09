@@ -75,8 +75,10 @@ function prepararOpcionesDescarga() {
 }
 
 // A change of option after generating: the ZIPs made no longer match it,
-// so they go (server and screen) and the button generates again.
+// so they go (server and screen) and the button generates again. (And the
+// report's link, shown after generating.)
 export function configurarOpcionesDescarga() {
+  document.getElementById("btn-informe").addEventListener("click", () => descargar("/api/descargar-informe"));
   ["check-separar-modelo", "check-separar-grupo", "radio-varios-zips", "radio-un-zip"].forEach((id) => {
     document.getElementById(id).addEventListener("change", async () => {
       const { porModelo, porGrupo, unZip } = opcionesDescarga();
@@ -84,7 +86,7 @@ export function configurarOpcionesDescarga() {
       if (estado.zipGenerado) {
         await limpiarSalidaConfirmada();
         document.getElementById("resumen-confirmar").textContent = "";
-        document.getElementById("nota-descargas").classList.add("oculto");
+        mostrarDescargas(false);
       }
       renderizarResumenConfirmar();
     });
@@ -233,7 +235,7 @@ export function irAConfirmar() {
   // 'Volver'/'Volver a la pantalla principal' already deleted any previous zip server-side,
   // so the UI must not show stale success state from a prior visit.
   document.getElementById("resumen-confirmar").textContent = "";
-  document.getElementById("nota-descargas").classList.add("oculto");
+  mostrarDescargas(false);
   document.getElementById("mensaje-confirmar").textContent = "";
   document.getElementById("rueda-confirmar").classList.remove("visible");
   renderizarResumenConfirmar();
@@ -261,7 +263,7 @@ export async function confirmarCreacion() {
 
   resumen.textContent = "";
   mensaje.textContent = "";
-  document.getElementById("nota-descargas").classList.add("oculto");
+  mostrarDescargas(false);
   // Volver / Volver a la pantalla principal delete the output folder -- disabling them
   // while this request is in flight prevents that delete from racing
   // against write_moodle_folders() still writing into the same folder.
@@ -321,13 +323,21 @@ export async function confirmarCreacion() {
     nota.textContent =
       `Tu navegador ${nombres.length === 1 ? "lo guarda" : "los guarda"} en su carpeta de descargas ` +
       `(normalmente «Descargas»): ${nombres.join(", ")}.`;
-    nota.classList.remove("oculto");
+    mostrarDescargas(true);
   } catch (error) {
     mensaje.textContent = error.message;
   } finally {
     botonesAfectados.forEach((boton) => (boton.disabled = false));
     document.getElementById("rueda-confirmar").classList.remove("visible");
   }
+}
+
+// After generating: where the ZIPs went, and the report's link (its own
+// download, never with the ZIPs: web/informe.py). Hidden until then, and
+// again once the ZIPs go (an option changed, «Volver»).
+function mostrarDescargas(visible) {
+  document.getElementById("nota-descargas").classList.toggle("oculto", !visible);
+  document.getElementById("fila-informe").classList.toggle("oculto", !visible);
 }
 
 // Every ZIP, one after another: browsers drop a second download started in

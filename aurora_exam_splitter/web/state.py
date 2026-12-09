@@ -19,10 +19,12 @@ from typing import Any
 
 from ..core.blank_pages import BlankPages
 from ..core.boundary_detector import build_ocr_engine
+from ..core.groups import Course
 from ..core.originals import PageMatch
 from ..core.pdf_source import PdfSource
 from ..core.roster import Student
 from ..core.split_plan import SplitPlan
+from .informe import Informe
 
 WORK_DIR_PREFIX = "aurora_exam_splitter_"
 ORPHAN_SWEEP_AGE_SECONDS = 2 * 60 * 60  # see limpiar_directorios_huerfanos()
@@ -138,17 +140,16 @@ class UploadState(ReviewState):
     # The scanned exam PDFs as uploaded, joined into pdf in this order:
     # (file name, its first page in the joined PDF).
     escaneos: list[tuple[str, int]] = field(default_factory=list)
-    # The candidates for each exam (core/name_reader.py): the assignment's
-    # table students, else the course table's, else none (the exams are
-    # only split: see `salida`).
+    # The students (core/roster.py): one record each -- name, Moodle
+    # number (the assignment's table), class group (the course table) --
+    # and the candidates for each exam: the assignment's table's students,
+    # else the course table's, else none (the exams are only split: see
+    # `salida`).
     roster: list[Student] = field(default_factory=list)
-    # The assignment's table ("Tabla de la tarea", optional): Moodle's
-    # participant ids, for folders ready for bulk upload.
-    moodle_map: dict[str, str] = field(default_factory=dict)
-    moodle_names: dict[str, str] = field(default_factory=dict)
-    # The course table ("Tabla de grupos", optional): id_alumno -> class
-    # group (core/groups.py), a folder or ZIP per group.
-    grupos: dict[str, str] = field(default_factory=dict)
+    # The course table as read ("Tabla de grupos", optional; core/groups.py):
+    # its every student's group -- the name reader reads the written group
+    # against all of the course's, not only the candidates'.
+    curso: Course | None = None
     # The words that tell the exam's models apart (upload screen,
     # core/model_words.py), and every candidate page's OCR lines from
     # detection, where they're read -- again on every split edit.
@@ -195,6 +196,9 @@ class UploadState(ReviewState):
     # same zip as the real, Moodle-ready submissions. None until (and
     # unless) a confirm actually produces at least one special case.
     zip_casos_especiales_path: Path | None = None
+    # The last export's report (web/informe.py): what was made, exam by
+    # exam; written as .xlsx when asked for, gone with the ZIPs.
+    informe: Informe | None = None
 
 
 class AppState(UploadState):
@@ -293,7 +297,12 @@ class AppState(UploadState):
         group too with the course table)."""
         if not self.roster:
             return "numerados"
-        return "moodle" if self.moodle_map else "curso"
+        return "moodle" if any(s.id_moodle for s in self.roster) else "curso"
+
+    @property
+    def con_grupos(self) -> bool:
+        """The course table gave class groups: a folder or ZIP per group."""
+        return self.curso is not None and bool(self.curso.groups)
 
     def reset_upload(self) -> None:
         """A new upload: every UploadState field back to its default."""

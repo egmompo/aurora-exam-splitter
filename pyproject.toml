@@ -69,6 +69,7 @@ select = ["E", "F", "W", "I", "UP", "B", "BLE", "C4"]
 python_version = "3.12"
 
 [[tool.mypy.overrides]]
-# No stub package exists for rapidocr (no py.typed marker either).
-module = ["rapidocr.*", "onnxruntime.*"]
+# No stub package exists for rapidocr (no py.typed marker either);
+# openpyxl's (types-openpyxl) isn't worth a dev dependency for one writer.
+module = ["rapidocr.*", "onnxruntime.*", "openpyxl.*"]
 ignore_missing_imports = true

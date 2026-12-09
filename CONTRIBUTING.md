@@ -145,7 +145,8 @@ Bump `version` in `pyproject.toml` to match.
   that plainly isn't a cover, a model other than the one read) is warned
   about in amber; on the splits screen a clicked page gets no «Confirmar»
   at all, and on the models screen pressing the chosen model again
-  confirms it.
+  confirms it. A bulk choice («Mantener todas» / «Quitar todas») decides
+  its pages like a click on each.
 - Settings (review mode, cleaning and download options, sort orders)
   start from `static/configuracion-de-fabrica.json` at every launch; the
   code reads them through `estado.fabrica` (that file, the only copy)

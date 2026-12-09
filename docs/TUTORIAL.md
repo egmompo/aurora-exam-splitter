@@ -23,7 +23,8 @@ fórmulas.
   «Confirmar» quita el aviso. «Confirmar» es para lo que propone Aurora:
   si tú cambias algo en contra de lo que ve, solo te avisa.
 - **La ayuda está en cada pantalla.** El botón **«Ayuda»**, arriba a la
-  derecha junto a «Acerca de» (o **F1** en Windows y Linux), abre a la
+  derecha junto a «Acerca de» (o **F1** en Windows y Linux; si bajas por
+  una página larga, el botón te sigue, a la derecha), abre a la
   derecha qué hacer en la pantalla en la que estás y qué significa cada
   cosa; con **«Señálamelo»**, o pasando el ratón por el nombre de cada
   cosa, Aurora te la señala en la pantalla. Cada aviso de una tarjeta empieza
@@ -323,7 +324,7 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
   («Como en el PDF anterior»); la portada se vuelve a preguntar. Las páginas con algo
   escrito de lo que quitas aparecen en un apartado plegable, que se abre al
   quitar una página, y se mantienen salvo que las quites («Mantener todas» /
-  «Quitar todas»).
+  «Quitar todas»: con eso quedan decididas, sin «Confirmar»).
 - **Caras en blanco de las hojas de respuesta**, todas juntas, cada una
   con el estudiante al que pertenece y su página en tu PDF: las que están
   en blanco se quitan; las que tienen algo escrito (ámbar) se mantienen
@@ -331,9 +332,10 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
   también en las de ámbar; si una está bien como dice su interruptor, pulsa
   **«Confirmar»**. Es la misma regla en todas las pantallas: un clic
   cambia, «Confirmar» deja las cosas como están.
-- **«Por revisar: Mantener todas | Quitar todas»** cambia todas las de ámbar
-  a la vez; luego corriges las pocas que no. Siguen en ámbar, porque aún no las
-  has mirado. **«Ordenar»**: «Más escrito primero» (de fábrica), «Menos
+- **«Con algo escrito: Mantener todas | Quitar todas»** decide a la vez
+  todas las caras con algo escrito (dejan de estar en ámbar); luego
+  corriges las pocas que no con su interruptor. Al lado, cuántas hay y
+  cuántas quedan por revisar. **«Ordenar»**: «Más escrito primero» (de fábrica), «Menos
   escrito primero» u «Orden del archivo».
 - La lupa amplía la página; con ‹ › (o las flechas del teclado) pasas a la
   anterior o la siguiente.

@@ -425,11 +425,9 @@ class BlankPages:
         self._kinds: dict[int, str] = dict(kinds if kinds is not None else page_kinds(boundaries, total_pages))
         self._scores = scores
         self._classes = {p: mark_class(s) for p, s in scores.items()}
+        # The user's choice per page, one by one or all at once ("Mantener
+        # todas / Quitar todas"): decided either way.
         self._choices: dict[int, bool] = {}
-        # Pages set all at once ("Mantener todas / Quitar todas"): what to do
-        # with them, but not decided -- a doubtful one stays amber, since
-        # the user didn't look at it.
-        self._bulk: dict[int, bool] = {}
         self._kind_choices: dict[str, bool] = {}
         # Covers are kept unless the user removes them all -- an explicit
         # choice: they carry the student's name and grade.
@@ -492,22 +490,22 @@ class BlankPages:
         self._choices[page] = remove
 
     def set_pages(self, pages: list[int], remove: bool) -> None:
-        """Several pages at once, undecided: each one's own click still
-        decides it."""
+        """Several pages at once ("Mantener todas / Quitar todas"): decided,
+        like a click on each -- the user chose with the pages in front of
+        them; one's own switch still changes it after."""
         ofrecidas = {c.page for c in self.candidates()}
         if fuera := [p for p in pages if p not in ofrecidas]:
             raise ValueError(f"La página {fuera[0] + 1} no se puede quitar.")
         for p in pages:
-            self._bulk[p] = remove
-            self._choices.pop(p, None)
+            self._choices[p] = remove
 
     def choices_snapshot(self) -> tuple:
         """The user's choices, copied, for undo (restore_choices)."""
-        return dict(self._choices), dict(self._bulk), dict(self._kind_choices), self._covers_removed, set(self._carried)
+        return dict(self._choices), dict(self._kind_choices), self._covers_removed, set(self._carried)
 
     def restore_choices(self, snapshot: tuple) -> None:
-        choices, bulk, kinds, covers, carried = snapshot
-        self._choices, self._bulk, self._kind_choices = dict(choices), dict(bulk), dict(kinds)
+        choices, kinds, covers, carried = snapshot
+        self._choices, self._kind_choices = dict(choices), dict(kinds)
         self._covers_removed = covers
         self._carried = set(carried)
 
@@ -552,10 +550,9 @@ class BlankPages:
     def restore(self) -> None:
         """Back to the proposal."""
         self._choices.clear()
-        self._bulk.clear()
         self._kind_choices.clear()
         self._carried.clear()
         self._covers_removed = False
 
     def _removes(self, page: int) -> bool:
-        return self._choices.get(page, self._bulk.get(page, self._classes[page] == MarkClass.BLANK))
+        return self._choices.get(page, self._classes[page] == MarkClass.BLANK)

@@ -217,7 +217,7 @@ export const AYUDA = {
     elementos: [
       { muestra: "aviso", texto: "Ámbar: una página con poco escrito, o una del enunciado donde escribe la mayoría", nombre: "lo que está en ámbar", selector: `${LIMPIEZA.dudosas}, #paso-blancas .tarjeta-rol .stat.atipico` },
       { muestra: "interruptor", texto: "El interruptor de cada página: Mantener (azul) o Quitar (rojo)", resaltar: "#paso-blancas .interruptor" },
-      { muestra: "pagina", texto: "Por revisar: cambiarlas todas a la vez, y ordenarlas por lo escrito (más escrito primero, menos, o en el orden del archivo)", nombre: "los botones de las que hay que revisar", selector: "#fila-masivo-caras" },
+      { muestra: "pagina", texto: "Con algo escrito: decidirlas todas a la vez, y ordenarlas por lo escrito (más escrito primero, menos, o en el orden del archivo)", nombre: "los botones de las que tienen algo escrito", selector: "#fila-masivo-caras" },
       { muestra: "examen", texto: "«No quitar ninguna» y «Restaurar la propuesta»: para empezar de cero", nombre: "la barra de la limpieza", selector: "#btn-blancas-ninguna" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
     ],
@@ -232,7 +232,7 @@ export const AYUDA = {
       },
       {
         pregunta: "Muchas en ámbar iguales (una marca, el calco de la otra cara)",
-        respuesta: "Usa «Por revisar: Quitar todas» y corrige las pocas que sí tienen algo: con «Más escrito primero» (el orden de fábrica) están al principio.",
+        respuesta: "Usa «Quitar todas» (en «Con algo escrito») y corrige las pocas que sí tienen algo: con «Más escrito primero» (el orden de fábrica) están al principio.",
       },
     ],
   },
@@ -360,7 +360,7 @@ export const EXPLICACIONES = {
     que: "Tiene poco escrito: un tachón, una marca, el calco de la otra cara o una respuesta muy corta.",
     hacer: [
       "Ábrela con la lupa.",
-      "Si está bien como indica su interruptor (Mantener, salvo que hayas usado «Quitar todas»), pulsa «Confirmar».",
+      "Si está bien como indica su interruptor (Mantener), pulsa «Confirmar». «Mantener todas» o «Quitar todas» las deciden todas a la vez.",
       "Si no, un clic en la tarjeta (o en la otra mitad del interruptor) lo cambia.",
     ],
   },

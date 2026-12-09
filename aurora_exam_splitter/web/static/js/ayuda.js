@@ -38,6 +38,15 @@ export function configurarAyuda() {
   boton.title = ES_MAC ? "Ayuda de esta pantalla" : "Ayuda de esta pantalla (F1)";
   boton.addEventListener("click", alternarAyuda);
   boton.disabled = !AYUDA[pasoActual];
+  // Its floating copy, once the header has scrolled away (long pages).
+  const flotante = document.getElementById("btn-ayuda-flotante");
+  flotante.innerHTML = boton.innerHTML;
+  flotante.title = boton.title;
+  flotante.addEventListener("click", alternarAyuda);
+  new IntersectionObserver(([entrada]) => {
+    cabeceraVisible = entrada.isIntersecting;
+    actualizarFlotante();
+  }).observe(document.querySelector("header"));
   for (const [idPaso, ayuda] of Object.entries(AYUDA)) {
     if (ayuda.puntos) construirComoFunciona(document.getElementById(idPaso), idPaso, ayuda.puntos);
   }
@@ -88,6 +97,7 @@ export function alCambiarDePaso(idPaso) {
   pasoActual = idPaso;
   quitarResalte();
   document.getElementById("btn-ayuda").disabled = !AYUDA[idPaso];
+  actualizarFlotante();
   terminarSenalar();
   if (panelAbierto()) {
     if (AYUDA[idPaso]) rellenarPanel(idPaso);
@@ -157,6 +167,15 @@ function panelAbierto() {
   return !document.getElementById("panel-ayuda").classList.contains("oculto");
 }
 
+// The floating «Ayuda»: only while the header (and its own) is out of view,
+// on a screen with help, and the panel closed.
+let cabeceraVisible = true;
+
+function actualizarFlotante() {
+  document.getElementById("btn-ayuda-flotante")
+    .classList.toggle("oculto", cabeceraVisible || panelAbierto() || !AYUDA[pasoActual]);
+}
+
 export function abrirAyuda() {
   if (!AYUDA[pasoActual]) return;
   rellenarPanel(pasoActual);
@@ -167,6 +186,7 @@ function mostrarPanel() {
   document.getElementById("panel-ayuda").classList.remove("oculto");
   document.body.classList.add("ayuda-abierta");
   document.getElementById("btn-ayuda").setAttribute("aria-expanded", "true");
+  actualizarFlotante();
   document.getElementById("titulo-ayuda").focus({ preventScroll: true });
 }
 
@@ -178,7 +198,9 @@ function cerrarAyuda() {
   panel.classList.add("oculto");
   document.body.classList.remove("ayuda-abierta", "ayuda-guia");
   document.getElementById("btn-ayuda").setAttribute("aria-expanded", "false");
-  if (tenia) document.getElementById("btn-ayuda").focus({ preventScroll: true });
+  actualizarFlotante();
+  // Focus back on the «Ayuda» in sight: the header's, or its floating copy.
+  if (tenia) document.getElementById(cabeceraVisible ? "btn-ayuda" : "btn-ayuda-flotante").focus({ preventScroll: true });
 }
 
 function visibles(selector) {

@@ -67,8 +67,8 @@ def paginas_blanco_pagina(revision: BlankPages, cuerpo: Any) -> None:
 def paginas_blanco_paginas(revision: BlankPages, cuerpo: Any) -> None:
     """Several pages at once (the cleaning screen's "Quitar todas" /
     "Mantener todas": a pack of doubtful statement pages, or every
-    doubtful answer face): {paginas: [...], quitar: bool}. Not decided:
-    they stay amber (BlankPages.set_pages)."""
+    doubtful answer face): {paginas: [...], quitar: bool}. Decided, like a
+    click on each (BlankPages.set_pages)."""
     revision.set_pages([int(p) for p in cuerpo.get("paginas") or []], bool(cuerpo.get("quitar")))
 
 

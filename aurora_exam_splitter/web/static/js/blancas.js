@@ -96,19 +96,19 @@ export function configurarBlancas() {
   document.getElementById("btn-dudosas-quitar").addEventListener("click", () => cambiarDudosas(true));
 }
 
-// The answer faces still to look at: doubtful and not decided one by one.
-function carasDudosas() {
-  return estado.paginasBlanco.examenes.flatMap((e) => e.paginas).filter((p) => p.clase === "dudosa" && !p.decidida);
+// The answer faces with something written (doubtful: maybe an answer).
+function carasConAlgoEscrito() {
+  return estado.paginasBlanco.examenes.flatMap((e) => e.paginas).filter((p) => p.clase === "dudosa");
 }
 
-// Every doubtful answer face at once: the
-// user then fixes the few exceptions. They stay amber -- none was looked
-// at (the server's set_pages doesn't decide them).
+// Every face with something written at once, decided (the server's
+// set_pages): the user chose with them in front of them, sorted, and fixes
+// the few exceptions with their own switches.
 function cambiarDudosas(quitar) {
-  const paginas = carasDudosas().map((p) => p.pagina);
+  const paginas = carasConAlgoEscrito().map((p) => p.pagina);
   if (paginas.length) {
     pedir("/api/paginas-blanco/paginas", { paginas, quitar },
-      `${paginas.length} ${paginas.length === 1 ? "cara por revisar" : "caras por revisar"}: ${quitar ? "se quitan" : "se mantienen"}.`);
+      `${paginas.length} ${paginas.length === 1 ? "cara con algo escrito" : "caras con algo escrito"}: ${quitar ? "se quitan" : "se mantienen"}.`);
   }
 }
 
@@ -149,20 +149,22 @@ function renderizarCaras(datos) {
   });
   document.getElementById("sin-caras").classList.toggle("oculto", caras.length > 0);
 
-  // The bulk switch: its half lit when every face still to look at is set
-  // the same way.
-  const pendientes = carasDudosas();
+  // The bulk switch, for every face with something written: its half lit
+  // when they're all set the same way; it stays after a choice, to change
+  // them all back. The count says how many are still to review.
+  const escritas = carasConAlgoEscrito();
+  const pendientes = escritas.filter((p) => !p.decidida).length;
   document.getElementById("fila-masivo-caras").classList.toggle("oculto", caras.length === 0);
-  const todas = (quitar) => pendientes.length > 0 && pendientes.every((p) => p.quitar === quitar);
+  const todas = (quitar) => escritas.length > 0 && escritas.every((p) => p.quitar === quitar);
   for (const [id, quitar] of [["btn-dudosas-mantener", false], ["btn-dudosas-quitar", true]]) {
     const boton = document.getElementById(id);
-    boton.disabled = pendientes.length === 0;
     boton.classList.toggle("activo", todas(quitar));
     boton.setAttribute("aria-pressed", String(todas(quitar)));
   }
-  document.getElementById("cuenta-dudosas").textContent = `${pendientes.length} por revisar`;
-  // Nothing to review: no bar of greyed-out buttons.
-  document.querySelector("#fila-masivo-caras .grupo-herramientas").classList.toggle("oculto", pendientes.length === 0);
+  document.getElementById("cuenta-dudosas").textContent =
+    `${escritas.length} ${escritas.length === 1 ? "cara" : "caras"}` + (pendientes ? `, ${pendientes} por revisar` : "");
+  // No face with something written: no bar of buttons with nothing to do.
+  document.querySelector("#fila-masivo-caras .grupo-herramientas").classList.toggle("oculto", escritas.length === 0);
 
   filtrarSoloDudoso("examenes-blancas", {
     tarjetas: contenedor.children,

@@ -2080,6 +2080,13 @@ details[open] > summary::before {
     bottom: 3.75rem;
   }
 
+  /* The HUD went to the bottom: «Ayuda» takes the top corner. */
+  .btn-ayuda-flotante {
+    top: 0.75rem;
+    bottom: auto;
+    right: 0.75rem;
+  }
+
   /* No free space beside the column: the HUD sits at the bottom, left of
      the "go to end" arrow, instead of over the step's title. */
   .hud {
@@ -2105,7 +2112,8 @@ details[open] > summary::before {
    height), told apart by their text's colour only: blue for the help, red
    for quitting -- as a Mac toolbar's buttons. «Ayuda» filled while its
    panel is open; greyed out where there's no help (processing). */
-.header-acciones button {
+.header-acciones button,
+.btn-ayuda-flotante {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -2117,17 +2125,33 @@ details[open] > summary::before {
   color: var(--color-texto);
 }
 
-.header-acciones button svg {
+.header-acciones button svg,
+.btn-ayuda-flotante svg {
   width: 1.1em;
   height: 1.1em;
 }
 
-.header-acciones button:hover:not(:disabled) {
+.header-acciones button:hover:not(:disabled),
+.btn-ayuda-flotante:hover {
   background: var(--color-secundario-fondo);
 }
 
-.header-acciones .btn-ayuda {
+.header-acciones .btn-ayuda,
+.btn-ayuda-flotante {
   color: var(--color-primario);
+}
+
+/* «Ayuda» once the header has scrolled away on a long page: the header's
+   button, floating right above the HUD, on its right edge (ayuda.js shows
+   it; hidden while the panel is open -- the panel is the help). */
+.btn-ayuda-flotante {
+  position: fixed;
+  /* Its bottom 0.5rem above the HUD (top: 8.5rem), the HUD boxes' own gap,
+     whatever its height (WebKit draws it taller). */
+  bottom: calc(100% - 8rem);
+  right: 1rem;
+  z-index: 900;
+  box-shadow: var(--sombra-flotante);
 }
 
 .header-acciones .btn-ayuda[aria-expanded="true"] {

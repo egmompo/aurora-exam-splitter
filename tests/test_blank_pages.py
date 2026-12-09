@@ -125,18 +125,18 @@ def test_blank_pages_go_doubtful_ones_stay_until_the_user_says():
     assert decididas == {3, 5}
 
 
-def test_pages_set_at_once_are_not_decided_and_a_click_still_decides_them():
-    """The cleaning screen's "Quitar todas / Mantener todas": what to do
-    with every doubtful page, but each stays amber (undecided) -- the user
-    didn't look at it; one's own click decides it."""
+def test_pages_set_at_once_are_decided_and_a_click_still_changes_them():
+    """The cleaning screen's "Quitar todas / Mantener todas": a choice for
+    every doubtful page, decided like a click on each (no amber, no
+    «Confirmar»); one's own switch still changes it after."""
     revision = _revision()
     revision.set_pages([5, 7], True)
     assert {5, 7} <= revision.removed_pages()
-    assert not any(c.decided for c in revision.candidates())
+    assert {c.page for c in revision.candidates() if c.decided} == {5, 7}
     revision.set_page(5, False)
-    assert 5 not in revision.removed_pages() and {c.page for c in revision.candidates() if c.decided} == {5}
-    revision.set_pages([5], True)  # a later bulk change overrides the click, undecided again
-    assert 5 in revision.removed_pages() and not any(c.decided for c in revision.candidates())
+    assert 5 not in revision.removed_pages()
+    revision.set_pages([5], True)  # a later bulk change overrides the click
+    assert 5 in revision.removed_pages()
     revision.restore()
     assert revision.removed_pages() == {1, 3, 8, 9}
     with pytest.raises(ValueError):

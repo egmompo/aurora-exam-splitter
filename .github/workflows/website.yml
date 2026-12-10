@@ -1,0 +1,57 @@
+name: Website
+
+# Publishes website/ to GitHub Pages (https://egmompo.github.io/aurora-exam-splitter/).
+# The page is plain HTML/CSS/JS, no build step: this only assembles it with
+# the pictures it shares with the tutorial (docs/imagenes/, kept in one
+# place) and deploys it. The download links aren't in the page: it asks
+# GitHub's API for the latest release when it loads, so a new release
+# needs no redeploy.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - "docs/imagenes/**"
+      - ".github/workflows/website.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/imagenes
+          cp -r website/. _site/
+          cp docs/imagenes/windows-smartscreen-*.png _site/imagenes/
+
+      - uses: actions/configure-pages@v6
+
+      # The Pages artifact counts towards Actions storage: keep it one day
+      # (deploy-pages reads it straight away).
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

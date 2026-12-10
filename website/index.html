@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Exam Splitter</title>
+<meta name="description" content="Separa por estudiantes una pila de exámenes escaneados, lista para corregir y para subirla a Moodle de una vez. Gratuita, para Windows, macOS y Linux.">
+<meta property="og:title" content="Aurora Exam Splitter">
+<meta property="og:description" content="Separa por estudiantes una pila de exámenes escaneados, lista para corregir y para subirla a Moodle de una vez.">
+<meta property="og:image" content="https://egmompo.github.io/aurora-exam-splitter/icono.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="icono.png">
+<link rel="stylesheet" href="estilo.css">
+<script>document.documentElement.classList.add("js");</script>
+<script src="descargas.js" defer></script>
+</head>
+<body>
+
+<header class="portada">
+  <div class="columna portada-contenido">
+    <img src="icono.png" alt="Icono de Aurora" class="icono" width="160" height="160">
+    <div class="portada-texto">
+      <h1>Aurora</h1>
+      <p class="lema">Separa por estudiantes una pila de exámenes escaneados, lista para corregir y para subirla a Moodle de una vez.</p>
+      <div class="fila">
+        <a href="#descargar" class="boton">Descargar</a>
+        <span class="tenue pequeno"><span data-version></span>Windows, macOS y Linux · Gratuita</span>
+      </div>
+      <a href="https://github.com/egmompo/aurora-exam-splitter" class="pequeno">Código en GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main class="columna">
+
+  <section>
+    <h2>Rasgos principales</h2>
+    <div class="recuadros">
+      <div class="recuadro"><strong>Se adapta a tus exámenes existentes</strong><span>No requiere formatos ni diseños especiales.</span></div>
+      <div class="recuadro"><strong>Visual y con ayuda integrada</strong><span>Pensada tanto para boomers como para nativos digitales.</span></div>
+      <div class="recuadro"><strong>Automática y revisable</strong><span>Marca lo dudoso y no genera nada sin tu confirmación.</span></div>
+      <div class="recuadro"><strong>Distingue modelos de examen</strong><span>Por lo que pone en la portada o con el PDF original de cada modelo.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Qué hace</h2>
+    <div class="rasgos">
+      <div class="rasgo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <strong>Todo en tu ordenador</strong><span>Sin conexión: nada sale de tu equipo.</span>
+      </div>
+      <div class="rasgo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg>
+        <strong>Separa los exámenes</strong><span>Por su portada, aunque escanees la pila en varios PDF.</span>
+      </div>
+      <div class="rasgo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4zM14 6l3 3"/></svg>
+        <strong>Contrasta los nombres escritos a mano</strong><span>Con las tablas de Moodle, asigna cada examen a su estudiante y su grupo.</span>
+      </div>
+      <div class="rasgo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+        <strong>Quita lo que no hace falta para corregir</strong><span>Enunciado, hojas de fórmulas y caras en blanco, si quieres.</span>
+      </div>
+      <div class="rasgo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"/></svg>
+        <strong>Prepara los ZIP para Moodle</strong><span>Uno por grupo y por modelo, listos para la subida masiva.</span>
+      </div>
+      <div class="rasgo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg>
+        <strong>Código abierto</strong><span>En GitHub, con toda su documentación.</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>En la práctica</h2>
+    <div class="recuadros">
+      <div class="recuadro cifra"><strong>40 exámenes</strong><span>analizados en 2–3 minutos.</span></div>
+      <div class="recuadro cifra"><strong>350 exámenes</strong><span>analizados en 20–25 minutos. Solo 20 necesitaron revisión manual.</span></div>
+    </div>
+    <p class="tenue pequeno">Los tiempos dependen del ordenador.</p>
+  </section>
+
+  <section id="descargar">
+    <h2>Descargar e instalar</h2>
+    <p>No requiere instalar nada más: se descomprime y se abre.</p>
+    <div class="selector" role="group" aria-label="Sistema operativo">
+      <button type="button" data-elegir="windows" aria-pressed="false">Windows</button>
+      <button type="button" data-elegir="macos" aria-pressed="false">macOS</button>
+      <button type="button" data-elegir="linux" aria-pressed="false">Linux</button>
+    </div>
+
+    <div class="panel" data-sistema="windows">
+      <h3 class="titulo-panel">Windows</h3>
+      <div class="fila">
+        <a class="boton" data-descarga="windows" href="https://github.com/egmompo/aurora-exam-splitter/releases/latest">Descargar para Windows</a>
+        <span class="tenue pequeno">Windows 10 u 11<span data-tam="windows"></span></span>
+      </div>
+      <ol class="pasos">
+        <li>Descomprime el ZIP <strong>por completo</strong> (clic derecho, «Extraer todo»).</li>
+        <li>En la carpeta, abre <strong>AuroraExamSplitter.exe</strong>.</li>
+        <li>Windows muestra «Windows protegió su PC». <em>Es una precaución que toma con todo programa sin firma digital, no un problema de Aurora.</em> Pulsa <strong>Más información</strong>.
+          <img src="imagenes/windows-smartscreen-1.png" width="1068" height="500" loading="lazy" alt="El aviso «Windows protegió su PC» con el enlace «Más información» señalado"></li>
+        <li>Pulsa <strong>Ejecutar de todas formas</strong>. Se abre el navegador con Aurora.
+          <img src="imagenes/windows-smartscreen-2.png" width="1068" height="500" loading="lazy" alt="El mismo aviso con el botón «Ejecutar de todas formas» señalado"></li>
+      </ol>
+      <p class="nota">Solo pasa la primera vez.</p>
+    </div>
+
+    <div class="panel" data-sistema="macos">
+      <h3 class="titulo-panel">macOS</h3>
+      <div class="fila">
+        <a class="boton" data-descarga="macos" href="https://github.com/egmompo/aurora-exam-splitter/releases/latest">Descargar para macOS</a>
+        <span class="tenue pequeno">Mac con chip Apple (M1 o posterior)<span data-tam="macos"></span></span>
+      </div>
+      <ol class="pasos">
+        <li>Descomprime el ZIP y abre <strong>AuroraExamSplitter.app</strong>.</li>
+        <li>macOS no la abre la primera vez. Cierra el aviso <strong>sin moverla a la papelera</strong>.</li>
+        <li>En <strong>Ajustes del Sistema → Privacidad y seguridad</strong>, pulsa «Abrir igualmente».
+          <span class="alternativa">O, en su lugar, en el Terminal, desde la carpeta de la app (y te saltas el paso 4):</span>
+          <code>xattr -d com.apple.quarantine AuroraExamSplitter.app</code></li>
+        <li>Ábrela de nuevo y confirma con <strong>Abrir igualmente</strong>.</li>
+      </ol>
+      <p class="nota">Aurora funciona en una pestaña del navegador, sin icono en el Dock. Se cierra con «Salir» en la página.</p>
+    </div>
+
+    <div class="panel" data-sistema="linux">
+      <h3 class="titulo-panel">Linux</h3>
+      <div class="fila">
+        <a class="boton" data-descarga="linux" href="https://github.com/egmompo/aurora-exam-splitter/releases/latest">Descargar para Linux</a>
+        <span class="tenue pequeno">Ubuntu u otra distribución de 64 bits<span data-tam="linux"></span></span>
+      </div>
+      <ol class="pasos">
+        <li>Descomprime el ZIP.</li>
+        <li>Si hace falta, dale permiso de ejecución desde un terminal, en esa carpeta:
+          <code>chmod +x AuroraExamSplitter</code></li>
+        <li>Ejecuta <strong>AuroraExamSplitter</strong>. Se abre el navegador con Aurora.</li>
+      </ol>
+      <p class="nota">No hay nada que instalar ni configurar.</p>
+    </div>
+
+    <p class="tenue pequeno"><a href="https://github.com/egmompo/aurora-exam-splitter/releases/latest">Novedades</a> · <a href="https://github.com/egmompo/aurora-exam-splitter/releases">Versiones anteriores</a></p>
+  </section>
+
+  <section>
+    <h2>Y después</h2>
+    <p><strong>La app es autoexplicativa.</strong> Al abrirse te pide el PDF escaneado y, si quieres que asigne los estudiantes, las tablas de Moodle.</p>
+    <ul class="puntos">
+      <li>El botón «Ayuda» explica cada pantalla y señala cada cosa.</li>
+      <li>Cada aviso lleva una ⓘ que dice por qué sale.</li>
+      <li>Guías con capturas para descargar las tablas de Moodle y subir los ZIP.</li>
+    </ul>
+    <p class="tenue">Para leerlo antes con calma: el <a href="https://github.com/egmompo/aurora-exam-splitter/blob/main/docs/TUTORIAL.md">tutorial</a>.</p>
+  </section>
+
+  <section>
+    <h2>Preguntas</h2>
+    <dl class="preguntas">
+      <dt>¿Qué tienen que hacer los estudiantes?</dt>
+      <dd>Escribir su nombre completo en la portada, idealmente en mayúsculas. Nada más.</dd>
+      <dt>¿Necesito Moodle?</dt>
+      <dd>No. Sin Moodle, Aurora separa los exámenes y los numera.</dd>
+      <dt>¿Cómo hay que escanear?</dt>
+      <dd>A doble cara, sin omitir las páginas en blanco.</dd>
+      <dt>¿Cuánto cuesta?</dt>
+      <dd>Nada. Es software libre (AGPL-3.0).</dd>
+      <dt>¿Cómo se cierra?</dt>
+      <dd>Con «Salir» en la página, o sola tras hora y media sin usarla.</dd>
+    </dl>
+  </section>
+</main>
+
+<footer>
+  <div class="columna tenue pequeno">
+    <p>Diseño: Emanuel Mompó y Gabriel Sánchez Pérez. Desarrollada con Claude Code.</p>
+    <p>Software libre, <a href="https://github.com/egmompo/aurora-exam-splitter/blob/main/LICENSE">AGPL-3.0 o posterior</a>. Código y documentación en <a href="https://github.com/egmompo/aurora-exam-splitter">GitHub</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

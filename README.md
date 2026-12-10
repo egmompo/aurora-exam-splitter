@@ -57,6 +57,8 @@ ningún archivo salga de tu ordenador**.
 ## Descarga
 
 Descarga la versión para tu sistema desde la
+**[página de Aurora](https://egmompo.github.io/aurora-exam-splitter/)**, que
+te ofrece la de tu sistema y explica cómo abrirla la primera vez, o desde la
 [última versión publicada](https://github.com/egmompo/aurora-exam-splitter/releases/latest).
 
 **Windows:** descarga `AuroraExamSplitter-<versión>-windows.zip`,

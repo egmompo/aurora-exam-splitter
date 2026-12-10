@@ -96,6 +96,24 @@ signature and a managed Windows machine refused to load it. The OCR
 models are fetched before PyInstaller and must be inside the bundle: the
 packaged app never downloads anything.
 
+## The web page
+
+`website/` is the project's page on GitHub Pages
+(<https://egmompo.github.io/aurora-exam-splitter/>), in Spanish, for
+users: what the app does, the download for their system and the first
+launch's quirks, nothing more (the tutorial covers the rest). Plain
+HTML/CSS/JS, no build step and nothing loaded from third parties (system
+fonts, no analytics). `.github/workflows/website.yml` publishes it on
+every push to `main` that touches it, adding the SmartScreen pictures
+from `docs/imagenes/` (one copy for the page and the tutorial). It has
+no download links of its own: `descargas.js` asks GitHub's API for the
+latest release and links each system's ZIP by its `-<system>.zip`
+ending, so a release needs no redeploy; if the API doesn't answer, the
+buttons lead to the latest release's page. `tests/test_website.py`
+checks its files and that each system's panel matches `build.yml`'s
+ZIP names. To preview it, assemble it as the workflow does and serve
+the folder (`python -m http.server -d _site`).
+
 ## Releases
 
 Releases are git-tag-driven. `.github/workflows/build.yml` runs on a

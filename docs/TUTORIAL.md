@@ -179,7 +179,8 @@ estos mismos pasos en la ayuda. Si tu Moodle se ve distinto, busca
 
 Las pantallas aparecen en este orden; las de revisión solo cuando hacen
 falta. La lista de la izquierda enseña los pasos de esta vez y en cuál
-estás (con la ventana estrecha o la ayuda abierta, solo sus números).
+estás (con la ventana estrecha o la ayuda abierta, solo sus números: al
+pasar el ratón por encima se ven los nombres).
 
 ### Cargar archivos
 

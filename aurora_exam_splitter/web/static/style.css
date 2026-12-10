@@ -3008,6 +3008,26 @@ body.senalando::after {
   white-space: nowrap;
 }
 
+/* With numbers only, the names come back on hover, as the compact HUD
+   opens on the other side: the list widens to the right, over the edge of
+   the screen's box (it floats above it, with its shadow). */
+.lista-pasos.solo-numeros:hover {
+  width: max-content;
+  padding: 0.4rem;
+}
+
+.lista-pasos.solo-numeros:hover li {
+  padding: 0.35rem 0.55rem; /* the full list's rows */
+}
+
+.lista-pasos.solo-numeros:hover .nombre-paso {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+
 /* A stretch of cards the review mode hides: an empty card with «···» and
    how many, which opens it. */
 .miniatura.hueco {

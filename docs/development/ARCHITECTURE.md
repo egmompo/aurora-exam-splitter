@@ -163,7 +163,7 @@ have the details.
 |---|---|---|
 | `main.js` | all | entry: wires every button, the flow between screens by review mode and "Volver", version dialog, the first screen through `mostrarPaso` |
 | `estado.js` | all | shared state (`estado`), `llamarApi`, small text helpers, `referenciaPagina` (a page in its own file), `reconciliar` / `fijarContenido` / `fijarClases` (cards updated in place), `hacerPulsable` (keyboard-clickable cards), `comportamientoDesplazamiento` (reduced motion) |
-| `pasos.js` | all | shows one screen at a time, and the side list of the steps this run has (names, numbers only when narrow, or numbered titles when there is no room); places the HUD and the floating «Ayuda» as its mirror on the right of the screen's box, when they fit |
+| `pasos.js` | all | shows one screen at a time, and the side list of the steps this run has (names; numbers only when narrow, the names then opening on hover; or numbered titles when there is no room); places the HUD and the floating «Ayuda» as its mirror on the right of the screen's box, when they fit |
 | `iconos.js` | all | inline SVG icons, `textoConIcono` |
 | `avisos.js` | splits, models, students, cleaning | information lists (one box, named by what it holds: «Estudiantes sin examen (72)»), the HUD, `desplazarHasta` |
 | `ir-al-final.js` | splits, models, students, cleaning | the go-to-end arrow |

@@ -59,6 +59,18 @@ export function configurarAyuda() {
       abrirGuia(boton.dataset.guia);
     }),
   );
+  let pendiente = false;
+  const alMoverse = () => {
+    if (pendiente || !panelAbierto()) return;
+    pendiente = true;
+    requestAnimationFrame(() => {
+      pendiente = false;
+      actualizarSenalables();
+    });
+  };
+  window.addEventListener("scroll", alMoverse, { passive: true });
+  window.addEventListener("resize", alMoverse);
+  new ResizeObserver(alMoverse).observe(document.body);
   document.getElementById("btn-cerrar-ayuda").innerHTML = icono("cerrar", "");
   document.getElementById("btn-cerrar-ayuda").addEventListener("click", cerrarAyuda);
   document.getElementById("btn-senalar-siguiente").addEventListener("click", () => senalando && irASiguiente(senalando));
@@ -257,6 +269,7 @@ function rellenarPanel(idPaso) {
     partes.push(seccion("Problemas frecuentes", caja));
   }
   document.getElementById("contenido-ayuda").replaceChildren(...partes);
+  actualizarSenalables();
 }
 
 function filaElemento({ muestra, texto, nombre, selector, resaltar, guia }) {
@@ -306,8 +319,35 @@ function filaElemento({ muestra, texto, nombre, selector, resaltar, guia }) {
       boton.addEventListener("click", () => senalar(selector, nombre));
       cuerpo.appendChild(boton);
     }
+  } else if (resaltar && dosPuntos > 0) {
+    // One thing (a box, a bar, a button): hovering its name shows it, so
+    // «Señálamelo» only while it's scrolled out of view
+    // (actualizarSenalables) -- never for what's always on screen (the HUD,
+    // the undo button).
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "btn-secundario btn-pequeno btn-senalar oculto";
+    boton.textContent = "Señálamelo";
+    boton.title = "Señálalo en la pantalla";
+    boton.dataset.siFuera = resaltar;
+    boton.addEventListener("click", () => senalar(resaltar, nombre ?? texto.slice(0, dosPuntos)));
+    cuerpo.appendChild(boton);
   }
   return li;
+}
+
+// The single things' «Señálamelo»: shown while every one of its matches is
+// out of view, hidden once one is on screen (hovering the name then shows
+// it). On scrolling, and when the page changes size (a fold opening).
+function actualizarSenalables() {
+  document.querySelectorAll("#panel-ayuda .btn-senalar[data-si-fuera]").forEach((boton) => {
+    const elementos = visibles(boton.dataset.siFuera);
+    const fuera = elementos.length > 0 && elementos.every((el) => {
+      const caja = el.getBoundingClientRect();
+      return caja.bottom <= 0 || caja.top >= window.innerHeight;
+    });
+    boton.classList.toggle("oculto", !fuera);
+  });
 }
 
 // A text's "ⓘ" as the info icon the cards show (a font's ⓘ differs per

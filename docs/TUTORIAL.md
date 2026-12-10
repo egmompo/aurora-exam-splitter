@@ -26,8 +26,9 @@ fórmulas.
   derecha junto a «Acerca de» (o **F1** en Windows y Linux; si bajas por
   una página larga, el botón te sigue, a la derecha), abre a la
   derecha qué hacer en la pantalla en la que estás y qué significa cada
-  cosa; con **«Señálamelo»**, o pasando el ratón por el nombre de cada
-  cosa, Aurora te la señala en la pantalla. Cada aviso de una tarjeta empieza
+  cosa; pasando el ratón por el nombre de cada cosa, Aurora te la señala
+  en la pantalla, y si no está a la vista (o son tarjetas repartidas por
+  la pantalla), **«Señálamelo»** te lleva hasta ella. Cada aviso de una tarjeta empieza
   por el icono de su motivo y acaba en una **ⓘ** que explica por qué sale
   y qué hacer. Las pantallas de revisión
   empiezan con «Cómo funciona esta pantalla», abierto la primera vez.

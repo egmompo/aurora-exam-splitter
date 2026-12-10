@@ -195,7 +195,10 @@ macOS bundle's version (`version.bundle_version`, numbers only).
 - Every card warning has an explanation, and every screen its help, in
   `textos-ayuda.js`; keep them in step with `docs/TUTORIAL.md`. In a
   screen's help, each item names what it highlights on hover
-  (`resaltar`), or, if it's hard to find, gets «Señálamelo» (`selector`);
+  (`resaltar`: a single thing, which gets «Señálamelo» on its own only
+  while it's scrolled out of view -- never what's always on screen, like
+  the HUD), or, for cards that can be anywhere on a long screen, a
+  permanent «Señálamelo» that steps through them (`selector`);
   an item whose thing isn't on screen in a run is left out (`resaltar`,
   or `mostrarSi` when there's nothing to highlight).
 - The Moodle guides (`GUIAS`) show screenshots from

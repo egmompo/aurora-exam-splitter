@@ -113,9 +113,9 @@ export const AYUDA = {
         selector: `${CORTES.noPortada}, ${CORTES.portada}, ${CORTES.portadaDudosa}, #miniaturas .miniatura.activa.atipico:not(.sin-estudiante), #miniaturas .miniatura.antes-primer-corte`,
       },
       { muestra: "error", texto: "Rojo: más cortes que estudiantes", nombre: "los cortes sobrantes", selector: CORTES.sobrantes },
-      { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente página de ese tipo", nombre: "el recuadro de avisos", selector: "#hud" },
+      { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente página de ese tipo", resaltar: "#hud" },
       { muestra: "puntos", texto: "Páginas sin avisos: las que oculta el modo de revisión; un clic en la tarjeta las enseña", resaltar: "#miniaturas .hueco" },
-      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
+      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
     ],
     atajos: [
       { teclas: ["mod+Z"], texto: "deshace el último cambio" },
@@ -148,7 +148,7 @@ export const AYUDA = {
     elementos: [
       { muestra: "aviso", texto: "Ámbar: el modelo no se ha leído, no coincide con su original, o el que elegiste no es el leído (púlsalo otra vez para confirmarlo)", nombre: "los exámenes en ámbar", selector: MODELOS.dudoso },
       { muestra: "portada", texto: "Los botones de cada examen: uno por modelo y «Sin modelo»", resaltar: "#modelos-examenes .selector-modelo" },
-      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
+      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
     ],
     atajos: [{ teclas: ["mod+Z"], texto: "deshace el último cambio" }],
     problemas: [
@@ -183,7 +183,7 @@ export const AYUDA = {
       { muestra: "error", texto: "Rojo: sin estudiante, o sin ID en la tarea", nombre: "los exámenes en rojo", selector: `${ASIGNACION.sinEstudiante}, ${ASIGNACION.sinMoodle}` },
       { muestra: "buscar", texto: "«Ir al examen de…»: busca a un estudiante y salta a su examen", resaltar: ".buscador-alumno" },
       { muestra: "zoomMas", texto: "Zona del nombre y Cabecera: qué parte de la portada se ve", resaltar: "#barra-zona-nombre" },
-      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
+      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
     ],
     atajos: [
       { teclas: ["mod+Z"], texto: "deshace el último cambio" },
@@ -219,7 +219,7 @@ export const AYUDA = {
       { muestra: "interruptor", texto: "El interruptor de cada página: Mantener (azul) o Quitar (rojo)", resaltar: "#paso-blancas .interruptor" },
       { muestra: "pagina", texto: "Con algo escrito: decidirlas todas a la vez, y ordenarlas por lo escrito (más escrito primero, menos, o en el orden del archivo)", nombre: "los botones de las que tienen algo escrito", selector: "#fila-masivo-caras" },
       { muestra: "examen", texto: "«No quitar ninguna» y «Restaurar la propuesta»: para empezar de cero", nombre: "la barra de la limpieza", selector: "#btn-blancas-ninguna" },
-      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", nombre: "el botón de deshacer", selector: "#btn-historial-deshacer" },
+      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
     ],
     atajos: [
       { teclas: ["mod+Z"], texto: "deshace el último cambio" },

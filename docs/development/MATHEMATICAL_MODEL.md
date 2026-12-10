@@ -6,9 +6,6 @@ constants (with their values) it uses; `docs/development/ARCHITECTURE.md` maps t
 code. The measurements quoted were made on real exam stacks (the "test
 stacks": from 6 to 349 exams), every page checked by eye.
 
-Math uses GitHub's syntax: ```` ```math ```` blocks and `` $`…`$ `` inline,
-which Markdown leaves alone (inside plain `$…$` it ate `\\`, `\{`, `\_`...).
-
 ## 0. The pipeline and where each model sits
 
 | Stage | Question | Model | Module |
@@ -25,7 +22,7 @@ which Markdown leaves alone (inside plain `$…$` it ate `\\`, `\{`, `\_`...).
 **Notation.** Pages are 0-indexed; exams start only on even indices (odd
 physical pages, double-sided scans). $`\mathcal{P}`$ is the set of candidate
 pages $`\{0, 2, 4, \dots\}`$. $`\lVert\cdot\rVert`$ is the Euclidean norm,
-$`\bar{x}`$ the mean of a vector's entries, $`\operatorname{med}`$ the
+$`\bar{x}`$ the mean of a vector's entries, $`\mathrm{med}`$ the
 coordinate-wise median. A page's **darkness** at a pixel is
 $`d = 255 - \text{grey}`$ (0–255).
 
@@ -53,7 +50,7 @@ $`h = 0.30`$ at 200 dpi), with pixels averaged over the colour channels into
 grey $`g`$:
 
 1. Ink: $`t = 1 - g/255 \in [0,1]`$.
-2. Area-resize $`t`$ to a grid of $`40`$ columns $`\times`$ $`\max(8, \operatorname{round}(56h))`$ rows (≈ A4 proportions over the whole page).
+2. Area-resize $`t`$ to a grid of $`40`$ columns $`\times`$ $`\max(8, \mathrm{round}(56h))`$ rows (≈ A4 proportions over the whole page).
 3. A $`3\times3`$ Gaussian blur, flattened into a vector $`v`$.
 4. Centred and normalised:
 
@@ -62,7 +59,7 @@ f = \frac{v - \bar{v}}{\lVert v - \bar{v} \rVert} \qquad (f = 0 \text{ if } \lVe
 ```
 
 The similarity of two looks is then the **cosine**, a dot product:
-$`\operatorname{sim}(f_1, f_2) = f_1 \cdot f_2 \in [-1, 1]`$.
+$`\mathrm{sim}(f_1, f_2) = f_1 \cdot f_2 \in [-1, 1]`$.
 
 *Purpose:* the coarse grid keeps the printed layout (title, boxes, logo)
 and absorbs scan shifts and handwriting detail. (`cover_look.fingerprint`,
@@ -130,7 +127,7 @@ $`k(p) = \arg\max_k f_p\cdot a_k`$, and each anchor with at least 3 covers
 is replaced by their median look:
 
 ```math
-a_k \leftarrow \frac{\operatorname{med}\{f_p : k(p) = k\} - \overline{\operatorname{med}}}{\lVert \cdot \rVert}
+a_k \leftarrow \frac{\mathrm{med}\{f_p : k(p) = k\} - \overline{\mathrm{med}}}{\lVert \cdot \rVert}
 ```
 
 $`s(p)`$ and the covers are recomputed; done twice. Every split edit in the
@@ -166,7 +163,7 @@ start. With $`K`$ the covers found and $`r_k`$ the look of the page after each
 (the cover's back, as scanned), the backs' reference is
 
 ```math
-R = \frac{\operatorname{med}_k r_k}{\lVert\cdot\rVert} \quad\text{if}\quad \operatorname{med}_k (r_k \cdot R) \ge 0.75 \quad(\text{else none: the backs don't share a look}).
+R = \frac{\mathrm{med}_k\, r_k}{\lVert\cdot\rVert} \quad\text{if}\quad \mathrm{med}_k (r_k \cdot R) \ge 0.75 \quad(\text{else none: the backs don't share a look}).
 ```
 
 A non-cover odd page $`p`$ is swapped with $`p+1`$ when it looks like a back
@@ -182,7 +179,7 @@ may add an anchor. With $`P_w`$ the odd pages whose text contains $`w`$ and
 that aren't covers yet:
 
 ```math
-m_w = \frac{\operatorname{med}_{p \in P_w} f_p - \overline{\operatorname{med}}}{\lVert\cdot\rVert}, \qquad G_w = \{p \in P_w : f_p\cdot m_w \ge 0.75\}
+m_w = \frac{\mathrm{med}_{p \in P_w}\, f_p - \overline{\mathrm{med}}}{\lVert\cdot\rVert}, \qquad G_w = \{p \in P_w : f_p\cdot m_w \ge 0.75\}
 ```
 
 $`m_w`$ is added to $`A`$ unless some page of $`G_w`$ would sit on a sheet next
@@ -306,7 +303,7 @@ per frame $`t = 1..T`$ a probability $`\pi_t(k)`$ over its classes, class 0
 being the CTC blank. Letters are case- and accent-insensitive:
 
 ```math
-\ell_t(x) = \sum_{k \,:\, \operatorname{base}(k) = x} \pi_t(k) \quad (x \in \texttt{a..z}), \qquad \beta_t = \pi_t(0), \qquad \mu_t = \max_k \pi_t(k)
+\ell_t(x) = \sum_{k \,:\, \mathrm{base}(k) = x} \pi_t(k) \quad (x \in \texttt{a..z}), \qquad \beta_t = \pi_t(0), \qquad \mu_t = \max_k \pi_t(k)
 ```
 
 **Free reading:** $`F = \sum_t \log \mu_t`$ (the best unconstrained path).
@@ -325,7 +322,7 @@ V = \max_{\text{paths}} \sum_t \log(\text{emission}_t)
 **The score** is the per-letter likelihood ratio, as 0–100:
 
 ```math
-\operatorname{score}(\text{line}, \text{part}) = 100\, \exp\!\left(\frac{V - F}{n}\right) \in (0, 100]
+\mathrm{score}(\text{line}, \text{part}) = 100\, \exp\!\left(\frac{V - F}{n}\right) \in (0, 100]
 ```
 
 100 means the free reading already contains the part. *Purpose:* it uses
@@ -335,7 +332,7 @@ the OCR "half-reads" still scores. (`ctc_scorer._spot`)
 ### 4.3 From scores to log-likelihood ratios
 
 For exam $`e`$ (pages $`p \in e`$, its cover $`p_0`$) and part $`k`$: each page's
-best line, $`s_{p,k} = \max_{\text{lines of } p} \operatorname{score}`$. Each
+best line, $`s_{p,k} = \max_{\text{lines of } p}\, \mathrm{score}`$. Each
 becomes a log-likelihood ratio (right student vs. anyone) from a table over
 5-point bins:
 
@@ -356,7 +353,7 @@ For instance $`\text{LLR\_COVER}`$ goes from $`-1.13`$ (score 0–4) to $`+3.17`
 
 *For ranking only* (before probabilities exist), an exam's raw score for
 $`c`$ weights parts by length, $`w_{c,k} = |k| / \sum_{k' \in c}|k'|`$:
-$`\operatorname{raw}_{e,c} = \sum_k w_{c,k} \max_{p\in e} s_{p,k}`$.
+$`\mathrm{raw}_{e,c} = \sum_k w_{c,k} \max_{p\in e} s_{p,k}`$.
 
 ### 4.4 Probabilities: Sinkhorn with an "absent" row
 
@@ -373,7 +370,7 @@ Sinkhorn scaling finds $`u, v`$ (200 iterations, alternately
 $`u = r \oslash (K v)`$ and $`v = \mathbf{1} \oslash (K^\top u)`$; each row of
 $`\beta L`$ is first shifted by its maximum, which $`u`$ absorbs, so $`K \le 1`$
 and nothing overflows) such that
-$`P = \operatorname{diag}(u)\, K \operatorname{diag}(v)`$ has those row and
+$`P = \mathrm{diag}(u)\, K\, \mathrm{diag}(v)`$ has those row and
 column sums. $`P_{e,c}`$ for the first $`n`$ rows is **the probability that
 exam $`e`$ is candidate $`c`$**. (`name_reader.sinkhorn`)
 
@@ -509,7 +506,7 @@ of their darkness, re-computed twice after aligning every page to it
 (normalised cross-correlation, shifts up to 12 px = 5 mm at 60 dpi):
 
 ```math
-\Theta = \operatorname{med}_p \operatorname{align}(D_p, \Theta)
+\Theta = \mathrm{med}_p\, \mathrm{align}(D_p, \Theta)
 ```
 
 (With fewer pages the template is empty: print then counts as marks, so the

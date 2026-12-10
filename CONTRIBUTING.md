@@ -14,7 +14,10 @@ comments, commit messages, this file and
 - [`docs/development/WORKFLOW.md`](docs/development/WORKFLOW.md): how a
   run works, stage by stage: which pages each stage looks at, what is OCR.
 - [`docs/development/MATHEMATICAL_MODEL.md`](docs/development/MATHEMATICAL_MODEL.md):
-  every measurement and decision as formulas, with its constants.
+  every measurement and decision as formulas, with its constants. Its
+  formulas use GitHub's math syntax (```` ```math ```` blocks, `` $`…`$ ``
+  inline: Markdown leaves them alone) and no `\operatorname`, which
+  GitHub refuses (`\mathrm{…}` instead).
 
 ## Setup and everyday commands
 

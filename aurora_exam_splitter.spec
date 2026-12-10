@@ -47,6 +47,40 @@ a = Analysis(
 )
 pyz = PYZ(a.pure)
 
+# Windows: the exe's version resource (Properties > Details, Task Manager,
+# the name a code-signing service checks: it must carry the product's name
+# and the release's version). From the pushed tag, like the macOS bundle.
+version_windows = None
+if sys.platform == "win32":
+    from PyInstaller.utils.win32.versioninfo import (
+        FixedFileInfo,
+        StringFileInfo,
+        StringStruct,
+        StringTable,
+        VarFileInfo,
+        VarStruct,
+        VSVersionInfo,
+    )
+
+    numeros = tuple(int(n) for n in bundle_version().split(".")) + (0,)
+    version_windows = VSVersionInfo(
+        ffi=FixedFileInfo(filevers=numeros, prodvers=numeros),
+        kids=[
+            StringFileInfo([
+                StringTable("0C0A04B0", [  # Spanish (Spain), Unicode
+                    StringStruct("ProductName", "Aurora Exam Splitter"),
+                    StringStruct("FileDescription", "Aurora Exam Splitter"),
+                    StringStruct("ProductVersion", bundle_version()),
+                    StringStruct("FileVersion", bundle_version()),
+                    StringStruct("InternalName", "AuroraExamSplitter"),
+                    StringStruct("OriginalFilename", "AuroraExamSplitter.exe"),
+                    StringStruct("LegalCopyright", "AGPL-3.0-or-later"),
+                ])
+            ]),
+            VarFileInfo([VarStruct("Translation", [0x0C0A, 1200])]),
+        ],
+    )
+
 exe = EXE(
     pyz,
     a.scripts,
@@ -61,6 +95,7 @@ exe = EXE(
     disable_windowed_traceback=False,
     argv_emulation=False,
     icon="assets/icon.ico",  # Windows embeds this directly; ignored on Linux (no exe-icon convention there)
+    version=version_windows,  # None elsewhere
 )
 
 coll = COLLECT(

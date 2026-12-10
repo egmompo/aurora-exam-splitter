@@ -140,6 +140,9 @@ PDF y acabar en el siguiente.
 **¿Cómo se cierra?** Con el botón «Salir» de la página, o sola tras hora
 y media sin usarla.
 
+**¿Cómo se desinstala?** Borrando su carpeta (en Mac,
+`AuroraExamSplitter.app`). No instala nada más en el sistema.
+
 **¿Por qué avisa Windows (o macOS) al abrirla?** Porque Aurora no está
 firmada digitalmente, como muchos programas libres: el sistema avisa de
 todo lo descargado que no reconoce. Se abre una vez como se explica en

@@ -38,4 +38,5 @@ def test_sin_recursos_de_terceros():
     # Nothing loaded from other sites (fonts, scripts, styles): the page
     # only talks to GitHub's API, from descargas.js, for the latest release.
     cargados = re.findall(r'<(?:script|link|img)[^>]+(?:src|href)="(https?://[^"]+)"', INDEX)
-    assert cargados == [], cargados
+    ajenos = [url for url in cargados if not url.startswith("https://egmompo.github.io/aurora-exam-splitter/")]
+    assert ajenos == [], ajenos

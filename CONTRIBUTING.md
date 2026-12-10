@@ -198,7 +198,9 @@ macOS bundle's version (`version.bundle_version`, numbers only).
   (`resaltar`: a single thing, which gets «Señálamelo» on its own only
   while it's scrolled out of view -- never what's always on screen, like
   the HUD), or, for cards that can be anywhere on a long screen, a
-  permanent «Señálamelo» that steps through them (`selector`);
+  permanent «Señálamelo» that steps through them (`selector`). Items
+  follow the screen, top to bottom, with the floating boxes (the
+  warnings box, then undo) last;
   an item whose thing isn't on screen in a run is left out (`resaltar`,
   or `mostrarSi` when there's nothing to highlight).
 - The Moodle guides (`GUIAS`) show screenshots from

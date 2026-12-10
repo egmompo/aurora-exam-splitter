@@ -113,8 +113,8 @@ export const AYUDA = {
         selector: `${CORTES.noPortada}, ${CORTES.portada}, ${CORTES.portadaDudosa}, #miniaturas .miniatura.activa.atipico:not(.sin-estudiante), #miniaturas .miniatura.antes-primer-corte`,
       },
       { muestra: "error", texto: "Rojo: más cortes que estudiantes", nombre: "los cortes sobrantes", selector: CORTES.sobrantes },
-      { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente página de ese tipo", resaltar: "#hud" },
       { muestra: "puntos", texto: "Páginas sin avisos: las que oculta el modo de revisión; un clic en la tarjeta las enseña", resaltar: "#miniaturas .hueco" },
+      { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente página de ese tipo", resaltar: "#hud" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
     ],
     atajos: [
@@ -148,6 +148,7 @@ export const AYUDA = {
     elementos: [
       { muestra: "aviso", texto: "Ámbar: el modelo no se ha leído, no coincide con su original, o el que elegiste no es el leído (púlsalo otra vez para confirmarlo)", nombre: "los exámenes en ámbar", selector: MODELOS.dudoso },
       { muestra: "portada", texto: "Los botones de cada examen: uno por modelo y «Sin modelo»", resaltar: "#modelos-examenes .selector-modelo" },
+      { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir al siguiente examen de ese tipo", resaltar: "#hud" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
     ],
     atajos: [{ teclas: ["mod+Z"], texto: "deshace el último cambio" }],
@@ -168,6 +169,8 @@ export const AYUDA = {
     queHacer:
       "Que cada examen quede con su estudiante. Un recuadro azul marca dónde se leyó el nombre (línea continua) y, con la tabla de grupos, el grupo (discontinua); si no hay recuadro, el nombre no se leyó en esa página.",
     elementos: [
+      { muestra: "buscar", texto: "«Ir al examen de…»: busca a un estudiante y salta a su examen", resaltar: ".buscador-alumno" },
+      { muestra: "zoomMas", texto: "Zona del nombre y Cabecera: qué parte de la portada se ve", resaltar: "#barra-zona-nombre" },
       {
         muestra: "aviso",
         texto: "Ámbar: nombre poco seguro, con lo probable que es",
@@ -181,8 +184,7 @@ export const AYUDA = {
         selector: "#asignaciones .miniatura.zona-vacia:not(.sin-estudiante):not(.sin-moodle)",
       },
       { muestra: "error", texto: "Rojo: sin estudiante, o sin ID en la tarea", nombre: "los exámenes en rojo", selector: `${ASIGNACION.sinEstudiante}, ${ASIGNACION.sinMoodle}` },
-      { muestra: "buscar", texto: "«Ir al examen de…»: busca a un estudiante y salta a su examen", resaltar: ".buscador-alumno" },
-      { muestra: "zoomMas", texto: "Zona del nombre y Cabecera: qué parte de la portada se ve", resaltar: "#barra-zona-nombre" },
+      { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir al siguiente examen de ese tipo", resaltar: "#hud" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
     ],
     atajos: [
@@ -215,10 +217,11 @@ export const AYUDA = {
     queHacer:
       "Decide qué páginas del enunciado se quitan, para todos los exámenes a la vez, y qué caras en blanco de las hojas de respuesta.",
     elementos: [
+      { muestra: "examen", texto: "«No quitar ninguna» y «Restaurar la propuesta»: para empezar de cero", nombre: "la barra de la limpieza", selector: "#btn-blancas-ninguna" },
       { muestra: "aviso", texto: "Ámbar: una página con poco escrito, o una del enunciado donde escribe la mayoría", nombre: "lo que está en ámbar", selector: `${LIMPIEZA.dudosas}, #paso-blancas .tarjeta-rol .stat.atipico` },
       { muestra: "interruptor", texto: "El interruptor de cada página: Mantener (azul) o Quitar (rojo)", resaltar: "#paso-blancas .interruptor" },
       { muestra: "pagina", texto: "Con algo escrito: decidirlas todas a la vez, y ordenarlas por lo escrito (más escrito primero, menos, o en el orden del archivo)", nombre: "los botones de las que tienen algo escrito", selector: "#fila-masivo-caras" },
-      { muestra: "examen", texto: "«No quitar ninguna» y «Restaurar la propuesta»: para empezar de cero", nombre: "la barra de la limpieza", selector: "#btn-blancas-ninguna" },
+      { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente página de ese tipo", resaltar: "#hud" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
     ],
     atajos: [
@@ -241,10 +244,10 @@ export const AYUDA = {
       "Revisa el resumen y pulsa «Generar y descargar ZIP». Nada se escribe antes; los ZIP van a la carpeta de descargas del navegador.",
     elementos: [
       { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno", resaltar: "#opciones-descarga" },
-      { muestra: "anterior", texto: "Volver a la pantalla principal: para el siguiente grupo del mismo examen; conserva la tabla de grupos, los originales y lo elegido del enunciado", resaltar: "#btn-pantalla-principal" },
       { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está por revisar", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
-      { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
       { muestra: "pagina", texto: "El informe de lo exportado: una hoja de cálculo con cada examen (estudiante, páginas de origen y quitadas, modelo, cómo se asignó, en qué ZIP está) y los estudiantes sin examen", resaltar: "#btn-informe" },
+      { muestra: "anterior", texto: "Volver a la pantalla principal: para el siguiente grupo del mismo examen; conserva la tabla de grupos, los originales y lo elegido del enunciado", resaltar: "#btn-pantalla-principal" },
+      { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
     ],
     atajos: [],
     problemas: [

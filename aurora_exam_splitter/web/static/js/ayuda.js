@@ -272,8 +272,12 @@ function rellenarPanel(idPaso) {
   actualizarSenalables();
 }
 
-function filaElemento({ muestra, texto, nombre, selector, resaltar, guia }) {
+function filaElemento({ muestra, texto, nombre, selector, resaltar, mostrarSi, guia }) {
   const li = document.createElement("li");
+  // What it points at: the browser suite checks the panel follows the
+  // screen's order.
+  const apunta = selector ?? resaltar ?? mostrarSi;
+  if (apunta) li.dataset.objetivo = apunta;
   const ejemplo = document.createElement("span");
   ejemplo.className = `ayuda-muestra muestra-${muestra}`;
   ejemplo.setAttribute("aria-hidden", "true");

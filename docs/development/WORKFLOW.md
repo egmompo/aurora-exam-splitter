@@ -201,7 +201,9 @@ written on its cover; confirms doubtful ones or picks another with
 
 **The user:** decides which statement pages to remove for every exam at once
 and which blank answer faces go; doubtful pages stay unless removed. A click
-flips a page's switch; «Confirmar» keeps a doubtful page as its switch says.
+flips a page's switch; «Confirmar» keeps a doubtful page as its switch says;
+«Mantener todas» / «Quitar todas» decide every page with something written
+at once (the exceptions are then fixed by their own switches).
 
 **Underneath:** the darkness measured in 2c; if the splits changed, every
 page is re-scored for the new exams (seconds). Thumbnails have their

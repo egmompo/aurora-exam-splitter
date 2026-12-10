@@ -90,7 +90,7 @@ in-memory `AppState` (`web/state.py`).
 | students | search a student | `buscar-alumno.js` | none | none (the plan already loaded) | none |
 | cleaning | open ("Limpieza de los PDF") | `blancas.js` | `GET /api/paginas-blanco` | re-scores (`paginas_en_blanco`) if the splits changed since detection | `paginas_blanco` |
 | cleaning | (cards, magnifier) | `blancas.js` | `GET /api/pagina-contraste/<p>` | `PdfSource.contrast_image` | none |
-| cleaning | click a card or its switch / toolbar | `blancas.js` | `POST /api/paginas-blanco/pagina`, `/api/paginas-blanco/paginas` ("Quitar todas" / "Mantener todas"), `/api/paginas-blanco/tipo`, `/api/paginas-blanco/ninguna`, `/api/paginas-blanco/propuesta` | `BlankPages.set_page`, `set_kind`, `remove_none`, `restore` | `paginas_blanco`; statement choices also in `enunciado_recordado` (the next upload's `BlankPages.carry_kind_choices`) |
+| cleaning | click a card or its switch / toolbar | `blancas.js` | `POST /api/paginas-blanco/pagina`, `/api/paginas-blanco/paginas` ("Quitar todas" / "Mantener todas"), `/api/paginas-blanco/tipo`, `/api/paginas-blanco/ninguna`, `/api/paginas-blanco/propuesta` | `BlankPages.set_page`, `set_pages` (decides them all), `set_kind`, `remove_none`, `restore` | `paginas_blanco`; statement choices also in `enunciado_recordado` (the next upload's `BlankPages.carry_kind_choices`) |
 | confirm | "Generar y descargar ZIP" (with the download options: by model/group, one ZIP or one per part) | `confirmar.js` | `POST /api/confirmar` (`separar_modelo`, `separar_grupo`, `un_zip`), then `GET /api/descargar-zip?n=` per main ZIP (and `/api/descargar-zip-casos-especiales`) | `write_moodle_folders` (per group and/or model, or into their folders of one ZIP), `write_special_cases`, `zip_output`, `PdfSource.extract_range` (skipping removed pages); the report of what was made (`web/informe.informe`) | `zips`, `zip_casos_especiales_path`, `informe`; files in `work_dir` |
 | confirm | «Descargar el informe de lo exportado (.xlsx)» (shown after generating) | `confirmar.js` | `GET /api/descargar-informe` | `web/informe.escribir_xlsx` (written when asked) | none |
 | confirm | back after generating | `confirmar.js` | `POST /api/confirmar/limpiar` | deletes the output folders and ZIPs | both ZIP paths cleared |
@@ -184,7 +184,7 @@ have the details.
 | `explicaciones.js` | splits, models, students, cleaning | the ⓘ on a card's warning line and the box it opens: what the warning means and what to do |
 | `textos-ayuda.js` | all but processing | the help's texts: per screen (`AYUDA`), per card warning (`EXPLICACIONES`) and the Moodle guides (`GUIAS`, with their screenshots in `static/ayuda/`, numbers drawn on them); no logic |
 | `buscar-alumno.js` | students | student search |
-| `blancas.js` | cleaning | the cleaning step: statement roles and their folds of pages, answer-sheet faces (bulk "Por revisar" switch, hidden when there's none; sort by marks), each card with its Mantener/Quitar switch and, when amber, «Confirmar» |
+| `blancas.js` | cleaning | the cleaning step: statement roles and their folds of pages, answer-sheet faces (the bulk "Con algo escrito" switch, deciding every such face, hidden when there's none; sort by marks), each card with its Mantener/Quitar switch and, when amber, «Confirmar» |
 | `confirmar.js` | confirm («Exportar») | summary, generate and download (then the result alone), «Volver a la pantalla principal» (the next group: the course table kept), heartbeat, quit (a closing card) |
 
 ## 4. API routes (*generated*)

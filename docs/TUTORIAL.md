@@ -75,7 +75,7 @@ Los pasos completos están en el
 | Archivo | De dónde | Qué aporta |
 |---|---|---|
 | **Tabla de grupos** | La lista de participantes del curso, exportada con las columnas Nombre, Apellido(s), Número de ID y **Grupos** | Los nombres de los estudiantes y su grupo |
-| **Tabla de la tarea** | La hoja de calificaciones descargada de la tarea | Los identificadores de Moodle para subir los PDF a la tarea |
+| **Tabla de la tarea** | La hoja de calificaciones descargada de la tarea | El ID en la tarea de cada estudiante (su número de participante en ella), para subir los PDF a esa tarea |
 
 Valen `.ods`, `.xlsx`, `.xls` y `.csv`. Si el «Número de ID» viene como
 correo (`198412345@alumnos.universidad.es`), Aurora se queda con lo que va
@@ -328,6 +328,10 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
 
 - **Nombre poco seguro (9 %)** (ámbar, con lo probable que es que sea ese
   estudiante): compara con lo escrito y pulsa **«Confirmar»**, o elige otro.
+- En **rojo**: **«Sin estudiante»** (ningún estudiante para ese examen:
+  elige uno, o irá al ZIP de casos especiales) y **«Sin ID en la tarea»**
+  (el estudiante no está en la tabla de la tarea: su examen irá al ZIP de
+  casos especiales; comprueba que es el correcto).
 - Para cambiarlo, pulsa **«Asignar a…»**: aparecen los sugeridos (con su
   probabilidad) y los estudiantes sin asignar; o escribe parte del nombre o
   del ID, como en un buscador. Uno que ya está en otro examen sale en rojo

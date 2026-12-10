@@ -111,7 +111,10 @@ for users (`## Novedades`, `## Correcciones`), one line per paragraph:
 git tag -a vX.Y.Z -F notas.md --cleanup=verbatim   # verbatim keeps the "#" headings
 ```
 
-Bump `version` in `pyproject.toml` to match.
+Bump `version` in `pyproject.toml` to match: it's what a run from source
+shows. A build shows the tag instead: `build.yml` writes it into
+`aurora_exam_splitter/_version.py` for the "Acerca de" dialog and the
+macOS bundle's version (`version.bundle_version`, numbers only).
 
 ## Code conventions
 
@@ -119,6 +122,11 @@ Bump `version` in `pyproject.toml` to match.
   no I/O at all (unit-test it directly); `exporter.py` is the only module
   that writes output, and only after the user confirms.
 - Comments explain **why**, not who decided it or when.
+- Each document is written for its own reader: README and the tutorial
+  for users, `docs/development/` for developers understanding the app,
+  this file for those changing it. Conventions -- including how the docs
+  themselves are written -- live here; a document gives the reasons for
+  the app's behaviour, not the history of how they were reached.
 - Frontend: native ES modules in `aurora_exam_splitter/web/static/js/`,
   no framework, no build step; imports stay acyclic; export only what
   another module imports.

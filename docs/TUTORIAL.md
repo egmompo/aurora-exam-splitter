@@ -128,12 +128,42 @@ estos mismos pasos en la ayuda. Si tu Moodle se ve distinto, busca
 
 ### Qué obtienes según lo que cargues
 
-| Cargas | Aurora… | El ZIP contiene |
-|---|---|---|
-| Solo el PDF | solo separa los exámenes | `0001.pdf`, `0002.pdf`… en el orden del escaneo |
-| + la tabla de grupos | lee los nombres | un PDF por estudiante, `Nombre Apellidos_ID.pdf`, que al final puedes separar en una carpeta por grupo |
-| + la tabla de la tarea | lee los nombres | carpetas listas para la subida masiva a la tarea de Moodle |
-| + las dos | lee los nombres y el grupo escrito | lo anterior; al final eliges si separarlo por grupo, en un ZIP por grupo o en uno solo |
+<table>
+  <thead>
+    <tr>
+      <th colspan="3">Cargas</th>
+      <th rowspan="2">Aurora…</th>
+      <th rowspan="2">El ZIP contiene</th>
+    </tr>
+    <tr>
+      <th>PDF escaneado</th>
+      <th>Tabla de grupos</th>
+      <th>Tabla de la tarea</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center">✓</td><td align="center">—</td><td align="center">—</td>
+      <td>solo separa los exámenes</td>
+      <td><code>0001.pdf</code>, <code>0002.pdf</code>… en el orden del escaneo</td>
+    </tr>
+    <tr>
+      <td align="center">✓</td><td align="center">✓</td><td align="center">—</td>
+      <td>lee los nombres</td>
+      <td>un PDF por estudiante, <code>Nombre Apellidos_ID.pdf</code>, que al final puedes separar en una carpeta por grupo</td>
+    </tr>
+    <tr>
+      <td align="center">✓</td><td align="center">—</td><td align="center">✓</td>
+      <td>lee los nombres</td>
+      <td>carpetas listas para la subida masiva a la tarea de Moodle</td>
+    </tr>
+    <tr>
+      <td align="center">✓</td><td align="center">✓</td><td align="center">✓</td>
+      <td>lee los nombres y el grupo escrito</td>
+      <td>carpetas listas para la subida masiva; al final eliges si separarlas por grupo, en un ZIP por grupo o en uno solo</td>
+    </tr>
+  </tbody>
+</table>
 
 ### Otros archivos (opcionales, en «Más opciones»)
 

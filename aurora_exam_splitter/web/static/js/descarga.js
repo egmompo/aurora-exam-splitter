@@ -1,0 +1,304 @@
+// Exportar: how the download is arranged -- the levels as chips joined by
+// «›» switches, the «Sin usar» box, the tree of what will be made and its
+// two notices (Moodle, how many ZIPs and how big). The server lays it all
+// out (POST /api/vista-descarga, web/exportacion.py: the same layout the
+// export writes), so this module only draws it and sends the user's changes.
+// The arrangement lasts for the run: kept for the next group, gone when the
+// app starts again.
+
+import { estado, llamarApi } from "./estado.js";
+import { conExplicacion } from "./explicaciones.js";
+import { textoConIcono } from "./iconos.js";
+
+let alCambiar = () => {};
+
+// "grupo", "grupo y modelo", "grupo, modelo y estudiante".
+function enumerar(palabras) {
+  return palabras.length > 1 ? `${palabras.slice(0, -1).join(", ")} y ${palabras.at(-1)}` : palabras[0] ?? "";
+}
+
+function titulo(nivel) {
+  return estado.vistaDescarga.niveles[nivel]?.titulo ?? nivel;
+}
+
+// What a switch does: one ZIP, or one per everything on its left.
+function textoCorte(k) {
+  const orden = estado.vistaDescarga.estructura.orden;
+  return k === 0 ? "un solo ZIP" : `un ZIP por cada ${enumerar(orden.slice(0, k).map((n) => titulo(n).toLowerCase()))}`;
+}
+
+function megas(bytes) {
+  const mb = bytes / 1e6;
+  return mb < 1 ? "menos de 1 MB" : `${mb < 10 ? mb.toFixed(1).replace(".", ",") : Math.round(mb)} MB`;
+}
+
+// The arrangement the screen shows, as the server sent it back.
+function actual() {
+  const { orden, sin_usar: sinUsar, corte } = estado.vistaDescarga.estructura;
+  return { orden: [...orden], sin_usar: [...sinUsar], corte };
+}
+
+// A change: the server lays it out again; the screen follows.
+async function cambiar(nueva) {
+  estado.estructura = nueva;
+  await cargarVista();
+  alCambiar();
+}
+
+async function cargarVista() {
+  const resultado = await llamarApi("/api/vista-descarga", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ estructura: estado.estructura }),
+  });
+  estado.vistaDescarga = resultado;
+  estado.estructura = resultado.estructura; // as made valid for this run
+  dibujar();
+}
+
+// `nivel` to position `i` of the levels used (from «Sin usar» or another place).
+function moverA(nivel, i) {
+  const e = actual();
+  const desde = e.orden.indexOf(nivel);
+  e.sin_usar = e.sin_usar.filter((n) => n !== nivel);
+  if (desde >= 0) {
+    e.orden.splice(desde, 1);
+    if (desde < i) i -= 1;
+  }
+  e.orden.splice(Math.max(0, Math.min(i, e.orden.length)), 0, nivel);
+  return cambiar(e);
+}
+
+function aSinUsar(nivel) {
+  const e = actual();
+  e.orden = e.orden.filter((n) => n !== nivel);
+  if (!e.sin_usar.includes(nivel)) e.sin_usar.push(nivel);
+  return cambiar(e); // the server keeps the ZIP point within the levels left
+}
+
+function ficha(nivel, enUso) {
+  const { titulo: nombre, n } = estado.vistaDescarga.niveles[nivel];
+  const el = document.createElement("span");
+  el.className = "ficha-nivel";
+  el.dataset.nivel = nivel;
+  el.draggable = true;
+  el.tabIndex = 0;
+  el.textContent = nombre;
+  if (enUso && n != null) {
+    const cuenta = document.createElement("span");
+    cuenta.className = "cuenta-nivel";
+    cuenta.textContent = ` · ${n}`;
+    el.append(cuenta);
+  }
+  el.setAttribute(
+    "aria-label",
+    enUso
+      ? `${nombre}: ${n} carpeta${n === 1 ? "" : "s"}. Flechas para moverla, Suprimir para no usarla.`
+      : `${nombre}, sin usar. Intro para usarla.`,
+  );
+  el.addEventListener("dragstart", (ev) => {
+    estado.nivelArrastrado = nivel;
+    ev.dataTransfer.effectAllowed = "move";
+    ev.dataTransfer.setData("text/plain", nivel);
+  });
+  el.addEventListener("dragend", () => (estado.nivelArrastrado = null));
+  el.addEventListener("keydown", (ev) => {
+    const orden = estado.vistaDescarga.estructura.orden;
+    const i = orden.indexOf(nivel);
+    let accion = null;
+    if (enUso && ev.key === "ArrowLeft" && i > 0) accion = () => moverA(nivel, i - 1);
+    else if (enUso && ev.key === "ArrowRight" && i < orden.length - 1) accion = () => moverA(nivel, i + 2);
+    else if (enUso && (ev.key === "Delete" || ev.key === "Backspace")) accion = () => aSinUsar(nivel);
+    else if (!enUso && (ev.key === "Enter" || ev.key === " ")) accion = () => moverA(nivel, orden.length);
+    if (!accion) return;
+    ev.preventDefault();
+    accion().then(() => document.querySelector(`.ficha-nivel[data-nivel="${nivel}"]`)?.focus());
+  });
+  return el;
+}
+
+// The «›» before level number k: on, it reads «un ZIP por cada…» under it.
+function interruptor(k) {
+  const encendido = estado.vistaDescarga.estructura.corte === k;
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "interruptor-zip" + (encendido ? " encendido" : "");
+  boton.setAttribute("aria-pressed", String(encendido));
+  boton.setAttribute("aria-label", textoCorte(k));
+  boton.title = textoCorte(k);
+  boton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  const etiqueta = document.createElement("span");
+  etiqueta.className = "etiqueta-interruptor";
+  etiqueta.textContent = textoCorte(k);
+  boton.append(etiqueta);
+  boton.addEventListener("click", () => {
+    if (encendido) return;
+    const e = actual();
+    e.corte = k;
+    cambiar(e);
+  });
+  return boton;
+}
+
+// Where a drop over the row lands: before the first chip whose middle is
+// right of the pointer.
+function posicionEnFila(x) {
+  const fichas = [...document.querySelectorAll("#fila-niveles .ficha-nivel")];
+  const i = fichas.findIndex((f) => {
+    const r = f.getBoundingClientRect();
+    return x < r.left + r.width / 2;
+  });
+  return i < 0 ? fichas.length : i;
+}
+
+// Firefox only accepts a drop where the drag was accepted on entering:
+// both dragenter and dragover are cancelled.
+function aceptarArrastre(zona, alSoltar) {
+  const acepta = (ev) => {
+    if (!estado.nivelArrastrado) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = "move";
+    zona.classList.add("arrastrando-encima");
+  };
+  zona.addEventListener("dragenter", acepta);
+  zona.addEventListener("dragover", acepta);
+  zona.addEventListener("dragleave", (ev) => {
+    if (!zona.contains(ev.relatedTarget)) zona.classList.remove("arrastrando-encima");
+  });
+  zona.addEventListener("drop", (ev) => {
+    ev.preventDefault();
+    zona.classList.remove("arrastrando-encima");
+    const nivel = estado.nivelArrastrado;
+    estado.nivelArrastrado = null;
+    if (nivel) alSoltar(nivel, ev);
+  });
+}
+
+function dibujarFichas() {
+  const { orden, sin_usar: sinUsar } = estado.vistaDescarga.estructura;
+  const hayNiveles = orden.length + sinUsar.length > 0;
+  document.getElementById("editor-niveles").classList.toggle("oculto", !hayNiveles);
+  document.getElementById("btn-estructura-inicial").classList.toggle("oculto", !hayNiveles);
+  const fila = document.getElementById("fila-niveles");
+  const piezas = [];
+  orden.forEach((nivel, k) => piezas.push(interruptor(k), ficha(nivel, true)));
+  // One more after the last level -- a ZIP per model, PDFs loose inside --
+  // unless it's «Estudiante» (a ZIP per student: web/exportacion.py corte_maximo).
+  if (orden.length > 0 && orden.at(-1) !== "estudiante") piezas.push(interruptor(orden.length));
+  fila.replaceChildren(...piezas);
+  const caja = document.getElementById("sin-usar");
+  caja.replaceChildren(...sinUsar.map((n) => ficha(n, false)));
+  if (sinUsar.length === 0) {
+    const vacia = document.createElement("span");
+    vacia.className = "nota-ayuda";
+    vacia.textContent = "Arrastra aquí una ficha para no separar por ella";
+    caja.append(vacia);
+  }
+}
+
+// A folder of the tree: open along the first path, so one example shows
+// whole; the rest folded.
+function nodo(n, abierto) {
+  if (!n.hijos) {
+    const hoja = document.createElement("li");
+    hoja.className = "archivo-arbol";
+    hoja.textContent = n.nombre;
+    return hoja;
+  }
+  const li = document.createElement("li");
+  const carpeta = document.createElement("details");
+  carpeta.open = abierto;
+  const resumen = document.createElement("summary");
+  resumen.textContent = n.nombre;
+  const cuenta = document.createElement("span");
+  cuenta.className = "cuenta-arbol";
+  cuenta.textContent = ` · ${n.n} PDF`;
+  resumen.append(cuenta);
+  const lista = document.createElement("ul");
+  lista.append(...n.hijos.map((h, i) => nodo(h, abierto && i === 0)));
+  carpeta.append(resumen, lista);
+  li.append(carpeta);
+  return li;
+}
+
+function dibujarArbol() {
+  const arbol = document.getElementById("arbol-descarga");
+  arbol.replaceChildren(
+    ...estado.vistaDescarga.zips.map((z, i) => {
+      const zip = nodo({ nombre: z.nombre, n: z.archivos, hijos: z.arbol }, i === 0);
+      zip.classList.add("zip-arbol");
+      zip.querySelector("summary .cuenta-arbol").textContent = ` · ${z.archivos} PDF · unos ${megas(z.tamano)}`;
+      return zip;
+    }),
+  );
+  const lista = document.createElement("ul");
+  lista.append(...arbol.children);
+  arbol.replaceChildren(lista);
+}
+
+function dibujarAvisos() {
+  const { zips, moodle } = estado.vistaDescarga;
+  const varios = zips.length > 1;
+  const avisoMoodle = document.getElementById("aviso-moodle");
+  avisoMoodle.className = "aviso-descarga";
+  if (moodle === "lista") {
+    avisoMoodle.classList.add("bien");
+    textoConIcono(avisoMoodle, varios ? "Listos para subir a Moodle, cada ZIP por separado" : "Listo para subir a Moodle", "hecho");
+    conExplicacion(avisoMoodle, "descarga-moodle");
+  } else if (moodle === "sin-estudiante") {
+    avisoMoodle.classList.add("revisar");
+    textoConIcono(avisoMoodle, `Para corregir: Moodle no reconocerá ${varios ? "estos ZIP" : "este ZIP"}, porque no hay una carpeta por estudiante.`, "alumno");
+    const volver = document.createElement("button");
+    volver.type = "button";
+    volver.className = "btn-enlace";
+    volver.textContent = "Volver a poner «Estudiante» al final";
+    volver.addEventListener("click", () => moverA("estudiante", estado.vistaDescarga.estructura.orden.length));
+    avisoMoodle.append(" ", volver);
+    conExplicacion(avisoMoodle, "descarga-sin-estudiante");
+  } else {
+    avisoMoodle.classList.add("info-simple");
+    textoConIcono(avisoMoodle, "Para corregir: sin la tabla de la tarea, no hay nada que subir a Moodle", "idMoodle");
+    conExplicacion(avisoMoodle, "descarga-sin-tabla");
+  }
+
+  const tamanos = zips.map((z) => z.tamano);
+  const menor = Math.min(...tamanos);
+  const mayor = Math.max(...tamanos);
+  const avisoTamano = document.getElementById("aviso-tamano");
+  textoConIcono(
+    avisoTamano,
+    !varios
+      ? `1 ZIP, de unos ${megas(mayor)}`
+      : megas(menor) === megas(mayor)
+      ? `${zips.length} ZIP, de unos ${megas(mayor)} cada uno`
+      : `${zips.length} ZIP, de entre ${megas(menor).replace(" MB", "")} y ${megas(mayor)} cada uno`,
+    "examen",
+  );
+  conExplicacion(avisoTamano, "descarga-tamano");
+}
+
+function dibujar() {
+  dibujarFichas();
+  dibujarArbol();
+  dibujarAvisos();
+}
+
+// The screen as the arrangement is now (the default the first time; the
+// one left last, for the next group).
+export async function prepararDescarga() {
+  await cargarVista();
+}
+
+// How many main ZIPs the arrangement makes.
+export function numeroDeZips() {
+  return estado.vistaDescarga?.zips.length ?? 1;
+}
+
+// Once: the drop zones and «Como al principio». `cambio` runs after every
+// change (confirmar.js: ZIPs already made no longer match it).
+export function configurarDescarga(cambio) {
+  alCambiar = cambio;
+  aceptarArrastre(document.getElementById("fila-niveles"), (nivel, ev) => moverA(nivel, posicionEnFila(ev.clientX)));
+  aceptarArrastre(document.getElementById("sin-usar"), (nivel) => aSinUsar(nivel));
+  document.getElementById("btn-estructura-inicial").addEventListener("click", () => cambiar(null));
+}

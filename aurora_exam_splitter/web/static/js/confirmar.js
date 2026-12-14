@@ -2,153 +2,35 @@
 
 import { renderizarAsignacion } from "./asignacion.js";
 import { desplazarHasta } from "./avisos.js";
-import { contarExamenes, conNombres, estado, hayModelos, llamarApi } from "./estado.js";
+import { contarExamenes, conNombres, estado, llamarApi } from "./estado.js";
 import { mostrarPaso } from "./pasos.js";
 import { vaciarCampo, vaciarEscaneos } from "./subir.js";
 import { preguntar } from "./dialogo.js";
-import { CLAVES, guardar, leerObjeto } from "./configuracion.js";
+import { configurarDescarga, numeroDeZips, prepararDescarga } from "./descarga.js";
 
 // ---------------------------------------------------------------------------
 // Paso 5: confirmar (genera las carpetas y el ZIP en un único paso)
 // ---------------------------------------------------------------------------
 
-// "C · Modelo A": a main ZIP's label, its group and/or model.
-function etiquetaZip(grupo, modelo) {
-  return [grupo, modelo].filter(Boolean).join(" · ");
-}
-
-// What makes one ZIP: "por grupo y modelo" / "por grupo" / "por modelo".
-function criterioZips(porGrupo, porModelo) {
-  return porGrupo && porModelo ? "por grupo y modelo" : porGrupo ? "por grupo" : "por modelo";
-}
-
-// The main ZIPs (or the single ZIP's folders) these options make, as
-// [label, PDFs], in the server's order: the server works them out
-// (web/exportacion.py, in every plan response), so the preview can't drift
-// from what's generated. Exams going to the special cases aren't counted.
-function zipsPrevistos(porGrupo, porModelo) {
-  const clave = (porGrupo ? "g" : "") + (porModelo ? "m" : "");
-  return (estado.plan.previstos?.[clave] ?? []).map(({ grupo, modelo, n }) => [etiquetaZip(grupo, modelo), n]);
-}
-
-// Every PDF the main ZIPs get, however they're split.
-function totalPrevisto() {
-  return zipsPrevistos(false, false).reduce((suma, [, n]) => suma + n, 0);
-}
-
-// The download options: split by model and/or
-// group, and one ZIP per part (each ready for Moodle) or a single ZIP with
-// a folder per part (for grading). A setting (configuracion.js): the
-// factory one unless changed.
-function opcionesGuardadas() {
-  return leerObjeto(CLAVES.opcionesDescarga);
-}
-
-// What the confirm screen's options say, counting only what applies:
-// models need two models or more, groups the course table's groups.
-function opcionesDescarga() {
-  const conModelos = hayModelos();
-  const hayGrupos = Boolean(estado.plan.con_grupos);
-  return {
-    hayModelos: conModelos,
-    hayGrupos,
-    porModelo: conModelos && document.getElementById("check-separar-modelo").checked,
-    porGrupo: hayGrupos && document.getElementById("check-separar-grupo").checked,
-    // Only Moodle's bulk upload wants a ZIP per part: otherwise always one.
-    unZip: estado.plan.salida !== "moodle" || document.getElementById("radio-un-zip").checked,
-  };
-}
-
-// The options box: only with models or groups, only the rows that apply,
-// as last chosen.
-function prepararOpcionesDescarga() {
-  const { hayModelos, hayGrupos } = opcionesDescarga();
-  const guardadas = opcionesGuardadas();
-  document.getElementById("opciones-descarga").classList.toggle("oculto", !(hayModelos || hayGrupos));
-  document.getElementById("fila-separar-modelo").classList.toggle("oculto", !hayModelos);
-  document.getElementById("fila-separar-grupo").classList.toggle("oculto", !hayGrupos);
-  const { fabrica } = estado;
-  document.getElementById("check-separar-modelo").checked = guardadas.porModelo ?? fabrica.separar_por_modelo;
-  document.getElementById("check-separar-grupo").checked = guardadas.porGrupo ?? fabrica.separar_por_grupo;
-  const unZip = guardadas.unZip ?? fabrica.un_solo_zip;
-  document.getElementById(unZip ? "radio-un-zip" : "radio-varios-zips").checked = true;
-}
-
-// A change of option after generating: the ZIPs made no longer match it,
-// so they go (server and screen) and the button generates again. (And the
-// report's link, shown after generating.)
+// After generating, a change of arrangement: the ZIPs made no longer match
+// it, so they go (server and screen) and the button generates again. (And
+// the report's link, shown after generating.)
 export function configurarOpcionesDescarga() {
   document.getElementById("btn-informe").addEventListener("click", () => descargar("/api/descargar-informe"));
-  ["check-separar-modelo", "check-separar-grupo", "radio-varios-zips", "radio-un-zip"].forEach((id) => {
-    document.getElementById(id).addEventListener("change", async () => {
-      const { porModelo, porGrupo, unZip } = opcionesDescarga();
-      guardar(CLAVES.opcionesDescarga, { porModelo, porGrupo, unZip });
-      if (estado.zipGenerado) {
-        await limpiarSalidaConfirmada();
-        document.getElementById("resumen-confirmar").textContent = "";
-        mostrarDescargas(false);
-      }
-      renderizarResumenConfirmar();
-    });
+  configurarDescarga(async () => {
+    if (estado.zipGenerado) {
+      await limpiarSalidaConfirmada();
+      document.getElementById("resumen-confirmar").textContent = "";
+      mostrarDescargas(false);
+    }
+    renderizarResumenConfirmar();
   });
 }
 
-// What's about to be generated, from the options: the ZIPs (or the single
-// ZIP's folders), the special cases, and the button's label.
+// What goes apart (the special cases) and the button's label.
 function renderizarResumenConfirmar() {
-  const { porModelo, porGrupo, unZip } = opcionesDescarga();
-  const lotes = porModelo || porGrupo ? zipsPrevistos(porGrupo, porModelo) : [];
-  const unSolo = unZip && lotes.length > 1;
   const aMoodle = estado.plan.salida === "moodle";
-  // The two formats name what's split: "por
-  // cada grupo", "por cada modelo", or "por cada grupo y modelo".
-  const cada = porGrupo && porModelo ? "grupo y modelo" : porGrupo ? "grupo" : "modelo";
-  document.getElementById("texto-varios-zips").textContent = `Un ZIP por cada ${cada}, listo para subir a Moodle`;
-  document.getElementById("texto-un-zip").textContent = `Un único ZIP con una carpeta por cada ${cada}, listo para corregir`;
-  document.getElementById("fila-formato-zip").classList.toggle("oculto", lotes.length < 2 || !aMoodle);
   document.getElementById("fila-guia-subir").classList.toggle("oculto", !aMoodle);
-  const textoZips = document.getElementById("texto-zips-confirmar");
-  if (!aMoodle) {
-    // One ZIP of PDFs: numbered, or named after each student.
-    const n = totalPrevisto();
-    const fuerte = document.createElement("strong");
-    fuerte.textContent = n;
-    textoZips.replaceChildren(
-      "Se generará un archivo .zip con ",
-      fuerte,
-      conNombres()
-        ? ` PDF, uno por estudiante («Nombre Apellidos_ID.pdf»)`
-        : ` ${n === 1 ? "examen numerado" : "exámenes numerados"} (0001.pdf, 0002.pdf…, en el orden del escaneo)`,
-    );
-    if (lotes.length >= 2) {
-      textoZips.append(`, en una carpeta ${criterioZips(porGrupo, porModelo)}: `);
-      lotes.forEach(([etiqueta, k], i) => {
-        const nombre = document.createElement("strong");
-        nombre.textContent = etiqueta;
-        textoZips.append(i === 0 ? "" : i === lotes.length - 1 ? " y " : ", ", nombre, ` (${k})`);
-      });
-    }
-    textoZips.append(".");
-  } else if (lotes.length >= 2) {
-    textoZips.replaceChildren(
-      unSolo
-        ? `Se generará un solo ZIP con una carpeta ${criterioZips(porGrupo, porModelo)}, para corregir (dentro, cada estudiante conserva su carpeta de Moodle): `
-        : `Se generará un ZIP ${criterioZips(porGrupo, porModelo)}, listos para subir a Moodle: `,
-    );
-    lotes.forEach(([etiqueta, n], i) => {
-      const fuerte = document.createElement("strong");
-      fuerte.textContent = etiqueta;
-      textoZips.append(i === 0 ? "" : i === lotes.length - 1 ? " y " : ", ", fuerte, ` (${n})`);
-    });
-    textoZips.append(".");
-  } else {
-    const fuerte = document.createElement("strong");
-    const n = totalPrevisto();
-    fuerte.textContent = n;
-    textoZips.replaceChildren(
-      "Se generará un archivo .zip con ", fuerte, n === 1 ? " carpeta lista para subir a Moodle." : " carpetas listas para subir a Moodle.",
-    );
-  }
 
   // Last-checkpoint summary of exactly what's about to happen to the
   // silently-droppable cases, from data already in estado.plan.
@@ -167,17 +49,16 @@ function renderizarResumenConfirmar() {
   } else {
     avisoPrevio.classList.add("oculto");
   }
-  const variosZips = numEspeciales > 0 || (lotes.length >= 2 && !unSolo);
-  // Once generated, the result says what was made: the preview ("Se
-  // generará…") and the pages to remove would repeat it in another tense.
+  const variosZips = numEspeciales > 0 || numeroDeZips() > 1;
+  // Once generated, the result says what was made: the pages to remove
+  // would repeat it in another tense.
   document.getElementById("paso-confirmar").classList.toggle("generado", estado.zipGenerado);
   document.getElementById("btn-confirmar").textContent = estado.zipGenerado
     ? (variosZips ? "Descargar los ZIP de nuevo" : "Descargar ZIP de nuevo")
     : (variosZips ? "Generar y descargar los ZIP" : "Generar y descargar ZIP");
 }
 
-export function irAConfirmar() {
-  prepararOpcionesDescarga();
+export async function irAConfirmar() {
   const avisoQuitadas = document.getElementById("aviso-paginas-quitadas");
   const quitadas = estado.quitarPaginas ? (estado.paginasBlanco?.num_quitadas ?? 0) : 0;
   // Removing the covers is the one removal of pages with writing on them
@@ -238,6 +119,11 @@ export function irAConfirmar() {
   mostrarDescargas(false);
   document.getElementById("mensaje-confirmar").textContent = "";
   document.getElementById("rueda-confirmar").classList.remove("visible");
+  try {
+    await prepararDescarga();
+  } catch (error) {
+    document.getElementById("mensaje-confirmar").textContent = error.message;
+  }
   renderizarResumenConfirmar();
 
   mostrarPaso("paso-confirmar");
@@ -271,37 +157,17 @@ export async function confirmarCreacion() {
   document.getElementById("rueda-confirmar").classList.add("visible");
 
   try {
-    const opciones = opcionesDescarga();
     const resultado = await llamarApi("/api/confirmar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        separar_modelo: opciones.porModelo,
-        separar_grupo: opciones.porGrupo,
-        un_zip: opciones.unZip,
-      }),
+      body: JSON.stringify({ estructura: estado.estructura }),
     });
     estado.zips = resultado.zips;
-    const porGrupo = resultado.zips.some((z) => z.grupo) || resultado.carpetas.some((c) => c.grupo);
-    const porModelo = resultado.zips.some((z) => z.modelo) || resultado.carpetas.some((c) => c.modelo);
-    const carpetas = (n) => `${n} carpeta${n === 1 ? "" : "s"}`;
-    const pdfs = (n) => `${n} PDF`;
+    const n = resultado.num_pdf;
     resumen.textContent =
-      resultado.salida !== "moodle"
-        ? `Se generó un ZIP con ${pdfs(resultado.num_carpetas_creadas)}` +
-          (resultado.carpetas.length > 0
-            ? `, en una carpeta ${criterioZips(porGrupo, porModelo)} (` +
-              resultado.carpetas.map((c) => `${etiquetaZip(c.grupo, c.modelo)}: ${c.num_carpetas}`).join("; ") + ")."
-            : ".")
-        : resultado.carpetas.length > 0
-        ? `Se generó un ZIP con ${carpetas(resultado.num_carpetas_creadas)}, en una carpeta ${criterioZips(porGrupo, porModelo)} (` +
-          resultado.carpetas.map((c) => `${etiquetaZip(c.grupo, c.modelo)}: ${c.num_carpetas}`).join("; ") +
-          "), para corregir."
-        : resultado.zips.length > 1
-        ? `Se generaron ${resultado.zips.length} ZIP, uno ${criterioZips(porGrupo, porModelo)} (` +
-          resultado.zips.map((z) => `${etiquetaZip(z.grupo, z.modelo)}: ${z.num_carpetas} carpeta${z.num_carpetas === 1 ? "" : "s"}`).join("; ") +
-          "), listos para subir a Moodle."
-        : `Se generó un ZIP con ${resultado.num_carpetas_creadas} carpeta${resultado.num_carpetas_creadas === 1 ? "" : "s"}, listo para subir a Moodle.`;
+      resultado.zips.length > 1
+        ? `Se generaron ${resultado.zips.length} ZIP con ${n} PDF en total.`
+        : `Se generó un ZIP con ${n} PDF.`;
     if (resultado.num_casos_especiales > 0) {
       const n = resultado.num_casos_especiales;
       resumen.textContent += ` Además, ${n} caso${n === 1 ? "" : "s"} especial${n === 1 ? "" : "es"} se export${n === 1 ? "ó" : "aron"} por separado.`;

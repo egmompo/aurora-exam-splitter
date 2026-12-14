@@ -214,18 +214,21 @@ a note «Como en el PDF anterior»; the cover's removal is asked every time.
 
 ## Exportar (the confirm step)
 
-**The user:** chooses how to organise the download and presses "Generar y
+**The user:** arranges the download -- the levels (group, model, student)
+as chips in folder order, some left in «Sin usar», a «›» switched on for
+one ZIP per combination of the levels on its left -- and presses "Generar y
 descargar ZIP". Afterwards, "Descargar el informe de lo exportado (.xlsx)"
 gives the report, as a separate download.
 
 **Underneath:**
-- The summary before generating ("Se generará un ZIP por modelo…") comes
-  from the server, from the very function that splits the export into ZIPs,
-  for every choice of the options: it can't differ from what is made.
+- The tree and the notices before generating come from the server, from
+  the very function that lays the export out (each exam's ZIP and path):
+  it can't differ from what is made. Each ZIP keeps the whole path from the
+  top. Files are `<ID>-<initials>.pdf` (numbered without names), in the
+  student's Moodle folder when «Estudiante» is used.
 - Only now is anything written: each exam's pages are copied from the
   (joined) PDF, without the removed pages and with the turned ones upright,
-  into folders or files named for Moodle, per student, or numbered; then
-  zipped.
+  to its path; then each ZIP is zipped.
 - Exams without a student (or, for Moodle, without an «ID en la tarea»)
   go to a separate "casos especiales" ZIP, named `00-…` so they sort first:
   the student's name, or the exam's first page in its own scanned file.

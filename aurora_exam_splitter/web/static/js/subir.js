@@ -358,12 +358,15 @@ export function configurarZonasPdf() {
 
 // A file dropped just outside a box would otherwise be handled by the
 // browser itself -- an .xlsx silently downloaded, a PDF opened in the tab
-// -- so it looks like the drop "didn't catch". Swallow drops anywhere else
-// on the page; the boxes handle their own (and stop propagation).
+// -- so it looks like the drop "didn't catch". Swallow file drops anywhere
+// else on the page; the boxes handle their own (and stop propagation).
+// Only files: a chip dragged within the page (Exportar's levels,
+// descarga.js) has its own drop zones, which this must not overrule.
 export function evitarSoltarFueraDeLasZonas() {
   for (const tipo of ["dragover", "drop"]) {
     window.addEventListener(tipo, (ev) => {
-      if (!ev.target.closest?.(".dropzone")) {
+      const archivos = [...(ev.dataTransfer?.types ?? [])].includes("Files");
+      if (archivos && !ev.target.closest?.(".dropzone")) {
         ev.preventDefault();
         if (ev.dataTransfer) ev.dataTransfer.dropEffect = "none";
       }

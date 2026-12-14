@@ -3,7 +3,7 @@ import zipfile
 import pymupdf
 import pytest
 
-from aurora_exam_splitter.core.exporter import write_moodle_folders, write_special_cases, zip_output
+from aurora_exam_splitter.core.exporter import write_exam_pdfs, write_special_cases, zip_output
 from aurora_exam_splitter.core.roster import Student
 from aurora_exam_splitter.core.split_plan import ExamAssignment, UnassignedSplit
 
@@ -25,52 +25,13 @@ def _open(path):
     return PdfSource(path)
 
 
-def test_write_moodle_folders_creates_expected_structure(tiny_pdf, tmp_path):
-    assignments = [
-        ExamAssignment(
-            student=Student(id_alumno="111", nombre="Ana Garcia"),
-            start_page=0,
-            end_page=2,
-            id_moodle="9001",
-        ),
-        ExamAssignment(
-            student=Student(id_alumno="222", nombre="Luis Perez"),
-            start_page=2,
-            end_page=4,
-            id_moodle=None,  # should be skipped
-        ),
-    ]
-    out_dir = tmp_path / "carpetas_para_moodle"
-
+def test_write_exam_pdfs_writes_each_exam_at_its_path(tiny_pdf, tmp_path):
+    destino = tmp_path / "salida" / "Grupo A" / "Curie Marie_9001_assignsubmission_file" / "111-MC.pdf"
     with _open(tiny_pdf) as pdf:
-        written = write_moodle_folders(assignments, pdf, out_dir)
-
-    assert len(written) == 1
-    expected_folder = out_dir / "Ana Garcia_9001_assignsubmission_file"
-    assert expected_folder.is_dir()
-    assert (expected_folder / "111.pdf").is_file()
-    assert not (out_dir / "Luis Perez_assignsubmission_file").exists()
-
-
-def test_an_underscore_in_the_name_never_reaches_the_moodle_folder(tiny_pdf, tmp_path):
-    # Moodle reads the participant id as the folder name's second '_' piece:
-    # "Marie_Sklodowska Curie_9001_..." would read "Sklodowska Curie" as the id and skip it.
-    assignments = [
-        ExamAssignment(
-            student=Student(id_alumno="111", nombre="Marie_Sklodowska  Curie"),
-            start_page=0,
-            end_page=2,
-            id_moodle="9001",
-        )
-    ]
-    out_dir = tmp_path / "carpetas_para_moodle"
-
-    with _open(tiny_pdf) as pdf:
-        written = write_moodle_folders(assignments, pdf, out_dir)
-
-    carpeta = written[0].parent.name
-    assert carpeta == "Marie Sklodowska Curie_9001_assignsubmission_file"
-    assert carpeta.split("_")[1] == "9001"
+        written = write_exam_pdfs([(0, 2, destino)], pdf)
+    assert written == [destino] and destino.is_file()
+    with pymupdf.open(destino) as d:
+        assert d.page_count == 2
 
 
 def test_write_special_cases_exports_missing_moodle_id_by_name(tiny_pdf, tmp_path):
@@ -79,7 +40,7 @@ def test_write_special_cases_exports_missing_moodle_id_by_name(tiny_pdf, tmp_pat
             student=Student(id_alumno="222", nombre="Luis Perez"),
             start_page=2,
             end_page=4,
-            id_moodle=None,  # write_moodle_folders would silently skip this one
+            id_moodle=None,  # the Moodle export leaves this one out
         ),
     ]
     out_dir = tmp_path / "casos_especiales"
@@ -109,7 +70,7 @@ def test_write_special_cases_ignores_fully_resolved_assignments(tiny_pdf, tmp_pa
             student=Student(id_alumno="111", nombre="Ana Garcia"),
             start_page=0,
             end_page=2,
-            id_moodle="9001",  # has everything -- write_moodle_folders handles this one
+            id_moodle="9001",  # has everything -- the Moodle export takes this one
         ),
     ]
     out_dir = tmp_path / "casos_especiales"
@@ -147,11 +108,10 @@ def test_skipped_pages_are_left_out_and_the_rest_keep_their_order(tmp_path):
         doc.new_page().insert_text((72, 72), f"pagina {n}")
     doc.save(path)
     doc.close()
-    alumno = ExamAssignment(Student("1", "Ana Garcia"), start_page=0, end_page=6, id_moodle="9")
     sin_moodle = ExamAssignment(Student("2", "Luis Perez"), start_page=6, end_page=8, id_moodle=None)
 
     with _open(path) as pdf:
-        [moodle] = write_moodle_folders([alumno], pdf, tmp_path / "m", skip={1, 3, 4})
+        [moodle] = write_exam_pdfs([(0, 6, tmp_path / "m" / "1.pdf")], pdf, skip={1, 3, 4})
         [especial] = write_special_cases([sin_moodle], [], pdf, tmp_path / "e", skip={7})
 
     with pymupdf.open(moodle) as d:

@@ -1,74 +1,231 @@
-"""How the export is split: which exams go to which ZIP (or folder of the
-single ZIP), by class group and model, and in what order. One place for
-both the export itself (POST /api/confirmar) and the Exportar screen's
-preview (`previstos`, in every plan response). No Flask: tested directly."""
+"""How the export is laid out: where each exam's PDF goes, inside which ZIP --
+one place for both the export itself (POST /api/confirmar) and the
+Exportar screen's preview (POST /api/vista-descarga), so they can't differ.
+No Flask: tested directly.
 
-from dataclasses import dataclass
+The user arranges the levels this run can split by (group, model, student)
+in an order -- the folders, from the top -- leaves some unused, and picks
+where the ZIPs stop: one ZIP per combination of the levels before that
+point (none: a single ZIP). Each ZIP keeps the whole path from the top, so
+ZIPs unzipped side by side rebuild one tree. Moodle's import walks a
+file's path from the top and takes the first folder named
+`<name>_<participant id>_assignsubmission_file` as the student, ignoring
+the folders above it: any order works for Moodle as long as the student's
+folder is in the path."""
 
+import unicodedata
+from dataclasses import dataclass, field
+from pathlib import PurePosixPath
+
+from ..core.ids import sanitize_filename
 from ..core.model_words import orden_modelo
 from ..core.split_plan import SplitPlan
 
 SIN_GRUPO = "Sin grupo"  # exams whose student has no class group (course table given)
 SIN_MODELO = "Sin modelo"  # exams without a model
 
+GRUPO, MODELO, ESTUDIANTE = "grupo", "modelo", "estudiante"
+TITULOS = {GRUPO: "Grupo", MODELO: "Modelo", ESTUDIANTE: "Estudiante"}
+
+# The single ZIP's name, by what the Moodle tables make (AppState.salida).
+NOMBRE_ZIP = {
+    "numerados": "aurora_examenes.zip",
+    "curso": "aurora_por_estudiante.zip",
+    "moodle": "aurora_salida.zip",
+}
+
+# Words of a name that give a lower-case initial («Federico del Valle» -> FdV).
+PARTICULAS = {"de", "del", "la", "las", "los", "da", "das", "do", "dos", "di", "du", "van", "von", "der", "den",
+              "le", "y", "i", "e"}
+
+
+def iniciales(nombre: str) -> str:
+    """A name's initials, as written (first name, then surnames): each
+    word's first letter, each part of a hyphenated one too, particles in
+    lower case, accents dropped -- «Laura Filipa Gomez-Sullivan de Castro»
+    -> LFGSdC."""
+    letras = []
+    for palabra in nombre.split():
+        for parte in palabra.split("-"):
+            base = unicodedata.normalize("NFKD", parte).encode("ascii", "ignore").decode()
+            letra = next((c for c in base if c.isalpha()), "")
+            if letra:
+                letras.append(letra.lower() if parte.casefold() in PARTICULAS else letra.upper())
+    return "".join(letras)
+
+
+def carpeta_moodle(nombre: str, id_moodle: str) -> str:
+    """A student's folder as Moodle's import reads it. Moodle splits the
+    name at '_' and takes the second piece as the participant id, so an
+    underscore inside the name would move the id and the student's file
+    would be skipped without a word: underscores become spaces."""
+    limpio = " ".join(nombre.replace("_", " ").split())
+    return sanitize_filename(f"{limpio}_{id_moodle}_assignsubmission_file")
+
+
+def niveles(salida: str, hay_modelos: bool, con_grupos: bool) -> tuple[str, ...]:
+    """The levels this run can split by, in their default order: group
+    (with the course table's groups), model (two or more), student (with
+    names to name the folder)."""
+    return tuple(n for n, hay in ((GRUPO, con_grupos), (MODELO, hay_modelos), (ESTUDIANTE, salida != "numerados"))
+                 if hay)
+
 
 @dataclass(frozen=True)
-class Lote:
-    """One ZIP, or one folder of the single ZIP: its group and model (None
-    when not split that way) and its exams -- (number, start, end) when
-    numbered, else ExamAssignment."""
+class Estructura:
+    """The user's arrangement: `orden` the levels used, from the top
+    folder down; `sin_usar` the others; `corte` how many of `orden` make a
+    ZIP each (0: one ZIP)."""
 
-    grupo: str | None
-    modelo: str | None
-    examenes: list
+    orden: tuple[str, ...]
+    sin_usar: tuple[str, ...]
+    corte: int
+
+    def como_dict(self) -> dict:
+        return {"orden": list(self.orden), "sin_usar": list(self.sin_usar), "corte": self.corte}
 
 
-def lotes(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con_grupos: bool, *,
-          por_modelo: bool, por_grupo: bool) -> list[Lote]:
-    """The parts, in order: groups by name («Sin grupo» last), then models
-    by name («Sin modelo» last). `modelos`: each exam's model by start page
-    (web.modelos.modelos_por_examen: empty without two models or more);
-    `con_grupos`: the course table gave groups (each student's, in their
-    record); `salida`: AppState.salida. Always at least one part."""
-    modelos = modelos if por_modelo else {}
+def estructura(pedida: dict | None, disponibles: tuple[str, ...]) -> Estructura:
+    """The arrangement asked for, made valid for this run: levels it can't
+    split by are dropped, a level it doesn't mention goes in use (a new
+    level, the next group with models), the ZIP point stays within the
+    levels used (corte_maximo). None: the default -- every level, one ZIP."""
+    pedida = pedida or {}
+    orden = [n for n in dict.fromkeys(pedida.get("orden") or []) if n in disponibles]
+    sin_usar = [n for n in dict.fromkeys(pedida.get("sin_usar") or []) if n in disponibles and n not in orden]
+    orden += [n for n in disponibles if n not in orden and n not in sin_usar]
+    try:
+        corte = int(pedida.get("corte", 0))
+    except (TypeError, ValueError):
+        corte = 0
+    return Estructura(tuple(orden), tuple(sin_usar), max(0, min(corte, corte_maximo(orden))))
 
-    def modelo_de(inicio: int) -> str | None:
-        return (modelos.get(inicio) or SIN_MODELO) if modelos else None
 
-    partes: dict[tuple[str | None, str | None], list] = {}
+def corte_maximo(orden) -> int:
+    """How far the ZIP point can go: past every level used -- a ZIP per
+    model with the PDFs loose inside -- but not past a last «Estudiante»
+    (a ZIP per student is nobody's download)."""
+    return len(orden) - 1 if orden and orden[-1] == ESTUDIANTE else len(orden)
+
+
+@dataclass(frozen=True)
+class Archivo:
+    """One exam's PDF: its pages [inicio, fin) and its path in its ZIP."""
+
+    inicio: int
+    fin: int
+    ruta: PurePosixPath
+
+
+@dataclass
+class Zip:
+    nombre: str
+    archivos: list[Archivo] = field(default_factory=list)
+
+
+def _clave(nivel: str, valor: str, orden_modelos: list[str]) -> tuple:
+    """How a level's folders sort: groups by name and models by
+    model_words.orden_modelo, «Sin grupo»/«Sin modelo» last; students by
+    name."""
+    if nivel == GRUPO:
+        return (valor == SIN_GRUPO, valor.casefold())
+    if nivel == MODELO:
+        return (valor == SIN_MODELO, orden_modelos.index(valor) if valor in orden_modelos else 0)
+    return (0, valor.casefold())
+
+
+def distribuir(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con_grupos: bool,
+               arreglo: Estructura) -> list[Zip]:
+    """Every exam that goes in the main ZIPs, in its ZIP and at its path,
+    the ZIPs and their files in order. `modelos`: each exam's model by
+    start page (web.modelos.modelos_por_examen: empty without two models
+    or more); `salida`: AppState.salida. Which exams: every one numbered
+    without names; with names, those with a student -- and, for Moodle,
+    a Moodle id (the rest are special cases, exporter.write_special_cases).
+    Always at least one ZIP."""
+    orden_modelos = sorted({m for m in modelos.values() if m}, key=orden_modelo)
+    filas = []  # (sort key, ZIP key, path) per exam
     if salida == "numerados":
-        # No names: every exam, numbered by its place in the stack.
         fines = [*plan.boundaries[1:], plan.total_pages]
         for numero, (inicio, fin) in enumerate(zip(plan.boundaries, fines, strict=True), start=1):
-            partes.setdefault((None, modelo_de(inicio)), []).append((numero, inicio, fin))
+            valores = {MODELO: modelos.get(inicio) or SIN_MODELO}
+            filas.append((inicio, fin, valores, f"{numero:04d}.pdf"))
     else:
         for a in plan.assignments():
-            grupo = (a.student.grupo or SIN_GRUPO) if con_grupos and por_grupo else None
-            partes.setdefault((grupo, modelo_de(a.start_page)), []).append(a)
-    if not partes:
-        partes[(None, None)] = []
-    orden = sorted({m for m in modelos.values() if m}, key=orden_modelo)
-    claves = sorted(partes, key=lambda c: (c[0] == SIN_GRUPO, c[0] or "", c[1] == SIN_MODELO,
-                                           orden.index(c[1]) if c[1] in orden else 0))
-    return [Lote(g, m, partes[(g, m)]) for g, m in claves]
+            if salida == "moodle" and a.id_moodle is None:
+                continue
+            alumno = a.student
+            valores = {
+                GRUPO: alumno.grupo or SIN_GRUPO,
+                MODELO: modelos.get(a.start_page) or SIN_MODELO,
+                ESTUDIANTE: carpeta_moodle(alumno.nombre, a.id_moodle) if salida == "moodle" and a.id_moodle
+                else sanitize_filename(f"{alumno.nombre}_{alumno.id_alumno}"),
+            }
+            filas.append((a.start_page, a.end_page, valores,
+                          sanitize_filename(f"{alumno.id_alumno}-{iniciales(alumno.nombre)}.pdf")))
+
+    ordenadas = []
+    for inicio, fin, valores, nombre_pdf in filas:
+        carpetas = [sanitize_filename(valores[n]) for n in arreglo.orden]
+        clave = tuple(_clave(n, valores[n], orden_modelos) for n in arreglo.orden)
+        ordenadas.append((clave, inicio, carpetas, Archivo(inicio, fin, PurePosixPath(*carpetas, nombre_pdf))))
+    ordenadas.sort(key=lambda f: (f[0], f[1]))
+
+    zips: dict[tuple[str, ...], Zip] = {}
+    for _, _, carpetas, archivo in ordenadas:
+        parte = tuple(carpetas[: arreglo.corte])
+        if parte not in zips:
+            nombre = f"aurora_{'_'.join(parte)}.zip" if parte else NOMBRE_ZIP[salida]
+            zips[parte] = Zip(nombre)
+        zips[parte].archivos.append(archivo)
+    return list(zips.values()) or [Zip(NOMBRE_ZIP[salida])]
 
 
-def escritos(lote: Lote, salida: str) -> int:
-    """How many PDFs a part gets: for Moodle, only exams with a Moodle id
-    (the rest go to the special cases, exporter.write_special_cases)."""
-    if salida == "moodle":
-        return sum(1 for a in lote.examenes if a.id_moodle is not None)
-    return len(lote.examenes)
+def _arbol(rutas: list[PurePosixPath]) -> list[dict]:
+    """The folders and files of these paths, as nested {nombre, n, hijos}
+    (n: the PDFs below a folder; a file has neither), in the paths'
+    order."""
+    raiz: dict = {}
+    for ruta in rutas:
+        nodo = raiz
+        for parte in ruta.parts[:-1]:
+            nodo = nodo.setdefault(parte, {})
+        nodo[ruta.parts[-1]] = None
+
+    def listar(nodo: dict) -> list[dict]:
+        salida = []
+        for nombre, hijos in nodo.items():
+            if hijos is None:
+                salida.append({"nombre": nombre})
+            else:
+                debajo = listar(hijos)
+                salida.append({"nombre": nombre, "n": sum(h.get("n", 1) for h in debajo), "hijos": debajo})
+        return salida
+
+    return listar(raiz)
 
 
-def previstos(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con_grupos: bool) -> dict:
-    """The Exportar screen's preview, for each choice of its options:
-    "gm" (by group and model), "g", "m" and "" (neither) -> the parts as
-    [{grupo, modelo, n}], n the PDFs each gets."""
+def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles: tuple[str, ...],
+                 bytes_por_pagina: float, quitadas: set[int]) -> dict:
+    """The Exportar screen's preview: the arrangement as made valid, each
+    level's title and how many folders it makes, each ZIP with its tree
+    and estimated size (the scan's average bytes per page times the pages
+    kept), and whether Moodle will take it."""
+    archivos = [a for z in zips for a in z.archivos]
+    cuantos = {n: len({a.ruta.parts[i] for a in archivos}) for i, n in enumerate(arreglo.orden)}
+
+    def tamano(z: Zip) -> int:
+        paginas = sum(1 for a in z.archivos for p in range(a.inicio, a.fin) if p not in quitadas)
+        return round(paginas * bytes_por_pagina)
+
+    if salida != "moodle":
+        moodle = "sin-tabla"  # nothing to bulk-upload without the assignment's table
+    else:
+        moodle = "lista" if ESTUDIANTE in arreglo.orden else "sin-estudiante"
     return {
-        ("g" if g else "") + ("m" if m else ""): [
-            {"grupo": lote.grupo, "modelo": lote.modelo, "n": escritos(lote, salida)}
-            for lote in lotes(plan, salida, modelos, con_grupos, por_modelo=m, por_grupo=g)
-        ]
-        for g in (True, False) for m in (True, False)
+        "estructura": arreglo.como_dict(),
+        "niveles": {n: {"titulo": TITULOS[n], "n": cuantos.get(n)} for n in disponibles},
+        "zips": [{"nombre": z.nombre, "archivos": len(z.archivos), "tamano": tamano(z),
+                  "arbol": _arbol([a.ruta for a in z.archivos])} for z in zips],
+        "moodle": moodle,
     }

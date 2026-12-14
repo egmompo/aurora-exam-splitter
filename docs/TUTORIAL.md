@@ -151,7 +151,7 @@ estos mismos pasos en la ayuda. Si tu Moodle se ve distinto, busca
     <tr>
       <td align="center">✓</td><td align="center">✓</td><td align="center">—</td>
       <td>lee los nombres</td>
-      <td>un PDF por estudiante, <code>Nombre Apellidos_ID.pdf</code>, que al final puedes separar en una carpeta por grupo</td>
+      <td>un PDF por estudiante (<code>ID-iniciales.pdf</code>), en carpetas por grupo, modelo y estudiante que ordenas tú al final</td>
     </tr>
     <tr>
       <td align="center">✓</td><td align="center">—</td><td align="center">✓</td>
@@ -161,7 +161,7 @@ estos mismos pasos en la ayuda. Si tu Moodle se ve distinto, busca
     <tr>
       <td align="center">✓</td><td align="center">✓</td><td align="center">✓</td>
       <td>lee los nombres y el grupo escrito</td>
-      <td>carpetas listas para la subida masiva; al final eliges si separarlas por grupo, en un ZIP por grupo o en uno solo</td>
+      <td>carpetas listas para la subida masiva; al final ordenas grupo, modelo y estudiante, y eliges uno o varios ZIP</td>
     </tr>
   </tbody>
 </table>
@@ -383,15 +383,36 @@ cuesta nada. Por eso, ante la duda, Aurora mantiene.
 
 ### Exportar
 
-Un resumen de lo que se va a generar: cuántos PDF o carpetas, por modelo y
-por grupo; cuántos exámenes van aparte y por qué; cuántas páginas se
-quitan; qué no se ha revisado según el modo elegido.
+Cómo se organiza la descarga, lo que va a salir y lo que va aparte:
 
-- **«Cómo organizar la descarga»** (con modelos o grupos): separar por
-  modelo y/o por grupo y, en **«Formato»**, **un ZIP por cada grupo**
-  (listos para Moodle) o **un único ZIP con una carpeta por cada grupo**,
-  pensado para corregir (o «por cada modelo», «por cada grupo y modelo»,
-  según lo que separes); dentro, cada estudiante conserva su carpeta de Moodle.
+- **«Cómo se organiza la descarga»**: una fila de fichas, una por cada
+  cosa por la que se puede separar en esta tanda —**Grupo** (con la tabla
+  de grupos), **Modelo** (con dos modelos o más) y **Estudiante**—, en el
+  orden de las carpetas, de fuera adentro. Por defecto, todas y **un solo
+  ZIP**.
+  - **Arrastra una ficha** para cambiar el orden (o, con la ficha
+    seleccionada con el tabulador, muévela con las flechas ← →).
+  - **Arrástrala a «Sin usar»** (o pulsa Suprimir) para no separar por
+    ella; desde ahí vuelve a la fila arrastrándola (o con Intro).
+  - **Los › entre las fichas** deciden cuántos ZIP salen: el que está
+    encendido (en azul) hace **un ZIP por cada cosa a su izquierda**. El
+    primero, antes de todas las fichas, es «un solo ZIP». Al pasar el
+    ratón por otro › se ve lo que haría. Cada ZIP lleva la ruta entera
+    desde arriba (`Grupo A/Modelo 1/…`): si los descomprimes todos en la
+    misma carpeta, se juntan en un solo árbol.
+  - **«Como al principio»** vuelve a la organización de fábrica. La que
+    dejes se conserva para el siguiente grupo, hasta que cierres Aurora.
+- **«Así quedará»**: el árbol de lo que va a salir, con el primer examen
+  abierto como ejemplo. Cada PDF se llama `ID-iniciales.pdf`
+  (`202699007-MC.pdf`; en las iniciales, «de», «del»… en minúscula), o
+  `0001.pdf`, `0002.pdf`… sin tablas de Moodle.
+- **Dos avisos** debajo: si Moodle reconocerá la descarga (necesita la
+  ficha «Estudiante»: cada examen en la carpeta de su estudiante) y
+  **cuántos ZIP salen y de qué tamaño, aproximado**. Moodle limita el
+  tamaño de cada archivo que se sube (cada curso el suyo): si un ZIP es
+  demasiado grande, enciende un › para repartirlo.
+- Además, cuántos exámenes van aparte y por qué, cuántas páginas se
+  quitan y qué no se ha revisado según el modo elegido.
 - **«Generar y descargar ZIP»** («…los ZIP» si hay varios) crea y descarga todos los ZIP (el
   navegador puede pedir permiso para descargar varios archivos). Una nota
   dice dónde quedan: en la carpeta de descargas del navegador (normalmente
@@ -417,7 +438,10 @@ quitan; qué no se ha revisado según el modo elegido.
 #### Subir los ZIP a Moodle
 
 Cada ZIP para Moodle se sube a la tarea de la que descargaste la tabla; si
-hay varios (por modelo o por grupo), uno tras otro. El de casos especiales
+hay varios, uno tras otro. Moodle no mira las carpetas de fuera (grupo,
+modelo): busca la de cada estudiante. Si la tarea tiene grupos separados,
+elige «Todos los participantes» antes de subirlo, o súbelo una vez por
+grupo. El de casos especiales
 no: esos exámenes se suben a mano. En Aurora, el enlace **«Cómo subir los
 ZIP a Moodle»**, debajo de «Generar y descargar ZIP», abre estos pasos.
 
@@ -436,7 +460,7 @@ retroalimentación».
 examen: quita el PDF escaneado y la tabla de la tarea (cada tarea de Moodle
 tiene la suya), y conserva la tabla de grupos, los originales, las
 palabras de los modelos, lo que elegiste del enunciado, la zona del nombre
-y la configuración. Si aún no has descargado algo, pregunta antes
+la configuración y la organización de la descarga. Si aún no has descargado algo, pregunta antes
 («Cancelar» o «Volver a la pantalla principal»); lo mismo «Salir».
 
 ## 4. Cómo funciona por dentro

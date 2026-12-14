@@ -1,12 +1,25 @@
-"""How the export is split (web/exportacion.py): the parts by group and
-model, their order, and the preview the Exportar screen shows -- tested
-without Flask."""
+"""How the export is laid out (web/exportacion.py): the levels, the
+arrangement, each exam's path and ZIP, the file names, and the preview the
+Exportar screen shows -- tested without Flask."""
 
 import dataclasses
 
 from aurora_exam_splitter.core.roster import Student
 from aurora_exam_splitter.core.split_plan import NoReading, Proposal, SplitPlan
-from aurora_exam_splitter.web.exportacion import SIN_GRUPO, SIN_MODELO, lotes, previstos
+from aurora_exam_splitter.web.exportacion import (
+    ESTUDIANTE,
+    GRUPO,
+    MODELO,
+    SIN_GRUPO,
+    SIN_MODELO,
+    Estructura,
+    carpeta_moodle,
+    distribuir,
+    estructura,
+    iniciales,
+    niveles,
+    vista_previa,
+)
 
 
 def con_moodle(alumnos, mapa):
@@ -49,35 +62,91 @@ def _plan(grupos=None):
     return SplitPlan(total_pages=16, boundaries=CORTES, roster=alumnos, proposer=_EnOrden())
 
 
-def _claves(partes):
-    return [(p.grupo, p.modelo) for p in partes]
+def _rutas(zips):
+    return {z.nombre: [a.ruta.as_posix() for a in z.archivos] for z in zips}
 
 
-def test_por_grupo_y_modelo_sin_grupo_y_sin_modelo_al_final():
-    modelos = {0: "Modelo B", 4: "Modelo A", 8: None, 12: "Modelo A"}
-    plan = _plan({"1": "b", "2": "A", "4": "A"})  # 3 has no group
-    partes = lotes(plan, "moodle", modelos, True, por_modelo=True, por_grupo=True)
-    assert _claves(partes) == [("A", "Modelo A"), ("b", "Modelo B"), (SIN_GRUPO, SIN_MODELO)]
-    assert [a.student.id_alumno for a in partes[0].examenes] == ["2", "4"]
+MODELOS = {0: "Modelo B", 4: "Modelo A", 8: None, 12: "Modelo A"}
+GRUPOS = {"1": "b", "2": "A", "4": "A"}  # 3 has no group
 
 
-def test_sin_separar_una_sola_parte():
-    partes = lotes(_plan({"1": "A"}), "moodle", {0: "Modelo A"}, True, por_modelo=False, por_grupo=False)
-    assert _claves(partes) == [(None, None)] and len(partes[0].examenes) == 4
+def test_por_defecto_un_zip_con_todo_el_arbol_sin_grupo_y_sin_modelo_al_final():
+    disponibles = niveles("moodle", True, True)
+    assert disponibles == (GRUPO, MODELO, ESTUDIANTE)
+    arreglo = estructura(None, disponibles)
+    assert arreglo == Estructura((GRUPO, MODELO, ESTUDIANTE), (), 0)
+    zips = distribuir(_plan(GRUPOS), "moodle", MODELOS, True, arreglo)
+    # Student 4 has no Moodle id: a special case, in no main ZIP.
+    assert _rutas(zips) == {"aurora_salida.zip": [
+        "A/Modelo A/N2_m2_assignsubmission_file/2-N.pdf",
+        "b/Modelo B/N1_m1_assignsubmission_file/1-N.pdf",
+        f"{SIN_GRUPO}/{SIN_MODELO}/N3_m3_assignsubmission_file/3-N.pdf",
+    ]}
+
+
+def test_un_zip_por_cada_nivel_a_la_izquierda_conservando_la_ruta_entera():
+    arreglo = estructura({"orden": [MODELO, GRUPO, ESTUDIANTE], "corte": 1}, niveles("moodle", True, True))
+    zips = distribuir(_plan(GRUPOS), "moodle", MODELOS, True, arreglo)
+    assert _rutas(zips) == {
+        "aurora_Modelo A.zip": ["Modelo A/A/N2_m2_assignsubmission_file/2-N.pdf"],
+        "aurora_Modelo B.zip": ["Modelo B/b/N1_m1_assignsubmission_file/1-N.pdf"],
+        f"aurora_{SIN_MODELO}.zip": [f"{SIN_MODELO}/{SIN_GRUPO}/N3_m3_assignsubmission_file/3-N.pdf"],
+    }
+
+
+def test_la_estructura_pedida_se_ajusta_a_lo_que_hay():
+    disponibles = niveles("moodle", True, False)  # no groups this run
+    assert disponibles == (MODELO, ESTUDIANTE)
+    # An unknown level dropped, one not mentioned added, the ZIP point within range.
+    assert estructura({"orden": [GRUPO, ESTUDIANTE], "corte": 9}, disponibles) == \
+        Estructura((ESTUDIANTE, MODELO), (), 2)
+    assert estructura({"orden": [MODELO], "sin_usar": [ESTUDIANTE], "corte": "x"}, disponibles) == \
+        Estructura((MODELO,), (ESTUDIANTE,), 0)
+    # Past the last level -- a ZIP per model, PDFs loose -- but never a ZIP per student.
+    assert estructura({"orden": [MODELO], "sin_usar": [ESTUDIANTE], "corte": 1}, disponibles).corte == 1
+    assert estructura({"orden": [MODELO, ESTUDIANTE], "corte": 2}, disponibles).corte == 1
+
+
+def test_sin_estudiante_los_pdf_sueltos_y_moodle_no_los_reconoce():
+    disponibles = niveles("moodle", False, False)
+    arreglo = estructura({"orden": [], "sin_usar": [ESTUDIANTE]}, disponibles)
+    zips = distribuir(_plan(), "moodle", {}, False, arreglo)
+    assert _rutas(zips) == {"aurora_salida.zip": ["1-N.pdf", "2-N.pdf", "3-N.pdf"]}
+    assert vista_previa(zips, "moodle", arreglo, disponibles, 1000, set())["moodle"] == "sin-estudiante"
 
 
 def test_numerados_cada_corte_con_su_numero():
     plan = SplitPlan(total_pages=16, boundaries=CORTES, roster=[], proposer=NoReading())
-    partes = lotes(plan, "numerados", {0: "Modelo A", 4: "Modelo A"}, False, por_modelo=True, por_grupo=True)
-    assert _claves(partes) == [(None, "Modelo A"), (None, SIN_MODELO)]
-    assert partes[0].examenes == [(1, 0, 4), (2, 4, 8)] and partes[1].examenes == [(3, 8, 12), (4, 12, 16)]
+    disponibles = niveles("numerados", True, False)
+    assert disponibles == (MODELO,)
+    zips = distribuir(plan, "numerados", {0: "Modelo A", 4: "Modelo A"}, False, estructura(None, disponibles))
+    assert _rutas(zips) == {"aurora_examenes.zip": [
+        "Modelo A/0001.pdf", "Modelo A/0002.pdf", f"{SIN_MODELO}/0003.pdf", f"{SIN_MODELO}/0004.pdf"]}
 
 
-def test_previstos_cuenta_lo_que_se_escribe():
-    vista = previstos(_plan(), "moodle", {0: "Modelo A", 4: "Modelo A", 8: "Modelo B", 12: "Modelo B"}, False)
-    assert set(vista) == {"gm", "g", "m", ""}
-    # Student 4 (no Moodle id) goes to the special cases.
-    assert vista["m"] == [{"grupo": None, "modelo": "Modelo A", "n": 2}, {"grupo": None, "modelo": "Modelo B", "n": 1}]
-    assert vista[""] == [{"grupo": None, "modelo": None, "n": 3}]
-    # Without the assignment's table every exam with a student counts.
-    assert previstos(_plan(), "curso", {}, False)[""][0]["n"] == 4
+def test_la_vista_previa_cuenta_carpetas_arbol_y_tamano():
+    disponibles = niveles("moodle", True, True)
+    arreglo = estructura({"corte": 1}, disponibles)  # a ZIP per group
+    zips = distribuir(_plan(GRUPOS), "moodle", MODELOS, True, arreglo)
+    vista = vista_previa(zips, "moodle", arreglo, disponibles, 1000.0, quitadas={4, 5})
+    assert vista["moodle"] == "lista"
+    assert vista["niveles"][GRUPO] == {"titulo": "Grupo", "n": 3}
+    assert [z["nombre"] for z in vista["zips"]] == ["aurora_A.zip", "aurora_b.zip", f"aurora_{SIN_GRUPO}.zip"]
+    a = vista["zips"][0]
+    assert a["archivos"] == 1 and a["tamano"] == 2000  # pages 4-7, two of them removed
+    assert a["arbol"] == [{"nombre": "A", "n": 1, "hijos": [{"nombre": "Modelo A", "n": 1, "hijos": [
+        {"nombre": "N2_m2_assignsubmission_file", "n": 1, "hijos": [{"nombre": "2-N.pdf"}]}]}]}]
+
+
+def test_iniciales_minusculas_para_las_particulas_y_una_por_parte_de_apellido_compuesto():
+    assert iniciales("Federico del Valle") == "FdV"
+    assert iniciales("Laura Filipa Gomez-Sullivan de Castro") == "LFGSdC"
+    assert iniciales("Álvaro Núñez") == "AN"
+
+
+def test_un_guion_bajo_en_el_nombre_nunca_llega_a_la_carpeta_de_moodle():
+    # Moodle reads the participant id as the folder name's second '_' piece:
+    # "Marie_Sklodowska Curie_9001_..." would read "Sklodowska Curie" as the id.
+    carpeta = carpeta_moodle("Marie_Sklodowska  Curie", "9001")
+    assert carpeta == "Marie Sklodowska Curie_9001_assignsubmission_file"
+    assert carpeta.split("_")[1] == "9001"

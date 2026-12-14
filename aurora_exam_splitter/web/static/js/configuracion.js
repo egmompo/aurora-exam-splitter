@@ -3,7 +3,7 @@
 // never throws -- storage can be unavailable (private mode, blocked site
 // data): then nothing is kept and everything starts from the factory.
 //
-// The settings (review mode, cleaning options, download options, the
+// The settings (review mode, cleaning options, the
 // cleaning cards' order): the factory ones, static/configuracion-de-fabrica.json
 // (estado.fabrica, read here at start-up), at every launch of the app and
 // after «Restablecer la configuración»; the user's changes last until
@@ -22,7 +22,6 @@ export const CLAVES = {
   // settings
   modoRevision: "aurora-modo-revision",
   opcionesPaginas: "aurora-opciones-paginas",
-  opcionesDescarga: "aurora-opciones-descarga",
   ordenCaras: "aurora-orden-caras",
   // folds
   masOpciones: "aurora-mas-opciones",
@@ -35,7 +34,7 @@ export const CLAVES = {
 const CLAVE_LANZAMIENTO = "aurora-lanzamiento";
 
 // What «Restablecer la configuración» puts back.
-const CLAVES_AJUSTES = [CLAVES.modoRevision, CLAVES.opcionesPaginas, CLAVES.opcionesDescarga, CLAVES.ordenCaras];
+const CLAVES_AJUSTES = [CLAVES.modoRevision, CLAVES.opcionesPaginas, CLAVES.ordenCaras];
 
 // A kept value, or null (nothing kept, or storage unavailable).
 export function leer(clave) {
@@ -97,19 +96,15 @@ export function restablecerConfiguracion() {
 }
 
 // Whether any setting differs from the factory one now (the reset link is
-// greyed out otherwise): the upload screen's as shown, the cleaning sort,
-// and the download options as kept.
+// greyed out otherwise): the upload screen's as shown and the cleaning
+// sort. (How the download is arranged is not a setting: it lasts for the
+// run, descarga.js.)
 export function configuracionCambiada() {
   const { fabrica } = estado;
-  const descarga = leerObjeto(CLAVES.opcionesDescarga);
-  const distinta = (valor, deFabrica) => valor !== undefined && valor !== deFabrica;
   return (
     estado.modoRevision !== fabrica.modo_revision ||
     document.getElementById("check-quitar-enunciado").checked !== fabrica.limpiar_enunciado ||
     document.getElementById("check-quitar-hojas").checked !== fabrica.quitar_caras_en_blanco ||
-    document.getElementById("orden-caras").value !== fabrica.orden_caras ||
-    distinta(descarga.porModelo, fabrica.separar_por_modelo) ||
-    distinta(descarga.porGrupo, fabrica.separar_por_grupo) ||
-    distinta(descarga.unZip, fabrica.un_solo_zip)
+    document.getElementById("orden-caras").value !== fabrica.orden_caras
   );
 }

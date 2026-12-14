@@ -1,17 +1,10 @@
-"""Exportar: writing and zipping the output in one step (by model, group, or
-one ZIP), the files to download, and deleting them on «Volver»."""
+"""Exportar: the preview of the download as arranged, writing and zipping it
+in one step, the files to download, and deleting them on «Volver»."""
 
 from pathlib import Path
 
-from ...core.exporter import (
-    write_moodle_folders,
-    write_named_pdfs,
-    write_numbered_pdfs,
-    write_special_cases,
-    zip_output,
-)
-from ...core.ids import sanitize_filename
-from ..exportacion import Lote, escritos, lotes
+from ...core.exporter import write_exam_pdfs, write_special_cases, zip_output
+from ..exportacion import distribuir, estructura, niveles, vista_previa
 from ..informe import escribir_xlsx, informe, nombre_de_pagina
 from ..modelos import modelos_por_examen
 from ..state import AppState
@@ -25,84 +18,59 @@ from .comun import (
     revision_paginas_blanco,
 )
 
-# The single ZIP's name, by what the Moodle tables make (AppState.salida).
-NOMBRE_ZIP = {
-    "numerados": "aurora_examenes.zip",
-    "curso": "aurora_por_estudiante.zip",
-    "moodle": "aurora_salida.zip",
-}
 
-
-def confirmar(state: AppState, separar_modelo: bool = True, separar_grupo: bool = True,
-              un_zip: bool = False) -> dict:
-    """Writes and zips the output. How to organise it (the Exportar
-    screen's options): split by model and/or by group, and one ZIP per
-    part (each ready for Moodle) or a single ZIP with a folder per part
-    (for grading: modelo/grupo/<the students' Moodle folders>)."""
+def _disposicion(state: AppState, pedida: dict | None):
+    """This run's levels, the arrangement made valid for them, each exam's
+    model, and the ZIPs as laid out (web/exportacion.py)."""
     plan = con_plan(state)
+    modelos_examen = modelos_por_examen(state, plan.boundaries)
+    disponibles = niveles(state.salida, bool(modelos_examen), state.con_grupos)
+    arreglo = estructura(pedida, disponibles)
+    zips = distribuir(plan, state.salida, modelos_examen, state.con_grupos, arreglo)
+    return plan, modelos_examen, disponibles, arreglo, zips
+
+
+def _quitadas(state: AppState) -> set[int]:
     revision = revision_paginas_blanco(state)
-    quitadas = revision.removed_pages() if revision is not None else set()
+    return revision.removed_pages() if revision is not None else set()
+
+
+def vista(state: AppState, pedida: dict | None = None) -> dict:
+    """The Exportar screen for this arrangement (None: the default): the
+    levels, each ZIP's tree and size, whether Moodle will take it."""
+    _, _, disponibles, arreglo, zips = _disposicion(state, pedida)
+    pdf = state.pdf
+    assert pdf is not None, "hay plan, así que hay PDF"
+    return vista_previa(zips, state.salida, arreglo, disponibles, pdf.bytes_per_page(), _quitadas(state))
+
+
+def confirmar(state: AppState, pedida: dict | None = None) -> dict:
+    """Writes and zips the download as arranged (`pedida`: the Exportar
+    screen's levels, unused levels and ZIP point; None: the default), and
+    the special cases apart."""
+    quitadas = _quitadas(state)
     with state.lock:
+        plan, modelos_examen, _, arreglo, zips = _disposicion(state, pedida)
         salida = state.salida
-        # Without the assignment's table nothing goes to Moodle's bulk
-        # upload: always a single ZIP, a folder per part.
-        un_zip = un_zip or salida != "moodle"
-        # One part per exam model when there are several (for grading by
-        # model), and per class group when the course table was given
-        # (web/exportacion.py: the parts and their order).
-        modelos_examen = modelos_por_examen(state, plan.boundaries)
-        partes = lotes(plan, salida, modelos_examen, state.con_grupos,
-                       por_modelo=separar_modelo, por_grupo=separar_grupo)
         pdf = state.pdf
         assert pdf is not None, "hay plan, así que hay PDF"
-
         # Where each exam's PDF went, by start page: (ZIP, its path in it),
         # for the report (web/informe.py).
         destinos: dict[int, tuple[str, str]] = {}
-
-        def escribir(lote: Lote, out_dir: Path, raiz: Path, nombre_zip: str) -> int:
-            if salida == "numerados":
-                rutas = write_numbered_pdfs(lote.examenes, pdf, out_dir, skip=quitadas)
-                inicios = [inicio for _, inicio, _ in lote.examenes]
-            elif salida == "curso":
-                rutas = write_named_pdfs(lote.examenes, pdf, out_dir, skip=quitadas)
-                inicios = [a.start_page for a in lote.examenes]
-            else:  # only those with a Moodle id: the rest are special cases
-                rutas = write_moodle_folders(lote.examenes, pdf, out_dir, skip=quitadas)
-                inicios = [a.start_page for a in lote.examenes if a.id_moodle is not None]
-            for inicio, ruta in zip(inicios, rutas, strict=True):
-                destinos[inicio] = (nombre_zip, ruta.relative_to(raiz).as_posix())
-            return escritos(lote, salida)
-
         try:
             borrar_salida(state)
-            escritos_por_zip = []
-            carpetas: list[dict] = []  # a single ZIP's folders: [{grupo, modelo, num_carpetas}]
-            if un_zip and (len(partes) > 1 or salida != "moodle"):
-                raiz = state.work_dir / CARPETA_SALIDA_NOMBRE / "todo"
-                for lote in partes:
-                    carpeta = raiz.joinpath(*(sanitize_filename(x) for x in (lote.modelo, lote.grupo) if x))
-                    n = escribir(lote, carpeta, raiz, NOMBRE_ZIP[salida])
-                    if lote.grupo or lote.modelo:
-                        carpetas.append({"grupo": lote.grupo, "modelo": lote.modelo, "num_carpetas": n})
-                    escritos_por_zip.append(n)
-                state.zips.append(((None, None), zip_output(raiz, state.work_dir / NOMBRE_ZIP[salida])))
-                escritos_por_zip = [sum(escritos_por_zip)]
-            else:
-                for lote in partes:
-                    nombres = [sanitize_filename(x) for x in (lote.grupo, lote.modelo) if x]
-                    subcarpeta = "_".join(nombres) or "todos"
-                    out_dir = state.work_dir / CARPETA_SALIDA_NOMBRE / subcarpeta
-                    nombre = f"aurora_{subcarpeta}.zip" if nombres else "aurora_salida.zip"
-                    escritos_por_zip.append(escribir(lote, out_dir, out_dir, nombre))
-                    state.zips.append(((lote.grupo, lote.modelo), zip_output(out_dir, state.work_dir / nombre)))
-            written = sum(escritos_por_zip)
+            for k, z in enumerate(zips):
+                carpeta = state.work_dir / CARPETA_SALIDA_NOMBRE / str(k)
+                carpeta.mkdir(parents=True, exist_ok=True)  # an empty run still makes its ZIP
+                write_exam_pdfs([(a.inicio, a.fin, carpeta / a.ruta) for a in z.archivos], pdf, skip=quitadas)
+                state.zips.append(((None, None), zip_output(carpeta, state.work_dir / z.nombre)))
+                for a in z.archivos:
+                    destinos[a.inicio] = (z.nombre, a.ruta.as_posix())
 
             # Separate zip, only created if there's actually something to
-            # put in it -- see exporter.write_special_cases()'s docstring
-            # for why this never gets merged into the main zip above.
+            # put in it -- see exporter.write_special_cases()'s docstring.
             # (Without the assignment's table there are no Moodle ids to
-            # miss: only exams without a student or a model.)
+            # miss: only exams without a student.)
             especiales_dir = state.work_dir / CARPETA_CASOS_ESPECIALES_NOMBRE
             sin_moodle = [a for a in plan.assignments() if a.id_moodle is None] if salida == "moodle" else []
             sin_estudiante = plan.unassigned_splits() if salida != "numerados" else []
@@ -125,17 +93,12 @@ def confirmar(state: AppState, separar_modelo: bool = True, separar_grupo: bool 
             raise Rechazo(f"No se pudo generar el archivo .zip: {exc}") from exc
 
         return {
-            "num_carpetas_creadas": written,
+            "num_pdf": sum(len(z.archivos) for z in zips),
             "salida": salida,
-            "nombre_zip": state.zips[0][1].name,
-            # A single ZIP with a folder per group and/or model: those
-            # folders (empty otherwise).
-            "carpetas": carpetas,
-            # Every main ZIP: one, or one per group and/or model.
-            "zips": [
-                {"grupo": g, "modelo": m, "nombre": ruta.name, "num_carpetas": n}
-                for ((g, m), ruta), n in zip(state.zips, escritos_por_zip, strict=True)
-            ],
+            "nombre_zip": zips[0].nombre,  # the first (or only) main ZIP
+            "estructura": arreglo.como_dict(),
+            # Every main ZIP, in order.
+            "zips": [{"nombre": z.nombre, "num_pdf": len(z.archivos)} for z in zips],
             "num_casos_especiales": len(escritos_especiales),
             "num_paginas_quitadas": len(quitadas),
             "nombre_zip_casos_especiales": (
@@ -145,7 +108,7 @@ def confirmar(state: AppState, separar_modelo: bool = True, separar_grupo: bool 
 
 
 def zip_principal(state: AppState, n: object = 0) -> Path:
-    """The main ZIP number `n` (0 by default; one per part when split)."""
+    """The main ZIP number `n` (0 by default)."""
     try:
         k = int(n)  # type: ignore[call-overload]
     except ValueError as exc:

@@ -8,17 +8,20 @@ from .comun import descarga, estado, ok
 bp = Blueprint("exportar", __name__)
 
 
+def _estructura():
+    return (request.get_json(silent=True) or {}).get("estructura")
+
+
+@bp.post("/api/vista-descarga")
+def vista_descarga():
+    """{estructura: {orden, sin_usar, corte}} (none: the default)."""
+    return ok(accion.vista(estado(), _estructura()))
+
+
 @bp.post("/api/confirmar")
 def confirmar():
-    """{separar_modelo, separar_grupo, un_zip}: by default split both ways,
-    one ZIP per part."""
-    opciones = request.get_json(silent=True) or {}
-    return ok(accion.confirmar(
-        estado(),
-        separar_modelo=opciones.get("separar_modelo", True) is not False,
-        separar_grupo=opciones.get("separar_grupo", True) is not False,
-        un_zip=opciones.get("un_zip") is True,
-    ))
+    """{estructura: {orden, sin_usar, corte}} (none: the default)."""
+    return ok(accion.confirmar(estado(), _estructura()))
 
 
 @bp.get("/api/descargar-zip")

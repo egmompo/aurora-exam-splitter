@@ -71,7 +71,14 @@ export const estado = {
   zipGenerado: false,
   hayCasosEspeciales: false,
   descargado: { principales: [], especiales: false }, // one flag per main ZIP
-  zips: [], // the main ZIPs generated: [{modelo, nombre, num_carpetas}]
+  zips: [], // the main ZIPs generated: [{nombre, num_pdf}]
+  // How the download is arranged (descarga.js): {orden, sin_usar, corte}
+  // as the server last made it valid, or null for the default; it lasts for
+  // the run (kept for the next group). Its preview as the server laid it out
+  // (POST /api/vista-descarga), and the level being dragged.
+  estructura: null,
+  vistaDescarga: null,
+  nivelArrastrado: null,
   // Name zone on the assign screen ("x0,y0,x1,y1" as fractions of the
   // page, or null = show the full header). Kept in the browser while the
   // app runs (configuracion.js) -- see leerZonaGuardada().

@@ -12,7 +12,6 @@ from ...core.blank_pages import BlankPages
 from ...core.originals import exam_models
 from ...core.pdf_source import PdfSource
 from ...core.split_plan import SplitPlan
-from ..exportacion import previstos
 from ..modelos import modelos, modelos_por_examen, nombres_de_originales
 from ..pipeline import paginas_en_blanco
 from ..serializers import serialize_blank_pages, serialize_plan
@@ -99,17 +98,14 @@ def borrar_salida(state: AppState) -> None:
 
 
 def respuesta_plan(state: AppState) -> dict:
-    """The plan as the screens read it, each exam with its model, the
-    splits the user clicked (their look's doubt is settled), and the
-    export's parts (web/exportacion.py)."""
+    """The plan as the screens read it, each exam with its model, and the
+    splits the user clicked (their look's doubt is settled)."""
     plan = con_plan(state)
     modelos_examen = modelos_por_examen(state, plan.boundaries)
     return {
         **serialize_plan(plan, modelos_examen, con_grupos=state.con_grupos, salida=state.salida),
         "cortes_revisados": sorted(state.cortes_revisados),
         "cortes_confirmados": sorted(state.cortes_confirmados),
-        # What Exportar would make, for each choice of its options.
-        "previstos": previstos(plan, state.salida, modelos_examen, state.con_grupos),
     }
 
 

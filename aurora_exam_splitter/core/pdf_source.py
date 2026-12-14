@@ -36,6 +36,14 @@ class PdfSource:
     def page_count(self) -> int:
         return len(self._doc)
 
+    def bytes_per_page(self) -> float:
+        """The file's size over its pages: what a page adds to an exported
+        PDF, roughly (scans are images of about the same size), for the
+        Exportar screen's estimate."""
+        import os
+
+        return os.path.getsize(self._doc.name) / max(1, len(self._doc))
+
     def turn_upside_down(self, page_index: int) -> None:
         """Turns a page scanned upside down by 180 degrees, in this in-memory
         copy only (the uploaded file is untouched): its rotation is what

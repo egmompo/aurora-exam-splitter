@@ -243,7 +243,9 @@ export const AYUDA = {
     queHacer:
       "Revisa el resumen y pulsa «Generar y descargar ZIP». Nada se escribe antes; los ZIP van a la carpeta de descargas del navegador.",
     elementos: [
-      { muestra: "examen", texto: "Cómo organizar la descarga: por modelo y por grupo, en varios ZIP o en uno", resaltar: "#opciones-descarga" },
+      { muestra: "examen", texto: "Cómo se organiza la descarga: arrastra las fichas para cambiar el orden de las carpetas, o déjalas en «Sin usar»; un › encendido hace un ZIP por cada cosa a su izquierda", resaltar: "#editor-niveles", mostrarSi: "#editor-niveles" },
+      { muestra: "pagina", texto: "Así quedará: los ZIP y sus carpetas, con el primer examen abierto como ejemplo", resaltar: "#arbol-descarga" },
+      { muestra: "idMoodle", texto: "Si Moodle reconocerá la descarga, y cuántos ZIP salen y de qué tamaño", resaltar: "#aviso-moodle, #aviso-tamano" },
       { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está por revisar", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
       { muestra: "pagina", texto: "El informe de lo exportado: una hoja de cálculo con cada examen (estudiante, páginas de origen y quitadas, modelo, cómo se asignó, en qué ZIP está) y los estudiantes sin examen", resaltar: "#btn-informe" },
       { muestra: "anterior", texto: "Volver a la pantalla principal: para el siguiente grupo del mismo examen; conserva la tabla de grupos, los originales y lo elegido del enunciado", resaltar: "#btn-pantalla-principal" },
@@ -267,6 +269,32 @@ export const AYUDA = {
 // What each card warning means and what to do (the ⓘ on the warning line,
 // explicaciones.js). Keyed by the warning, not the screen.
 export const EXPLICACIONES = {
+  "descarga-moodle": {
+    titulo: "Listo para subir a Moodle",
+    que: "Cada examen va dentro de la carpeta de su estudiante, con el nombre que Moodle reconoce. Moodle no mira las carpetas de fuera (grupo, modelo): da igual cómo las ordenes.",
+    hacer: [
+      "Sube cada ZIP en la tarea de la que descargaste la tabla, con «Subir varios archivos de retroalimentación en un ZIP».",
+      "Si la tarea tiene grupos separados, elige «Todos los participantes» al subirlo, o súbelo una vez por grupo.",
+    ],
+  },
+  "descarga-sin-estudiante": {
+    titulo: "Moodle no lo reconocerá",
+    que: "Moodle reparte los archivos por la carpeta de cada estudiante. Sin la ficha «Estudiante», los PDF van sueltos (con su ID e iniciales): sirven para corregir, pero Moodle no sabrá de quién es cada uno.",
+    hacer: ["Para subirlos a Moodle, vuelve a poner «Estudiante» en la fila (al final es lo habitual)."],
+  },
+  "descarga-sin-tabla": {
+    titulo: "Para corregir",
+    que: "Sin la tabla de la tarea de Moodle, Aurora no conoce el número que Moodle da a cada estudiante: la descarga sirve para corregir, no para subirla a Moodle.",
+    hacer: ["Para subirla a Moodle, vuelve a la pantalla principal y carga la tabla de la tarea."],
+  },
+  "descarga-tamano": {
+    titulo: "Cuántos ZIP y de qué tamaño",
+    que: "Un cálculo aproximado, a partir del tamaño del escaneo y de las páginas que se quedan.",
+    hacer: [
+      "Moodle limita el tamaño de cada archivo que se sube (lo decide cada curso; a menudo, unas decenas de MB).",
+      "Si un ZIP es demasiado grande, enciende un › para repartirlo en varios.",
+    ],
+  },
   "no-parece-portada": {
     titulo: "No parece una portada",
     que: "Esta página tiene un corte, pero no se parece a las demás portadas: puede ser una hoja de respuestas.",

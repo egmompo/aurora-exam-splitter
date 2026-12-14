@@ -32,10 +32,11 @@ ningún archivo salga de tu ordenador**.
 - **Lee los nombres escritos a mano** y propone a qué estudiante de
   Moodle pertenece cada examen. Lo que no tiene claro sale en ámbar
   («Nombre poco seguro») para que lo confirmes.
-- **Distingue modelos de examen y grupos de clase**: un ZIP por modelo y
-  por grupo, listos para Moodle, o uno solo con carpetas para corregir.
+- **Distingue modelos de examen y grupos de clase**: tú ordenas las
+  carpetas (grupo, modelo, estudiante) y eliges uno o varios ZIP, listos
+  para Moodle.
 - **Funciona con o sin Moodle**: sin tablas de Moodle, los exámenes salen
-  numerados; con la de grupos, un PDF por estudiante con su nombre; con
+  numerados; con la de grupos, un PDF por estudiante con su ID; con
   la de la tarea, carpetas listas para la subida masiva.
 - **Varios grupos del mismo examen, uno tras otro**: al terminar uno,
   «Volver a la pantalla principal» conserva la tabla de grupos, los

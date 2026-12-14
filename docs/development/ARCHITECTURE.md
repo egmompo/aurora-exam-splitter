@@ -130,22 +130,26 @@ have the details.
 
 ### `web/` -- the local app
 
+What the app does lives in `web/aplicacion/`, one module per screen, with no Flask in it: plain data in and out, a `Rechazo` for what can't be done. `web/rutas/` only turns HTTP requests into those calls and their answers back into JSON, images and downloads, so another front end could call the same actions.
+
 | Module | What it does |
 |---|---|
-| `app.py` | `create_app`: the Flask app, the session's `AppState` (in `app.extensions`), this launch's id, one Blueprint per screen registered; the `.js` MIME type |
+| `app.py` | `create_app`: the Flask app, the session's `AppState` (in `app.extensions`), this launch's id, one Blueprint per screen registered, refusals as JSON errors; the `.js` MIME type |
 | `pipeline.py` | the analysis job (`ejecutar_deteccion`: OCR and splits, the names, every page measured; stops at its next page when its upload goes stale) and the builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
 | `informe.py` | the export's report: a row per exam (student, source file and pages, removed pages, model, how the student was assigned -- `SplitPlan.assignment_origin` --, ZIP and file) and the students without an exam (`informe`, at export), written as .xlsx when asked (`escribir_xlsx`); no Flask |
 | `exportacion.py` | how the export is split: the parts by group and model and their order (`lotes`), and the Exportar screen's preview of them (`previstos`, in every plan response); no Flask |
 | `modelos.py` | which model each exam gets: the originals, else the cover's words; the models screen's choices win, a choice other than the one read is amber until confirmed (`lecturas_de_modelo`, `modelos_por_examen`) |
-| `rutas/comun.py` | what the routes share: the state (`estado()`), `@requiere_plan` / `@requiere_pdf` / `@pagina_del_pdf` (a page of the PDF, in range), JSON errors, the plan response (with the export preview), the undo copy (`instantanea`, `guardar_deshacer`), the cleaning review for the current splits |
-| `rutas/sistema.py` | the page, version, factory settings, heartbeat, quit |
-| `rutas/subir.py` | checking a dropped file, the upload, starting and stopping the analysis, progress, removing the loaded files |
-| `rutas/cortes.py` | the plan, adding and removing splits, «Confirmar» on a split, thumbnails, the enlarged page |
-| `rutas/modelos.py` | the models screen |
-| `rutas/asignacion.py` | reassigning a student, the header crops, empty name zones |
-| `rutas/limpieza.py` | the cleaning review and its choices (each change through `@cambio_de_limpieza`: undoable, statement choices remembered), contrast-stretched pages |
-| `rutas/exportar.py` | generating the ZIPs (the parts from `web/exportacion.py`) and their report (`web/informe.py`), downloading them, deleting them on «Volver» |
-| `rutas/deshacer.py` | undo, for every review screen |
+| `aplicacion/comun.py` | what every action shares, no Flask: `Rechazo` (a refused action: the user's message, its status, the upload box it's about), the checks before acting (`con_plan`, `con_pdf`, `pagina_del_pdf`: a page of the PDF, in range), the plan response (with the export preview), the undo copy (`instantanea`, `guardar_deshacer`), the covers' look, the cleaning review for the current splits, deleting the output |
+| `aplicacion/subir.py` | the upload screen's actions: checking a dropped file, the upload (any object with a `filename` and `save`), starting and stopping the analysis, progress, removing the loaded files |
+| `aplicacion/cortes.py` | the splits screen's: the plan and what the analysis found, adding and removing splits, «Confirmar» on a split, thumbnails, the enlarged page (PNG bytes) |
+| `aplicacion/modelos.py` | the models screen's: each exam's model, the user's choice |
+| `aplicacion/asignacion.py` | the students screen's: reassigning a student, the header crops, empty name zones |
+| `aplicacion/limpieza.py` | the cleaning screen's: the review and its choices (each change undoable, statement choices remembered), contrast-stretched pages |
+| `aplicacion/exportar.py` | Exportar's: generating the ZIPs (the parts from `web/exportacion.py`) and their report (`web/informe.py`), the files to download (paths), deleting them on «Volver» |
+| `aplicacion/deshacer.py` | undo, for every review screen |
+| `rutas/comun.py` | what the routes share: the state (`estado()`), an action's answer as JSON (`ok`), PNG and downloads, and every `Rechazo` as `{ok: false, error[, campo]}` with its status (`registrar_rechazos`) |
+| `rutas/sistema.py` | the page, version, factory settings, heartbeat, quit (the only routes with their own logic: they're about the local server) |
+| `rutas/subir.py`, `rutas/cortes.py`, `rutas/modelos.py`, `rutas/asignacion.py`, `rutas/limpieza.py`, `rutas/exportar.py`, `rutas/deshacer.py` | each screen's routes: the request's fields to the action of the same name in `web/aplicacion/` and its answer back |
 | `state.py` | `AppState`: the session, in memory. One upload's state is declared once, as the fields of `UploadState` (reset whole by `reset_upload`); what the review screens can change is its `ReviewState` part (undo copies every field: `review_snapshot` / `restore_review`); `AppState` itself holds what outlives an upload -- progress with its own lock, stopping a detection (`stop_detection`), the remembered statement choices (`enunciado_recordado`, until `forget_exam`), the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
 | `serializers.py` | `SplitPlan` and `BlankPages` to the JSON the frontend reads |
 
@@ -189,7 +193,7 @@ have the details.
 
 ## 4. API routes (*generated*)
 
-What each one takes and returns: its handler's docstring in `web/rutas/` (one module per screen).
+What each one takes and returns: the docstring of the action it calls in `web/aplicacion/` (one module per screen; the handler in `web/rutas/` only translates HTTP).
 
 <!-- generated:api-routes -->
 | Method | Route | Handler (`web/rutas/`) | Called from |
@@ -245,6 +249,14 @@ flowchart LR
     version["version"]
   end
   subgraph web["web/"]
+    web_aplicacion_asignacion["asignacion"]
+    web_aplicacion_comun["comun"]
+    web_aplicacion_cortes["cortes"]
+    web_aplicacion_deshacer["deshacer"]
+    web_aplicacion_exportar["exportar"]
+    web_aplicacion_limpieza["limpieza"]
+    web_aplicacion_modelos["modelos"]
+    web_aplicacion_subir["subir"]
     web_app["app"]
     web_exportacion["exportacion"]
     web_informe["informe"]
@@ -305,6 +317,46 @@ flowchart LR
   medida_hilos --> core_pdf_source
   medida_hilos --> launcher
   medida_hilos --> version
+  web_aplicacion_asignacion --> core_name_zone
+  web_aplicacion_asignacion --> web_aplicacion_comun
+  web_aplicacion_asignacion --> web_state
+  web_aplicacion_comun --> core_blank_pages
+  web_aplicacion_comun --> core_cover_look
+  web_aplicacion_comun --> core_originals
+  web_aplicacion_comun --> core_pdf_source
+  web_aplicacion_comun --> core_split_plan
+  web_aplicacion_comun --> web_exportacion
+  web_aplicacion_comun --> web_modelos
+  web_aplicacion_comun --> web_pipeline
+  web_aplicacion_comun --> web_serializers
+  web_aplicacion_comun --> web_state
+  web_aplicacion_cortes --> core_originals
+  web_aplicacion_cortes --> core_split_plan
+  web_aplicacion_cortes --> web_aplicacion_comun
+  web_aplicacion_cortes --> web_state
+  web_aplicacion_deshacer --> web_aplicacion_comun
+  web_aplicacion_deshacer --> web_state
+  web_aplicacion_exportar --> core_exporter
+  web_aplicacion_exportar --> core_ids
+  web_aplicacion_exportar --> web_aplicacion_comun
+  web_aplicacion_exportar --> web_exportacion
+  web_aplicacion_exportar --> web_informe
+  web_aplicacion_exportar --> web_modelos
+  web_aplicacion_exportar --> web_state
+  web_aplicacion_limpieza --> core_blank_pages
+  web_aplicacion_limpieza --> web_aplicacion_comun
+  web_aplicacion_limpieza --> web_state
+  web_aplicacion_modelos --> web_aplicacion_comun
+  web_aplicacion_modelos --> web_modelos
+  web_aplicacion_modelos --> web_state
+  web_aplicacion_subir --> core_boundary_detector
+  web_aplicacion_subir --> core_groups
+  web_aplicacion_subir --> core_moodle_map
+  web_aplicacion_subir --> core_pdf_source
+  web_aplicacion_subir --> core_roster
+  web_aplicacion_subir --> web_aplicacion_comun
+  web_aplicacion_subir --> web_pipeline
+  web_aplicacion_subir --> web_state
   web_app --> web_rutas_asignacion
   web_app --> web_rutas_comun
   web_app --> web_rutas_cortes
@@ -332,38 +384,24 @@ flowchart LR
   web_pipeline --> core_split_plan
   web_pipeline --> web_state
   web_rutas_asignacion --> core_name_zone
+  web_rutas_asignacion --> web_aplicacion_asignacion
   web_rutas_asignacion --> web_rutas_comun
-  web_rutas_comun --> core_blank_pages
-  web_rutas_comun --> core_cover_look
-  web_rutas_comun --> core_originals
-  web_rutas_comun --> web_exportacion
-  web_rutas_comun --> web_modelos
-  web_rutas_comun --> web_pipeline
-  web_rutas_comun --> web_serializers
+  web_rutas_comun --> web_aplicacion_comun
   web_rutas_comun --> web_state
-  web_rutas_cortes --> core_originals
+  web_rutas_cortes --> web_aplicacion_cortes
   web_rutas_cortes --> web_rutas_comun
+  web_rutas_deshacer --> web_aplicacion_deshacer
   web_rutas_deshacer --> web_rutas_comun
-  web_rutas_exportar --> core_exporter
-  web_rutas_exportar --> core_ids
-  web_rutas_exportar --> web_exportacion
-  web_rutas_exportar --> web_informe
-  web_rutas_exportar --> web_modelos
+  web_rutas_exportar --> web_aplicacion_exportar
   web_rutas_exportar --> web_rutas_comun
-  web_rutas_limpieza --> core_blank_pages
+  web_rutas_limpieza --> web_aplicacion_limpieza
   web_rutas_limpieza --> web_rutas_comun
-  web_rutas_modelos --> web_modelos
+  web_rutas_modelos --> web_aplicacion_modelos
   web_rutas_modelos --> web_rutas_comun
   web_rutas_sistema --> version
   web_rutas_sistema --> web_rutas_comun
-  web_rutas_subir --> core_boundary_detector
-  web_rutas_subir --> core_groups
-  web_rutas_subir --> core_moodle_map
-  web_rutas_subir --> core_pdf_source
-  web_rutas_subir --> core_roster
-  web_rutas_subir --> web_pipeline
+  web_rutas_subir --> web_aplicacion_subir
   web_rutas_subir --> web_rutas_comun
-  web_rutas_subir --> web_state
   web_serializers --> core_blank_pages
   web_serializers --> core_model_words
   web_serializers --> core_split_plan
@@ -526,6 +564,6 @@ hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
 | blank-page detection | `blank_pages.py` (its thresholds were measured on real stacks) |
 | what's exported and how it's named | `exporter.py`, `ids.py` |
 | a screen | its JS module (section 3) + `index.html` + `style.css` tokens; HUD rows in `avisos.js`; its help in `textos-ayuda.js` |
-| a new API call | a route in the screen's `web/rutas/` module (`@requiere_plan` / `@requiere_pdf` / `@pagina_del_pdf` if it needs them, `state = estado()`), the screen's JS, then regenerate this file; a new screen's module goes in `create_app` and `ORDEN_RUTAS` (`tests/architecture_map.py`) |
+| a new API call | the action in the screen's `web/aplicacion/` module (plain data in and out, `Rechazo` for what the user can't do; `con_plan` / `con_pdf` / `pagina_del_pdf` if it needs them), a route in its `web/rutas/` module calling it, the screen's JS, then regenerate this file; a new screen's modules go in `create_app` and `ORDEN_RUTAS` (`tests/architecture_map.py`) |
 | a setting and its factory value | `static/configuracion-de-fabrica.json`, `estado.fabrica` (`estado.js`), the module that reads it, `configuracion.js` (`CLAVES_AJUSTES`, `configuracionCambiada`) |
 | packaging, CI | `aurora_exam_splitter.spec`, `.github/workflows/` (builds on each version tag, a smoke test of the frozen app first) |

@@ -16,6 +16,14 @@ from .pdf_source import PdfSource
 from .split_plan import ExamAssignment, UnassignedSplit
 
 
+def _sin_guiones_bajos(nombre: str) -> str:
+    """A name for a Moodle folder: Moodle's import splits the folder name at
+    '_' and takes the second piece as the participant id, so an underscore
+    inside the name would move the id and the student's file would be
+    skipped without a word. Underscores become spaces (runs of them, one)."""
+    return " ".join(nombre.replace("_", " ").split())
+
+
 def write_moodle_folders(
     assignments: list[ExamAssignment], pdf: PdfSource, out_dir: Path, skip: set[int] | frozenset[int] = frozenset()
 ) -> list[Path]:
@@ -37,7 +45,7 @@ def write_moodle_folders(
             continue
 
         nombre_carpeta = sanitize_filename(
-            f"{assignment.student.nombre}_{assignment.id_moodle}_assignsubmission_file"
+            f"{_sin_guiones_bajos(assignment.student.nombre)}_{assignment.id_moodle}_assignsubmission_file"
         )
         carpeta = out_dir / nombre_carpeta
         carpeta.mkdir(parents=True, exist_ok=True)

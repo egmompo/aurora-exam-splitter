@@ -52,6 +52,27 @@ def test_write_moodle_folders_creates_expected_structure(tiny_pdf, tmp_path):
     assert not (out_dir / "Luis Perez_assignsubmission_file").exists()
 
 
+def test_an_underscore_in_the_name_never_reaches_the_moodle_folder(tiny_pdf, tmp_path):
+    # Moodle reads the participant id as the folder name's second '_' piece:
+    # "Marie_Sklodowska Curie_9001_..." would read "Sklodowska Curie" as the id and skip it.
+    assignments = [
+        ExamAssignment(
+            student=Student(id_alumno="111", nombre="Marie_Sklodowska  Curie"),
+            start_page=0,
+            end_page=2,
+            id_moodle="9001",
+        )
+    ]
+    out_dir = tmp_path / "carpetas_para_moodle"
+
+    with _open(tiny_pdf) as pdf:
+        written = write_moodle_folders(assignments, pdf, out_dir)
+
+    carpeta = written[0].parent.name
+    assert carpeta == "Marie Sklodowska Curie_9001_assignsubmission_file"
+    assert carpeta.split("_")[1] == "9001"
+
+
 def test_write_special_cases_exports_missing_moodle_id_by_name(tiny_pdf, tmp_path):
     assignments = [
         ExamAssignment(

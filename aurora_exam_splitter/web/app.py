@@ -12,7 +12,7 @@ import uuid
 from flask import Flask
 
 from .rutas import asignacion, cortes, deshacer, exportar, limpieza, modelos, sistema, subir
-from .rutas.comun import ESTADO
+from .rutas.comun import ESTADO, registrar_rechazos
 from .state import AppState
 
 # The frontend is ES modules (static/js/), and browsers refuse to run a
@@ -39,4 +39,5 @@ def create_app() -> tuple[Flask, AppState]:
 
     for modulo in (sistema, subir, cortes, modelos, asignacion, limpieza, exportar, deshacer):
         app.register_blueprint(modulo.bp)
+    registrar_rechazos(app)
     return app, state

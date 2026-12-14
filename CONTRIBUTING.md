@@ -186,10 +186,15 @@ macOS bundle's version (`version.bundle_version`, numbers only).
   checks (`CLAVES_AJUSTES`, `configuracionCambiada`).
 - A selector a screen's HUD and its help both use lives in
   `selectores.js`.
-- The web layer: `web/app.py` only builds the app; each screen's API is a
-  Blueprint in `web/rutas/` (shared helpers in `rutas/comun.py`: the
-  state through `estado()`, `@requiere_plan` / `@requiere_pdf` /
-  `@pagina_del_pdf`, errors, the undo copy); the analysis job is
+- The web layer: `web/app.py` only builds the app. What each screen does
+  is in `web/aplicacion/`, without Flask: one function per user action,
+  plain data in and out, `Rechazo` (with the user's message) for what
+  can't be done, `con_plan` / `con_pdf` / `pagina_del_pdf` to check
+  before acting (shared helpers in `aplicacion/comun.py`, with the undo
+  copy); `tests/test_aplicacion.py` checks nothing there imports Flask.
+  Each screen's routes are a Blueprint in `web/rutas/` that only turns a
+  request into that call and its answer into JSON, an image or a download
+  (`rutas/comun.py`: `estado()`, `ok`, `png`, `descarga`); the analysis job is
   `web/pipeline.py`, in stages, saving nothing until it's done; rules
   that aren't HTTP (which model an exam gets, how the export is split)
   live in their own module without Flask (`web/modelos.py`,

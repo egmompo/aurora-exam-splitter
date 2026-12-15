@@ -243,10 +243,10 @@ export const AYUDA = {
     queHacer:
       "Revisa el resumen y pulsa «Generar y descargar ZIP». Nada se escribe antes; los ZIP van a la carpeta de descargas del navegador.",
     elementos: [
+      { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está por revisar", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
       { muestra: "examen", texto: "Cómo se organiza la descarga: arrastra las fichas para cambiar el orden de las carpetas, o déjalas en «Sin usar»; un › encendido hace un ZIP por cada cosa a su izquierda", resaltar: "#editor-niveles", mostrarSi: "#editor-niveles" },
       { muestra: "pagina", texto: "Así quedará: los ZIP y sus carpetas, con el primer examen abierto como ejemplo", resaltar: "#arbol-descarga" },
       { muestra: "idMoodle", texto: "Si Moodle reconocerá la descarga, y cuántos ZIP salen y de qué tamaño", resaltar: "#aviso-moodle, #aviso-tamano" },
-      { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está por revisar", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
       { muestra: "pagina", texto: "El informe de lo exportado: una hoja de cálculo con cada examen (estudiante, páginas de origen y quitadas, modelo, cómo se asignó, en qué ZIP está) y los estudiantes sin examen", resaltar: "#btn-informe" },
       { muestra: "anterior", texto: "Volver a la pantalla principal: para el siguiente grupo del mismo examen; conserva la tabla de grupos, los originales y lo elegido del enunciado", resaltar: "#btn-pantalla-principal" },
       { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
@@ -276,6 +276,11 @@ export const EXPLICACIONES = {
       "Sube cada ZIP en la tarea de la que descargaste la tabla, con «Subir varios archivos de retroalimentación en un ZIP».",
       "Si la tarea tiene grupos separados, elige «Todos los participantes» al subirlo, o súbelo una vez por grupo.",
     ],
+  },
+  "descarga-debajo-del-estudiante": {
+    titulo: "Mejor con «Estudiante» al final",
+    que: "Moodle lo acepta: busca la carpeta de cada estudiante y le da lo que hay dentro. Pero guarda las carpetas que haya debajo, así que cada estudiante verá su PDF dentro de una carpeta (la de su modelo, por ejemplo), sin que le aporte nada.",
+    hacer: ["Pon la ficha «Estudiante» al final de la fila: cada estudiante recibe su PDF directamente."],
   },
   "descarga-sin-estudiante": {
     titulo: "Moodle no lo reconocerá",

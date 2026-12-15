@@ -150,3 +150,14 @@ def test_un_guion_bajo_en_el_nombre_nunca_llega_a_la_carpeta_de_moodle():
     carpeta = carpeta_moodle("Marie_Sklodowska  Curie", "9001")
     assert carpeta == "Marie Sklodowska Curie_9001_assignsubmission_file"
     assert carpeta.split("_")[1] == "9001"
+
+
+def test_debajo_del_estudiante_moodle_lo_acepta_pero_con_carpetas():
+    disponibles = niveles("moodle", True, False)
+    arreglo = estructura({"orden": [ESTUDIANTE, MODELO]}, disponibles)
+    zips = distribuir(_plan(), "moodle", {0: "Modelo A"}, False, arreglo)
+    vista = vista_previa(zips, "moodle", arreglo, disponibles, 1000, set())
+    assert vista["moodle"] == "lista-con-carpetas" and vista["debajo_del_estudiante"] == ["Modelo"]
+    assert not vista["por_defecto"]
+    defecto = estructura(None, disponibles)
+    assert vista_previa(zips, "moodle", defecto, disponibles, 1000, set())["por_defecto"]

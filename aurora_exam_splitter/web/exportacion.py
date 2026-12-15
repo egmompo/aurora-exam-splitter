@@ -210,7 +210,8 @@ def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles:
     """The Exportar screen's preview: the arrangement as made valid, each
     level's title and how many folders it makes, each ZIP with its tree
     and estimated size (the scan's average bytes per page times the pages
-    kept), and whether Moodle will take it."""
+    kept), whether Moodle will take it, and whether this is the default
+    arrangement («Como al principio» greyed out)."""
     archivos = [a for z in zips for a in z.archivos]
     cuantos = {n: len({a.ruta.parts[i] for a in archivos}) for i, n in enumerate(arreglo.orden)}
 
@@ -218,12 +219,20 @@ def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles:
         paginas = sum(1 for a in z.archivos for p in range(a.inicio, a.fin) if p not in quitadas)
         return round(paginas * bytes_por_pagina)
 
+    debajo = list(arreglo.orden[arreglo.orden.index(ESTUDIANTE) + 1:]) if ESTUDIANTE in arreglo.orden else []
     if salida != "moodle":
         moodle = "sin-tabla"  # nothing to bulk-upload without the assignment's table
+    elif ESTUDIANTE not in arreglo.orden:
+        moodle = "sin-estudiante"
     else:
-        moodle = "lista" if ESTUDIANTE in arreglo.orden else "sin-estudiante"
+        # Moodle keeps what's below the student's folder as the feedback
+        # file's own folders: it imports, but each student sees their PDF
+        # inside them.
+        moodle = "lista-con-carpetas" if debajo else "lista"
     return {
         "estructura": arreglo.como_dict(),
+        "por_defecto": arreglo == estructura(None, disponibles),
+        "debajo_del_estudiante": [TITULOS[n] for n in debajo],
         "niveles": {n: {"titulo": TITULOS[n], "n": cuantos.get(n)} for n in disponibles},
         "zips": [{"nombre": z.nombre, "archivos": len(z.archivos), "tamano": tamano(z),
                   "arbol": _arbol([a.ruta for a in z.archivos])} for z in zips],

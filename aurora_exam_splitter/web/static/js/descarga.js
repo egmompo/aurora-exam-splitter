@@ -178,7 +178,9 @@ function dibujarFichas() {
   const { orden, sin_usar: sinUsar } = estado.vistaDescarga.estructura;
   const hayNiveles = orden.length + sinUsar.length > 0;
   document.getElementById("editor-niveles").classList.toggle("oculto", !hayNiveles);
-  document.getElementById("btn-estructura-inicial").classList.toggle("oculto", !hayNiveles);
+  const inicial = document.getElementById("btn-estructura-inicial");
+  inicial.classList.toggle("oculto", !hayNiveles);
+  inicial.disabled = estado.vistaDescarga.por_defecto; // nothing to put back
   const fila = document.getElementById("fila-niveles");
   const piezas = [];
   orden.forEach((nivel, k) => piezas.push(interruptor(k), ficha(nivel, true)));
@@ -194,6 +196,25 @@ function dibujarFichas() {
     vacia.textContent = "Arrastra aquí una ficha para no separar por ella";
     caja.append(vacia);
   }
+}
+
+// A level with more than VISIBLES items: the first ones, then «··· y N
+// más» that shows the rest when clicked.
+const VISIBLES = 3;
+
+function hijosVisibles(hijos, crear) {
+  if (hijos.length <= VISIBLES + 1) return hijos.map(crear);
+  const mas = document.createElement("li");
+  mas.className = "mas-arbol";
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "btn-enlace";
+  const resto = hijos.length - VISIBLES;
+  boton.textContent = `··· y ${resto} más`;
+  boton.setAttribute("aria-label", `Mostrar ${resto} más`);
+  boton.addEventListener("click", () => mas.replaceWith(...hijos.slice(VISIBLES).map((h, i) => crear(h, VISIBLES + i))));
+  mas.append(boton);
+  return [...hijos.slice(0, VISIBLES).map(crear), mas];
 }
 
 // A folder of the tree: open along the first path, so one example shows
@@ -215,7 +236,7 @@ function nodo(n, abierto) {
   cuenta.textContent = ` · ${n.n} PDF`;
   resumen.append(cuenta);
   const lista = document.createElement("ul");
-  lista.append(...n.hijos.map((h, i) => nodo(h, abierto && i === 0)));
+  lista.append(...hijosVisibles(n.hijos, (h, i) => nodo(h, abierto && i === 0)));
   carpeta.append(resumen, lista);
   li.append(carpeta);
   return li;
@@ -224,7 +245,7 @@ function nodo(n, abierto) {
 function dibujarArbol() {
   const arbol = document.getElementById("arbol-descarga");
   arbol.replaceChildren(
-    ...estado.vistaDescarga.zips.map((z, i) => {
+    ...hijosVisibles(estado.vistaDescarga.zips, (z, i) => {
       const zip = nodo({ nombre: z.nombre, n: z.archivos, hijos: z.arbol }, i === 0);
       zip.classList.add("zip-arbol");
       zip.querySelector("summary .cuenta-arbol").textContent = ` · ${z.archivos} PDF · unos ${megas(z.tamano)}`;
@@ -236,6 +257,15 @@ function dibujarArbol() {
   arbol.replaceChildren(lista);
 }
 
+function botonEstudianteAlFinal(texto) {
+  const boton = document.createElement("button");
+  boton.type = "button";
+  boton.className = "btn-enlace";
+  boton.textContent = texto;
+  boton.addEventListener("click", () => moverA("estudiante", estado.vistaDescarga.estructura.orden.length));
+  return boton;
+}
+
 function dibujarAvisos() {
   const { zips, moodle } = estado.vistaDescarga;
   const varios = zips.length > 1;
@@ -245,15 +275,22 @@ function dibujarAvisos() {
     avisoMoodle.classList.add("bien");
     textoConIcono(avisoMoodle, varios ? "Listos para subir a Moodle, cada ZIP por separado" : "Listo para subir a Moodle", "hecho");
     conExplicacion(avisoMoodle, "descarga-moodle");
+  } else if (moodle === "lista-con-carpetas") {
+    // Moodle keeps what's below the student's folder as folders of the
+    // feedback: it imports, each student sees the PDF one folder down.
+    avisoMoodle.classList.add("revisar");
+    const debajo = estado.vistaDescarga.debajo_del_estudiante.map((t) => t.toLowerCase());
+    textoConIcono(
+      avisoMoodle,
+      `${varios ? "Listos" : "Listo"} para subir a Moodle, pero cada estudiante verá su PDF dentro de una carpeta de ${enumerar(debajo)}. Mejor con «Estudiante» al final.`,
+      "alumno",
+    );
+    avisoMoodle.append(" ", botonEstudianteAlFinal("Poner «Estudiante» al final"));
+    conExplicacion(avisoMoodle, "descarga-debajo-del-estudiante");
   } else if (moodle === "sin-estudiante") {
     avisoMoodle.classList.add("revisar");
     textoConIcono(avisoMoodle, `Para corregir: Moodle no reconocerá ${varios ? "estos ZIP" : "este ZIP"}, porque no hay una carpeta por estudiante.`, "alumno");
-    const volver = document.createElement("button");
-    volver.type = "button";
-    volver.className = "btn-enlace";
-    volver.textContent = "Volver a poner «Estudiante» al final";
-    volver.addEventListener("click", () => moverA("estudiante", estado.vistaDescarga.estructura.orden.length));
-    avisoMoodle.append(" ", volver);
+    avisoMoodle.append(" ", botonEstudianteAlFinal("Volver a poner «Estudiante» al final"));
     conExplicacion(avisoMoodle, "descarga-sin-estudiante");
   } else {
     avisoMoodle.classList.add("info-simple");

@@ -383,7 +383,9 @@ cuesta nada. Por eso, ante la duda, Aurora mantiene.
 
 ### Exportar
 
-Cómo se organiza la descarga, lo que va a salir y lo que va aparte:
+Arriba, lo que conviene saber antes: cuántos exámenes van aparte y por
+qué, si queda algún nombre por revisar, qué no se ha revisado según el modo
+elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
 
 - **«Cómo se organiza la descarga»**: una fila de fichas, una por cada
   cosa por la que se puede separar en esta tanda —**Grupo** (con la tabla
@@ -400,19 +402,22 @@ Cómo se organiza la descarga, lo que va a salir y lo que va aparte:
     ratón por otro › se ve lo que haría. Cada ZIP lleva la ruta entera
     desde arriba (`Grupo A/Modelo 1/…`): si los descomprimes todos en la
     misma carpeta, se juntan en un solo árbol.
-  - **«Como al principio»** vuelve a la organización de fábrica. La que
-    dejes se conserva para el siguiente grupo, hasta que cierres Aurora.
+  - **«Como al principio»** vuelve a la organización de fábrica (en gris
+    mientras no hayas cambiado nada). La que dejes se conserva para el
+    siguiente grupo, hasta que cierres Aurora.
 - **«Así quedará»**: el árbol de lo que va a salir, con el primer examen
-  abierto como ejemplo. Cada PDF se llama `ID-iniciales.pdf`
+  abierto como ejemplo; las carpetas se abren y cierran con su botón, y si
+  un nivel tiene muchas, se ven tres y «··· y N más» enseña el resto. Cada PDF se llama `ID-iniciales.pdf`
   (`202699007-MC.pdf`; en las iniciales, «de», «del»… en minúscula), o
   `0001.pdf`, `0002.pdf`… sin tablas de Moodle.
 - **Dos avisos** debajo: si Moodle reconocerá la descarga (necesita la
-  ficha «Estudiante»: cada examen en la carpeta de su estudiante) y
+  ficha «Estudiante»: cada examen en la carpeta de su estudiante; si
+  «Estudiante» no va al final, Moodle la acepta igual, pero cada estudiante
+  vería su PDF dentro de otra carpeta, así que lo mejor es ponerla al
+  final) y
   **cuántos ZIP salen y de qué tamaño, aproximado**. Moodle limita el
   tamaño de cada archivo que se sube (cada curso el suyo): si un ZIP es
   demasiado grande, enciende un › para repartirlo.
-- Además, cuántos exámenes van aparte y por qué, cuántas páginas se
-  quitan y qué no se ha revisado según el modo elegido.
 - **«Generar y descargar ZIP»** («…los ZIP» si hay varios) crea y descarga todos los ZIP (el
   navegador puede pedir permiso para descargar varios archivos). Una nota
   dice dónde quedan: en la carpeta de descargas del navegador (normalmente

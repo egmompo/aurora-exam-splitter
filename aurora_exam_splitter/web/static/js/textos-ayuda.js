@@ -288,8 +288,8 @@ export const EXPLICACIONES = {
     hacer: ["Para subirlos a Moodle, vuelve a poner «Estudiante» en la fila (al final es lo habitual)."],
   },
   "descarga-sin-tabla": {
-    titulo: "Para corregir",
-    que: "Sin la tabla de la tarea de Moodle, Aurora no conoce el número que Moodle da a cada estudiante: la descarga sirve para corregir, no para subirla a Moodle.",
+    titulo: "Sin la tabla de la tarea",
+    que: "Sin la tabla de la tarea de Moodle, Aurora no conoce el número que Moodle da a cada estudiante: la descarga no se puede subir a Moodle.",
     hacer: ["Para subirla a Moodle, vuelve a la pantalla principal y carga la tabla de la tarea."],
   },
   "descarga-tamano": {

@@ -103,9 +103,11 @@ def estructura(pedida: dict | None, disponibles: tuple[str, ...]) -> Estructura:
 
 def corte_maximo(orden) -> int:
     """How far the ZIP point can go: past every level used -- a ZIP per
-    model with the PDFs loose inside -- but not past a last «Estudiante»
-    (a ZIP per student is nobody's download)."""
-    return len(orden) - 1 if orden and orden[-1] == ESTUDIANTE else len(orden)
+    model with the PDFs loose inside -- but never past «Estudiante»,
+    wherever it is (any point after it would make a ZIP per student,
+    nobody's download)."""
+    orden = list(orden)
+    return orden.index(ESTUDIANTE) if ESTUDIANTE in orden else len(orden)
 
 
 @dataclass(frozen=True)
@@ -232,6 +234,7 @@ def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles:
     return {
         "estructura": arreglo.como_dict(),
         "por_defecto": arreglo == estructura(None, disponibles),
+        "corte_maximo": corte_maximo(arreglo.orden),  # the last «›» the screen offers
         "debajo_del_estudiante": [TITULOS[n] for n in debajo],
         "niveles": {n: {"titulo": TITULOS[n], "n": cuantos.get(n)} for n in disponibles},
         "zips": [{"nombre": z.nombre, "archivos": len(z.archivos), "tamano": tamano(z),

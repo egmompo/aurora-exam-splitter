@@ -99,12 +99,13 @@ def test_la_estructura_pedida_se_ajusta_a_lo_que_hay():
     assert disponibles == (MODELO, ESTUDIANTE)
     # An unknown level dropped, one not mentioned added, the ZIP point within range.
     assert estructura({"orden": [GRUPO, ESTUDIANTE], "corte": 9}, disponibles) == \
-        Estructura((ESTUDIANTE, MODELO), (), 2)
+        Estructura((ESTUDIANTE, MODELO), (), 0)  # nothing past «Estudiante»
     assert estructura({"orden": [MODELO], "sin_usar": [ESTUDIANTE], "corte": "x"}, disponibles) == \
         Estructura((MODELO,), (ESTUDIANTE,), 0)
     # Past the last level -- a ZIP per model, PDFs loose -- but never a ZIP per student.
     assert estructura({"orden": [MODELO], "sin_usar": [ESTUDIANTE], "corte": 1}, disponibles).corte == 1
     assert estructura({"orden": [MODELO, ESTUDIANTE], "corte": 2}, disponibles).corte == 1
+    assert estructura({"orden": [ESTUDIANTE, MODELO], "corte": 2}, disponibles).corte == 0
 
 
 def test_sin_estudiante_los_pdf_sueltos_y_moodle_no_los_reconoce():

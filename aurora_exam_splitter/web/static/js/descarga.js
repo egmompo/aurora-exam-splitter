@@ -183,10 +183,15 @@ function dibujarFichas() {
   inicial.disabled = estado.vistaDescarga.por_defecto; // nothing to put back
   const fila = document.getElementById("fila-niveles");
   const piezas = [];
-  orden.forEach((nivel, k) => piezas.push(interruptor(k), ficha(nivel, true)));
-  // One more after the last level -- a ZIP per model, PDFs loose inside --
-  // unless it's «Estudiante» (a ZIP per student: web/exportacion.py corte_maximo).
-  if (orden.length > 0 && orden.at(-1) !== "estudiante") piezas.push(interruptor(orden.length));
+  // A «›» before each level and one after the last -- but none past
+  // «Estudiante», wherever it is (a ZIP per student: the server's
+  // corte_maximo, web/exportacion.py).
+  const maximo = estado.vistaDescarga.corte_maximo;
+  orden.forEach((nivel, k) => {
+    if (k <= maximo) piezas.push(interruptor(k));
+    piezas.push(ficha(nivel, true));
+  });
+  if (orden.length > 0 && maximo === orden.length) piezas.push(interruptor(orden.length));
   fila.replaceChildren(...piezas);
   const caja = document.getElementById("sin-usar");
   caja.replaceChildren(...sinUsar.map((n) => ficha(n, false)));
@@ -289,12 +294,12 @@ function dibujarAvisos() {
     conExplicacion(avisoMoodle, "descarga-debajo-del-estudiante");
   } else if (moodle === "sin-estudiante") {
     avisoMoodle.classList.add("revisar");
-    textoConIcono(avisoMoodle, `Para corregir: Moodle no reconocerá ${varios ? "estos ZIP" : "este ZIP"}, porque no hay una carpeta por estudiante.`, "alumno");
+    textoConIcono(avisoMoodle, `Moodle no reconocerá ${varios ? "estos ZIP" : "este ZIP"}, porque no hay una carpeta por estudiante.`, "alumno");
     avisoMoodle.append(" ", botonEstudianteAlFinal("Volver a poner «Estudiante» al final"));
     conExplicacion(avisoMoodle, "descarga-sin-estudiante");
   } else {
     avisoMoodle.classList.add("info-simple");
-    textoConIcono(avisoMoodle, "Para corregir: sin la tabla de la tarea, no hay nada que subir a Moodle", "idMoodle");
+    textoConIcono(avisoMoodle, "Sin la tabla de la tarea, esta descarga no se puede subir a Moodle", "idMoodle");
     conExplicacion(avisoMoodle, "descarga-sin-tabla");
   }
 

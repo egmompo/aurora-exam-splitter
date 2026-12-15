@@ -444,7 +444,10 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
 
 Cada ZIP para Moodle se sube a la tarea de la que descargaste la tabla; si
 hay varios, uno tras otro. Moodle no mira las carpetas de fuera (grupo,
-modelo): busca la de cada estudiante. Si la tarea tiene grupos separados,
+modelo): busca la de cada estudiante y le da lo que hay dentro (si dentro
+hay más carpetas, también se las da). Un archivo con otro nombre que los
+que ya tiene el estudiante se añade, no sustituye a ninguno; uno con el
+mismo nombre lo sustituye. Si la tarea tiene grupos separados,
 elige «Todos los participantes» antes de subirlo, o súbelo una vez por
 grupo. El de casos especiales
 no: esos exámenes se suben a mano. En Aurora, el enlace **«Cómo subir los

@@ -183,15 +183,9 @@ function dibujarFichas() {
   inicial.disabled = estado.vistaDescarga.por_defecto; // nothing to put back
   const fila = document.getElementById("fila-niveles");
   const piezas = [];
-  // A «›» before each level and one after the last -- but none past
-  // «Estudiante», wherever it is (a ZIP per student: the server's
-  // corte_maximo, web/exportacion.py).
-  const maximo = estado.vistaDescarga.corte_maximo;
-  orden.forEach((nivel, k) => {
-    if (k <= maximo) piezas.push(interruptor(k));
-    piezas.push(ficha(nivel, true));
-  });
-  if (orden.length > 0 && maximo === orden.length) piezas.push(interruptor(orden.length));
+  // A «›» before each level (the leftmost: one ZIP), never one after the
+  // last (the server's corte_maximo, web/exportacion.py).
+  orden.forEach((nivel, k) => piezas.push(interruptor(k), ficha(nivel, true)));
   fila.replaceChildren(...piezas);
   const caja = document.getElementById("sin-usar");
   caja.replaceChildren(...sinUsar.map((n) => ficha(n, false)));

@@ -11,7 +11,9 @@ ZIPs unzipped side by side rebuild one tree. Moodle's import walks a
 file's path from the top and takes the first folder named
 `<name>_<participant id>_assignsubmission_file` as the student, ignoring
 the folders above it: any order works for Moodle as long as the student's
-folder is in the path."""
+folder is in the path. What's below that folder is kept, folders
+included, in the student's feedback, and files with different names add
+up rather than replacing each other (checked on a real Moodle)."""
 
 import unicodedata
 from dataclasses import dataclass, field
@@ -102,12 +104,9 @@ def estructura(pedida: dict | None, disponibles: tuple[str, ...]) -> Estructura:
 
 
 def corte_maximo(orden) -> int:
-    """How far the ZIP point can go: past every level used -- a ZIP per
-    model with the PDFs loose inside -- but never past «Estudiante»,
-    wherever it is (any point after it would make a ZIP per student,
-    nobody's download)."""
-    orden = list(orden)
-    return orden.index(ESTUDIANTE) if ESTUDIANTE in orden else len(orden)
+    """How far the ZIP point can go: a «›» before each level used (the
+    leftmost: one ZIP), never one after the last, whatever it is."""
+    return max(0, len(orden) - 1)
 
 
 @dataclass(frozen=True)

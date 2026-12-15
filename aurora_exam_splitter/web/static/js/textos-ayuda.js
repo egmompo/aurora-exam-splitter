@@ -292,6 +292,14 @@ export const EXPLICACIONES = {
     que: "Sin la tabla de la tarea de Moodle, Aurora no conoce el número que Moodle da a cada estudiante: la descarga no se puede subir a Moodle.",
     hacer: ["Para subirla a Moodle, vuelve a la pantalla principal y carga la tabla de la tarea."],
   },
+  "descarga-muchos-zip": {
+    titulo: "Muchos ZIP",
+    que: "Lo habitual es un ZIP por grupo o por modelo, como mucho. Con esta organización salen más: habrá que descargarlos y subirlos a Moodle uno a uno.",
+    hacer: [
+      "Enciende un › más a la izquierda (el primero hace un solo ZIP).",
+      "Si de verdad quieres tantos, adelante: es solo un aviso.",
+    ],
+  },
   "descarga-tamano": {
     titulo: "Cuántos ZIP y de qué tamaño",
     que: "Un cálculo aproximado, a partir del tamaño del escaneo y de las páginas que se quedan.",

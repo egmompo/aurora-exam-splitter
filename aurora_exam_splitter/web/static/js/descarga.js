@@ -29,7 +29,12 @@ function textoCorte(k) {
 
 function megas(bytes) {
   const mb = bytes / 1e6;
-  return mb < 1 ? "menos de 1 MB" : `${mb < 10 ? mb.toFixed(1).replace(".", ",") : Math.round(mb)} MB`;
+  return `${mb < 10 ? mb.toFixed(1).replace(".", ",") : Math.round(mb)} MB`;
+}
+
+// "unos 3,9 MB", or "menos de 1 MB".
+function aproximado(bytes) {
+  return bytes < 1e6 ? "menos de 1 MB" : `unos ${megas(bytes)}`;
 }
 
 // The arrangement the screen shows, as the server sent it back.
@@ -183,9 +188,16 @@ function dibujarFichas() {
   inicial.disabled = estado.vistaDescarga.por_defecto; // nothing to put back
   const fila = document.getElementById("fila-niveles");
   const piezas = [];
-  // A «›» before each level (the leftmost: one ZIP), never one after the
-  // last (the server's corte_maximo, web/exportacion.py).
+  // A «›» before each level (the leftmost: one ZIP) and one after the
+  // last, then what each PDF is called (the server's corte_maximo and
+  // patron_archivo, web/exportacion.py).
   orden.forEach((nivel, k) => piezas.push(interruptor(k), ficha(nivel, true)));
+  if (orden.length > 0) piezas.push(interruptor(orden.length));
+  const patron = document.createElement("span");
+  patron.className = "patron-archivo";
+  patron.textContent = estado.vistaDescarga.patron_archivo;
+  patron.title = "El nombre de cada PDF";
+  piezas.push(patron);
   fila.replaceChildren(...piezas);
   const caja = document.getElementById("sin-usar");
   caja.replaceChildren(...sinUsar.map((n) => ficha(n, false)));
@@ -247,7 +259,7 @@ function dibujarArbol() {
     ...hijosVisibles(estado.vistaDescarga.zips, (z, i) => {
       const zip = nodo({ nombre: z.nombre, n: z.archivos, hijos: z.arbol }, i === 0);
       zip.classList.add("zip-arbol");
-      zip.querySelector("summary .cuenta-arbol").textContent = ` · ${z.archivos} PDF · unos ${megas(z.tamano)}`;
+      zip.querySelector("summary .cuenta-arbol").textContent = ` · ${z.archivos} PDF · ${aproximado(z.tamano)}`;
       return zip;
     }),
   );
@@ -301,16 +313,30 @@ function dibujarAvisos() {
   const menor = Math.min(...tamanos);
   const mayor = Math.max(...tamanos);
   const avisoTamano = document.getElementById("aviso-tamano");
+  // More ZIPs than the run's groups or models (whichever is more): more
+  // than anyone usually wants to download and upload one by one.
+  const habituales = estado.vistaDescarga.zips_habituales;
+  const demasiados = zips.length > habituales.n;
+  avisoTamano.className = "aviso-descarga " + (demasiados ? "revisar" : "info-simple");
   textoConIcono(
     avisoTamano,
     !varios
-      ? `1 ZIP, de unos ${megas(mayor)}`
-      : megas(menor) === megas(mayor)
-      ? `${zips.length} ZIP, de unos ${megas(mayor)} cada uno`
+      ? `1 ZIP, de ${aproximado(mayor)}`
+      : mayor < 1e6 || megas(menor) === megas(mayor)
+      ? `${zips.length} ZIP, de ${aproximado(mayor)} cada uno`
+      : menor < 1e6
+      ? `${zips.length} ZIP, de hasta ${megas(mayor)} cada uno`
       : `${zips.length} ZIP, de entre ${megas(menor).replace(" MB", "")} y ${megas(mayor)} cada uno`,
     "examen",
   );
-  conExplicacion(avisoTamano, "descarga-tamano");
+  if (demasiados) {
+    avisoTamano.append(
+      habituales.nivel
+        ? `. Son más de lo habitual: como mucho, uno por ${habituales.nivel.toLowerCase()} (${habituales.n}).`
+        : ". Son más de lo habitual: normalmente basta con uno.",
+    );
+  }
+  conExplicacion(avisoTamano, demasiados ? "descarga-muchos-zip" : "descarga-tamano");
 }
 
 function dibujar() {

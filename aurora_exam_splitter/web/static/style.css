@@ -3263,6 +3263,13 @@ body.flotantes-junto .btn-ayuda-flotante {
   border-top: 1px solid var(--color-borde);
 }
 
+/* After the last «›»: what each PDF is called, as text. */
+.patron-archivo {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: var(--texto-medio);
+  color: var(--color-texto-secundario);
+}
+
 .mas-arbol .btn-enlace {
   font-size: var(--texto-medio);
 }

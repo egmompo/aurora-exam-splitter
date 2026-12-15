@@ -99,13 +99,12 @@ def test_la_estructura_pedida_se_ajusta_a_lo_que_hay():
     assert disponibles == (MODELO, ESTUDIANTE)
     # An unknown level dropped, one not mentioned added, the ZIP point within range.
     assert estructura({"orden": [GRUPO, ESTUDIANTE], "corte": 9}, disponibles) == \
-        Estructura((ESTUDIANTE, MODELO), (), 1)  # a «›» before each level, none after the last
+        Estructura((ESTUDIANTE, MODELO), (), 2)  # a «›» before each level and after the last
     assert estructura({"orden": [MODELO], "sin_usar": [ESTUDIANTE], "corte": "x"}, disponibles) == \
         Estructura((MODELO,), (ESTUDIANTE,), 0)
-    # Never a «›» after the last level, whichever it is.
-    assert estructura({"orden": [MODELO], "sin_usar": [ESTUDIANTE], "corte": 1}, disponibles).corte == 0
-    assert estructura({"orden": [MODELO, ESTUDIANTE], "corte": 2}, disponibles).corte == 1
-    assert estructura({"orden": [ESTUDIANTE, MODELO], "corte": 2}, disponibles).corte == 1
+    # A «›» after the last level too, whichever it is; none further.
+    assert estructura({"orden": [MODELO], "sin_usar": [ESTUDIANTE], "corte": 1}, disponibles).corte == 1
+    assert estructura({"orden": [MODELO, ESTUDIANTE], "corte": 3}, disponibles).corte == 2
 
 
 def test_sin_estudiante_los_pdf_sueltos_y_moodle_no_los_reconoce():
@@ -162,3 +161,16 @@ def test_debajo_del_estudiante_moodle_lo_acepta_pero_con_carpetas():
     assert not vista["por_defecto"]
     defecto = estructura(None, disponibles)
     assert vista_previa(zips, "moodle", defecto, disponibles, 1000, set())["por_defecto"]
+
+
+def test_mas_zips_de_lo_habitual():
+    disponibles = niveles("moodle", True, True)
+    plan = _plan(GRUPOS)  # groups A, b and none: 3; models A, B and none: 3
+    por_alumno = estructura({"corte": 3}, disponibles)  # a ZIP per student
+    zips = distribuir(plan, "moodle", MODELOS, True, por_alumno)
+    vista = vista_previa(zips, "moodle", por_alumno, disponibles, 1000, set())
+    assert len(vista["zips"]) == 3 and vista["zips_habituales"] == {"nivel": "Grupo", "n": 3}
+    assert vista["patron_archivo"] == "<ID>-<iniciales>.pdf"
+    solo = estructura(None, niveles("moodle", False, False))
+    assert vista_previa(distribuir(_plan(), "moodle", {}, False, solo), "moodle", solo,
+                        niveles("moodle", False, False), 1000, set())["zips_habituales"] == {"nivel": None, "n": 1}

@@ -105,17 +105,21 @@ def estructura(pedida: dict | None, disponibles: tuple[str, ...]) -> Estructura:
 
 def corte_maximo(orden) -> int:
     """How far the ZIP point can go: a «›» before each level used (the
-    leftmost: one ZIP), never one after the last, whatever it is."""
-    return max(0, len(orden) - 1)
+    leftmost: one ZIP) and one after the last, whatever it is -- after it
+    comes only the PDF's name. (A ZIP per student is allowed; the screen
+    warns when there are more ZIPs than usual, vista_previa.)"""
+    return len(orden)
 
 
 @dataclass(frozen=True)
 class Archivo:
-    """One exam's PDF: its pages [inicio, fin) and its path in its ZIP."""
+    """One exam's PDF: its pages [inicio, fin), its path in its ZIP, and its
+    folder for every level this run has, used or not (`valores`)."""
 
     inicio: int
     fin: int
     ruta: PurePosixPath
+    valores: tuple[tuple[str, str], ...] = field(default=(), compare=False)
 
 
 @dataclass
@@ -169,7 +173,8 @@ def distribuir(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con
     for inicio, fin, valores, nombre_pdf in filas:
         carpetas = [sanitize_filename(valores[n]) for n in arreglo.orden]
         clave = tuple(_clave(n, valores[n], orden_modelos) for n in arreglo.orden)
-        ordenadas.append((clave, inicio, carpetas, Archivo(inicio, fin, PurePosixPath(*carpetas, nombre_pdf))))
+        archivo = Archivo(inicio, fin, PurePosixPath(*carpetas, nombre_pdf), tuple(sorted(valores.items())))
+        ordenadas.append((clave, inicio, carpetas, archivo))
     ordenadas.sort(key=lambda f: (f[0], f[1]))
 
     zips: dict[tuple[str, ...], Zip] = {}
@@ -206,6 +211,23 @@ def _arbol(rutas: list[PurePosixPath]) -> list[dict]:
     return listar(raiz)
 
 
+# The levels one usually makes a ZIP per (a few models, a dozen groups):
+# more ZIPs than the biggest of them, used or not, is more than usual.
+NIVELES_DE_ZIP = (GRUPO, MODELO)
+
+
+def zips_habituales(archivos: list[Archivo], disponibles: tuple[str, ...]) -> dict:
+    """How many ZIPs is still usual: as many as the biggest of the run's
+    groups or models ({nivel, n}; one ZIP, nivel None, without either)."""
+    mejor: dict = {"nivel": None, "n": 1}
+    for nivel in NIVELES_DE_ZIP:
+        if nivel in disponibles:
+            n = len({dict(a.valores).get(nivel) for a in archivos})
+            if n > mejor["n"]:
+                mejor = {"nivel": TITULOS[nivel], "n": n}
+    return mejor
+
+
 def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles: tuple[str, ...],
                  bytes_por_pagina: float, quitadas: set[int]) -> dict:
     """The Exportar screen's preview: the arrangement as made valid, each
@@ -234,6 +256,9 @@ def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles:
         "estructura": arreglo.como_dict(),
         "por_defecto": arreglo == estructura(None, disponibles),
         "corte_maximo": corte_maximo(arreglo.orden),  # the last «›» the screen offers
+        # What comes after the last «›»: each PDF's name.
+        "patron_archivo": "<nº>.pdf" if salida == "numerados" else "<ID>-<iniciales>.pdf",
+        "zips_habituales": zips_habituales(archivos, disponibles),
         "debajo_del_estudiante": [TITULOS[n] for n in debajo],
         "niveles": {n: {"titulo": TITULOS[n], "n": cuantos.get(n)} for n in disponibles},
         "zips": [{"nombre": z.nombre, "archivos": len(z.archivos), "tamano": tamano(z),

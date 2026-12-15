@@ -399,7 +399,8 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   - **Los › entre las fichas** deciden cuántos ZIP salen: el que está
     encendido (en azul) hace **un ZIP por cada cosa a su izquierda**. El
     primero, antes de todas las fichas, es «un solo ZIP». Al pasar el
-    ratón por otro › se ve lo que haría. Cada ZIP lleva la ruta entera
+    ratón por otro › se ve lo que haría. Tras el último ›, cómo se llama
+    cada PDF. Cada ZIP lleva la ruta entera
     desde arriba (`Grupo A/Modelo 1/…`): si los descomprimes todos en la
     misma carpeta, se juntan en un solo árbol.
   - **«Como al principio»** vuelve a la organización de fábrica (en gris
@@ -417,7 +418,9 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   final) y
   **cuántos ZIP salen y de qué tamaño, aproximado**. Moodle limita el
   tamaño de cada archivo que se sube (cada curso el suyo): si un ZIP es
-  demasiado grande, enciende un › para repartirlo.
+  demasiado grande, enciende un › para repartirlo. Si salen más ZIP que
+  grupos o modelos hay, el aviso sale en ámbar: son más de lo habitual
+  (habrá que subirlos uno a uno).
 - **«Generar y descargar ZIP»** («…los ZIP» si hay varios) crea y descarga todos los ZIP (el
   navegador puede pedir permiso para descargar varios archivos). Una nota
   dice dónde quedan: en la carpeta de descargas del navegador (normalmente

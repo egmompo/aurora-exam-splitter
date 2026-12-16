@@ -66,10 +66,11 @@ PDF is in). A side list shows this run's steps from here on.
   "Más opciones") empties every box and deletes the uploads
   on the server, with the review and what the session remembered of the
   exam (the statement choices, the name zone).
-- **Settings** (review mode, cleaning and download options...): every
+- **Settings** (review mode, cleaning options, the cleaning cards' order): every
   launch starts from the factory ones (`static/configuracion-de-fabrica.json`);
   changes last until the app closes (a reload keeps them), or until
-  "Restablecer la configuración".
+  "Restablecer la configuración". How the download is arranged is not a
+  setting: it lasts for the run, kept for the next group.
 
 ## 2. Procesando
 
@@ -232,7 +233,10 @@ gives the report, as a separate download.
 - Exams without a student (or, for Moodle, without an «ID en la tarea»)
   go to a separate "casos especiales" ZIP, named `00-…` so they sort first:
   the student's name, or the exam's first page in its own scanned file.
+  It shows last in the tree, laid out by the same code as the export.
   Exams without a model go to "Sin modelo".
+- Changing the arrangement after generating deletes the ZIPs made (they no
+  longer match it).
 - **The report** is recorded at the same time, from what was written: one
   row per exam (its number in the pile, the student, its pages in each
   scanned file, the pages removed, the model, how the student was assigned
@@ -242,8 +246,8 @@ gives the report, as a separate download.
 - "Volver" or "Volver a la pantalla principal" delete what was generated.
   "Volver a la pantalla principal" is for the next group of the same exam:
   the scans and the assignment's table go (one per Moodle assignment); the
-  course table, originals, model words, statement choices and name zone
-  stay.
+  course table, originals, model words, statement choices, name zone and
+  the download's arrangement stay.
 
 ## When it ends
 

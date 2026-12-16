@@ -17,8 +17,8 @@
 
 Escaneas el montón de exámenes corregidos en un solo PDF (o en varios) y
 Aurora lo separa en un PDF por estudiante, lee el nombre escrito a mano
-en cada examen para saber de quién es, y te lo prepara en un ZIP para
-subirlo a la tarea de Moodle de una vez. Antes de generar nada, te enseña
+en cada examen para saber de quién es, y te lo prepara en uno o varios ZIP,
+con la estructura que Moodle reconoce para subirlo a la tarea de una vez. Antes de generar nada, te enseña
 todo para que lo revises y lo corrijas.
 
 Es una aplicación para Windows, macOS y Linux que no necesita
@@ -33,14 +33,15 @@ ningún archivo salga de tu ordenador**.
   Moodle pertenece cada examen. Lo que no tiene claro sale en ámbar
   («Nombre poco seguro») para que lo confirmes.
 - **Distingue modelos de examen y grupos de clase**: tú ordenas las
-  carpetas (grupo, modelo, estudiante) y eliges uno o varios ZIP, listos
-  para Moodle.
+  carpetas (grupo, modelo, estudiante) y eliges uno o varios ZIP.
 - **Funciona con o sin Moodle**: sin tablas de Moodle, los exámenes salen
-  numerados; con la de grupos, un PDF por estudiante con su ID; con
-  la de la tarea, carpetas listas para la subida masiva.
+  numerados; con la de grupos, cada PDF con el ID y las iniciales de su
+  estudiante; con la de la tarea, una estructura válida para la
+  retroalimentación de Moodle.
 - **Varios grupos del mismo examen, uno tras otro**: al terminar uno,
   «Volver a la pantalla principal» conserva la tabla de grupos, los
-  originales y lo que elegiste del enunciado para el siguiente.
+  originales, lo que elegiste del enunciado y cómo organizaste la descarga
+  para el siguiente.
 - **Corrige el escaneo**: páginas del revés y hojas metidas al revés en el
   escáner.
 - **Limpia los PDF**, si quieres: quita el enunciado y las caras en blanco
@@ -117,7 +118,8 @@ el **[tutorial](docs/TUTORIAL.md)**. En resumen:
    «¿Cómo la descargo?» debajo de cada recuadro te enseña dónde está en Moodle.
 3. **Revisa** lo que Aurora propone: dónde empieza cada examen y de quién
    es. Lo que hay que revisar sale en ámbar y los problemas en rojo.
-4. **Genera y descarga** los ZIP, y súbelos a la tarea de Moodle.
+4. **Organiza la descarga** (por grupo, por modelo, en uno o varios ZIP),
+   **genérala**, y sube los ZIP a la tarea de Moodle.
 
 ## Preguntas frecuentes
 

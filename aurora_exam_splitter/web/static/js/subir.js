@@ -33,19 +33,20 @@ const estadoCampo = { moodle: "vacio", grupos: "vacio" };
 // cross, like the PDFs' (one way to remove).
 const OPCIONALES = ["grupos", "moodle"];
 
-// What the tables given will make (AppState.salida on the server), said
-// under their boxes so the choice is informed before analysing. How it's
-// split up (by group, by model, one ZIP or several) is chosen on the
-// confirm step, so it's only said to be possible here, not promised.
+// What the tables given make possible (AppState.salida on the server),
+// said under their boxes so the choice is informed before analysing. Only
+// what they allow -- never the download's shape (folders, how many ZIPs),
+// which is arranged on Exportar (descarga.js): nothing said here may be
+// contradicted there.
 function actualizarResumenSalida() {
   const curso = estadoCampo.grupos === "valido";
   const tarea = estadoCampo.moodle === "valido";
-  const porGrupo = curso && estado.gruposEnCurso > 1;
+  const porGrupo = curso && estado.gruposEnCurso > 1 ? "; al exportar podrás organizarla también por grupo" : "";
   const texto = !curso && !tarea
-    ? "Sin tablas de Moodle, Aurora solo separa los exámenes: un ZIP con 0001.pdf, 0002.pdf…, en el orden del escaneo."
+    ? "Sin tablas de Moodle, Aurora solo separa los exámenes, numerados en el orden del escaneo (0001.pdf, 0002.pdf…)."
     : !tarea
-    ? `Con la tabla de grupos, Aurora lee los nombres: un ZIP con un PDF por estudiante («Nombre Apellidos_ID.pdf»)${porGrupo ? "; al final podrás separarlos en una carpeta por grupo" : ""}.`
-    : `Aurora lee los nombres: carpetas listas para subir a la tarea de Moodle${porGrupo ? "; al final eliges si separarlas por grupo, en un ZIP cada uno o en uno solo" : ""}.`;
+    ? `Con la tabla de grupos, Aurora lee los nombres: cada PDF lleva el ID y las iniciales de su estudiante${porGrupo}. No sirve para la retroalimentación de Moodle: para eso hace falta la tabla de la tarea.`
+    : `Aurora lee los nombres: la descarga tendrá una estructura válida para la retroalimentación de Moodle${porGrupo}.`;
   document.getElementById("resumen-salida").textContent = texto;
 }
 

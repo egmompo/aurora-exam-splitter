@@ -151,20 +151,23 @@ estos mismos pasos en la ayuda. Si tu Moodle se ve distinto, busca
     <tr>
       <td align="center">✓</td><td align="center">✓</td><td align="center">—</td>
       <td>lee los nombres</td>
-      <td>un PDF por estudiante (<code>ID-iniciales.pdf</code>), en carpetas por grupo, modelo y estudiante que ordenas tú al final</td>
+      <td>cada PDF con el ID y las iniciales de su estudiante (<code>ID-iniciales.pdf</code>); no sirve para la retroalimentación de Moodle</td>
     </tr>
     <tr>
       <td align="center">✓</td><td align="center">—</td><td align="center">✓</td>
       <td>lee los nombres</td>
-      <td>carpetas listas para la subida masiva a la tarea de Moodle</td>
+      <td>una estructura válida para la retroalimentación de la tarea de Moodle</td>
     </tr>
     <tr>
       <td align="center">✓</td><td align="center">✓</td><td align="center">✓</td>
       <td>lee los nombres y el grupo escrito</td>
-      <td>carpetas listas para la subida masiva; al final ordenas grupo, modelo y estudiante, y eliges uno o varios ZIP</td>
+      <td>una estructura válida para la retroalimentación de Moodle, que también puedes organizar por grupo</td>
     </tr>
   </tbody>
 </table>
+
+Cómo se organiza la descarga (por grupo, por modelo, en uno o varios ZIP)
+se elige al final, en «Exportar».
 
 ### Otros archivos (opcionales, en «Más opciones»)
 
@@ -228,7 +231,7 @@ enunciado (las páginas impresas, salvo la portada) y las caras en blanco de
 las hojas de respuesta. Antes de generar el ZIP verás qué se quitaría.
 
 Al final de «Más opciones», **«Restablecer la configuración»** vuelve el
-modo de revisión, la limpieza, las opciones de descarga y el orden de la
+modo de revisión, la limpieza y el orden de la
 limpieza a como vienen de fábrica (no quita archivos). Está en gris si ya
 están así. Aurora empieza así cada vez que la abres.
 
@@ -415,8 +418,8 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   retroalimentación de Moodle (necesita la ficha «Estudiante»: cada examen
   en la carpeta de su estudiante; si
   «Estudiante» no va al final, Moodle la acepta igual, pero cada estudiante
-  vería su PDF dentro de otra carpeta, así que lo mejor es ponerla al
-  final) y
+  vería su PDF dentro de las carpetas que vayan detrás, así que lo mejor es
+  ponerla al final) y
   **cuántos ZIP salen y de qué tamaño, aproximado**. Moodle limita el
   tamaño de cada archivo que se sube (cada curso el suyo): si un ZIP es
   demasiado grande, enciende un › para repartirlo. Si salen más ZIP que
@@ -433,8 +436,9 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   por `00-` para que no se pasen por alto: el del estudiante, o la página
   donde empieza el examen en su PDF escaneado (`00-sin-estudiante_pagina-41.pdf`;
   con varios PDF, también el nombre del archivo).
-- Una vez exportado, la pantalla enseña lo que se ha generado y dónde está
-  (en lugar del resumen previo).
+- Una vez exportado, debajo se dice lo que se ha generado y dónde está. Si
+  después cambias la organización, los ZIP hechos se borran (ya no
+  coinciden) y el botón vuelve a generarlos.
 - Debajo, el enlace **«Descargar el informe de lo exportado (.xlsx)»**
   descarga, aparte de los ZIP, una hoja de cálculo con todo lo exportado:
   en la hoja «Exámenes», una fila por examen (su número en el montón, el

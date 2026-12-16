@@ -49,7 +49,7 @@ The side list numbers the steps a run has (`pasos.js`), so steps 4 on vary.
 | Decision | Made from | Paths | Code |
 |---|---|---|---|
 | How exams are split | the covers' look | against page 1, or the scanned page most like each original's first page (a one-sheet original found inside every exam is left out: a formula sheet); a model word's pages that aren't covers yet add a reference look | `RapidOcrBoundaryDetector.detect`/`_anchors`/`_anchors_from_words`, `cover_look` |
-| Each exam's model | originals (two models or more), else the model words, else "Modelo/Tipo/Versión/Variante + letter or number" on the covers; the models step's choices win; a model original is named after what its covers print, else its file; listed by name | a models step and one ZIP per model ("Sin modelo" too), or nothing with fewer than two | `web.modelos.lecturas_de_modelo`, `web.modelos.nombres_de_originales`, `model_words.orden_modelo`, `model_words.read_models`, `originals.exam_models` |
+| Each exam's model | originals (two models or more), else the model words, else "Modelo/Tipo/Versión/Variante + letter or number" on the covers; the models step's choices win; a model original is named after what its covers print, else its file; listed by name | a models step and «Modelo» among the levels to arrange the download by ("Sin modelo" too), or nothing with fewer than two | `web.modelos.lecturas_de_modelo`, `web.modelos.nombres_de_originales`, `model_words.orden_modelo`, `model_words.read_models`, `originals.exam_models` |
 | Whether names are read | Moodle's tables given (`AppState.salida`) | the assignment's table's students, else the course table's, are the candidates; with neither, no names stage, no assign screen | `NameReader` or `split_plan.NoReading` |
 | How students are assigned | the names written on the exams, and with the course table's groups the group written too | the likeliest assignment of every exam to a student; doubtful picks to confirm | `SplitPlan(proposer=NameReader)`, `name_reader.group_term` |
 | Whether blank pages are offered | the two upload options | measure every page during detection, add the cleaning step; or skip both | `AppState.quitar_enunciado` / `quitar_hojas` |
@@ -99,7 +99,7 @@ in-memory `AppState` (`web/state.py`).
 | any | (page load, for "Acerca de") | `main.js` | `GET /api/version` | `version.app_version` | none |
 | any | (page load, before any setting is read) | `configuracion.js` | `GET /api/configuracion` | `static/configuracion-de-fabrica.json`, this launch's id | none (the browser drops another launch's settings) |
 | any but processing | "Ayuda", hovering an item's name, "Señálamelo", a warning's ⓘ, "Cómo funciona esta pantalla" | `ayuda.js`, `explicaciones.js` (texts: `textos-ayuda.js`) | none | none | the browser only: which folds were seen (`localStorage`) |
-| upload, confirm | "¿Cómo la descargo?", "Cómo subir los ZIP a Moodle": a Moodle guide in the help panel; a click on a screenshot enlarges it | `ayuda.js` (`abrirGuia`), `visor.js` (`abrirImagen`); texts in `textos-ayuda.js` (`GUIAS`), screenshots in `static/ayuda/` | none (static files) | none | none |
+| upload, confirm | "¿Cómo la descargo?", "¿Cómo subir los ZIP a Moodle?": a Moodle guide in the help panel; a click on a screenshot enlarges it | `ayuda.js` (`abrirGuia`), `visor.js` (`abrirImagen`); texts in `textos-ayuda.js` (`GUIAS`), screenshots in `static/ayuda/` | none (static files) | none | none |
 | any | tab open | `confirmar.js` | `POST /api/heartbeat` | resets the idle watchdog | `last_activity` |
 | any | "Salir" | `confirmar.js` | `POST /api/salir` | `launcher`: `cleanup()`, then `os._exit` | everything gone |
 
@@ -127,7 +127,7 @@ have the details.
 | `split_plan.py` | the plan: splits + who each exam belongs to; manual edits; warnings; page-count outliers; `NoReading`, the proposer with no names (no Moodle table) | splits, roster, Moodle map, a proposer | assignments, unassigned splits, warnings, stats |
 | `originals.py` | each scanned page matched to the page of the exam's originals it was printed from (cheap grid screen, then registration and coverage): each exam's model, unused originals | original pages' darkness, a page's darkness | `PageMatch`, models per exam |
 | `blank_pages.py` | blank pages: page kinds (sides by print; with originals, one statement kind per original page), marks beyond each kind's printed template, the review's choices (the cover's included; statement choices carried from the previous PDF, `carry_kind_choices`), printed pages upside down | splits, per-page darkness, originals' matches | kinds, scores, `BlankPages`, pages to turn |
-| `exporter.py` | the only module that writes output: Moodle folders per student, or PDFs named per student (course table only) or numbered (no table), special cases, ZIP | assignments or numbered ranges, `PdfSource`, pages to skip | folders/PDFs, ZIP path |
+| `exporter.py` | the only module that writes output: each exam's PDF at the path the layout gave it (`write_exam_pdfs`: main ZIPs and special cases alike), and the ZIPs (`zip_output`) | (start, end, path) per exam, `PdfSource`, pages to skip | the PDFs, ZIP paths |
 
 ### `web/` -- the local app
 
@@ -547,9 +547,10 @@ hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
 |---|---|---|
 | Uploaded files, output folders, ZIPs | `AppState.work_dir` (a temp dir per run) | "Salir", idle timeout, or the next start's orphan sweep (older than 2 h) |
 | The plan, the student records, OCR lines, thumbnails, darkness, blank-page choices | `AppState` (memory) | the next upload (`reset_upload`) or quitting |
-| The export's report | `AppState.informe` (memory); its `.xlsx` in `work_dir` only once downloaded | the ZIPs going («Volver», an option changed), the next upload, or quitting |
+| The export's report | `AppState.informe` (memory); its `.xlsx` in `work_dir` only once downloaded | the ZIPs going («Volver», the arrangement changed), the next upload, or quitting |
 | The OCR engine | `AppState` (memory), one per process | quitting |
-| Settings: review mode, cleaning options, download options, the cleaning screen's order | the browser (`localStorage`, `aurora-…` keys), starting from `static/configuracion-de-fabrica.json` | the app's next launch (`configuracion.js`), or «Restablecer la configuración» |
+| Settings: review mode, cleaning options, the cleaning screen's order | the browser (`localStorage`, `aurora-…` keys), starting from `static/configuracion-de-fabrica.json` | the app's next launch (`configuracion.js`), or «Restablecer la configuración» |
+| The download's arrangement (levels, «Sin usar», the ZIP switch) | the browser (`estado.estructura`, memory) | the app's next launch or a reload; kept for the next group |
 | Name zone, header height, which "Cómo funciona" folds were seen, «Más opciones» open | the browser (`localStorage`) | the app's next launch; the name zone also with «Quitar los archivos cargados» |
 | The models step's choices | `AppState.modelos_elegidos`, `modelos_confirmados` (memory) | the next upload |
 | The statement choices, for the next group of the same exam | `AppState.enunciado_recordado` (memory) | «Quitar los archivos cargados» or quitting |

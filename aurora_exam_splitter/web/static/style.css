@@ -1054,8 +1054,8 @@ details[open] > summary::before {
   color: var(--color-texto-inverso);
 }
 
-/* Confirm screen, once generated: the result alone, no preview. */
-#paso-confirmar.generado #texto-zips-confirmar,
+/* Confirm screen, once generated: the pages removed are said in the
+   result. (The arrangement stays: changing it discards the ZIPs made.) */
 #paso-confirmar.generado #aviso-paginas-quitadas {
   display: none;
 }

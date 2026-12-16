@@ -176,7 +176,8 @@ macOS bundle's version (`version.bundle_version`, numbers only).
   at all, and on the models screen pressing the chosen model again
   confirms it. A bulk choice («Mantener todas» / «Quitar todas») decides
   its pages like a click on each.
-- Settings (review mode, cleaning and download options, sort orders)
+- Settings (review mode, cleaning options, sort orders; not the
+  download's arrangement, which lasts for the run)
   start from `static/configuracion-de-fabrica.json` at every launch; the
   code reads them through `estado.fabrica` (that file, the only copy)
   when nothing is kept, never from a default of its own. Only
@@ -196,12 +197,12 @@ macOS bundle's version (`version.bundle_version`, numbers only).
   request into that call and its answer into JSON, an image or a download
   (`rutas/comun.py`: `estado()`, `ok`, `png`, `descarga`); the analysis job is
   `web/pipeline.py`, in stages, saving nothing until it's done; rules
-  that aren't HTTP (which model an exam gets, how the export is split)
+  that aren't HTTP (which model an exam gets, how the export is laid out)
   live in their own module without Flask (`web/modelos.py`,
   `web/exportacion.py`, the export's report in `web/informe.py`), tested
-  directly. A rule the screen needs too
-  (the Exportar preview) is computed on the server and sent, never
-  written again in JavaScript.
+  directly. A rule the screen needs too (the Exportar tree, its notices,
+  which «›» it offers) is computed on the server and sent, never written
+  again in JavaScript.
 - Students: one record each (`core/roster.py`: ID, name, the
   assignment's participant number, group; blank where no table says),
   built once from Moodle's tables, joined by ID; anything new about a

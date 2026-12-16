@@ -157,7 +157,7 @@ export async function confirmarCreacion() {
   mostrarDescargas(false);
   // Volver / Volver a la pantalla principal delete the output folder -- disabling them
   // while this request is in flight prevents that delete from racing
-  // against write_moodle_folders() still writing into the same folder.
+  // against the export still writing into the same folder.
   botonesAfectados.forEach((boton) => (boton.disabled = true));
   document.getElementById("rueda-confirmar").classList.add("visible");
 

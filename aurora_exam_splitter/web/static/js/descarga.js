@@ -293,24 +293,22 @@ function dibujarAvisos() {
   if (moodle === "lista") {
     avisoMoodle.classList.add("bien");
     textoConIcono(avisoMoodle, `Estructura válida para la retroalimentación de Moodle${varios ? " (cada ZIP por separado)" : ""}`, "hecho");
-    conExplicacion(avisoMoodle, "descarga-moodle");
   } else if (moodle === "lista-con-carpetas") {
     // Moodle keeps what's below the student's folder as folders of the
     // feedback: it imports, each student sees the PDF one folder down.
     avisoMoodle.classList.add("revisar");
-    const debajo = estado.vistaDescarga.debajo_del_estudiante.map((t) => t.toLowerCase());
+    // Whatever sits below the student's folder reaches the student.
+    const debajo = estado.vistaDescarga.debajo_del_estudiante.join(" › ");
     textoConIcono(
       avisoMoodle,
-      `Estructura válida para la retroalimentación de Moodle, pero cada estudiante verá su PDF dentro de una carpeta de ${enumerar(debajo)}. Mejor con «Estudiante» al final.`,
+      `Estructura válida para la retroalimentación de Moodle, pero cada estudiante verá su PDF dentro de parte de la estructura de carpetas (${debajo}). Mejor con «Estudiante» al final.`,
       "alumno",
     );
     avisoMoodle.append(" ", botonEstudianteAlFinal("Poner «Estudiante» al final"));
-    conExplicacion(avisoMoodle, "descarga-debajo-del-estudiante");
   } else if (moodle === "sin-estudiante") {
     avisoMoodle.classList.add("revisar");
     textoConIcono(avisoMoodle, "Estructura no válida para la retroalimentación de Moodle: falta una carpeta por estudiante.", "alumno");
     avisoMoodle.append(" ", botonEstudianteAlFinal("Volver a poner «Estudiante» al final"));
-    conExplicacion(avisoMoodle, "descarga-sin-estudiante");
   } else {
     avisoMoodle.classList.add("info-simple");
     textoConIcono(avisoMoodle, "Sin la tabla de la tarea, la estructura no vale para la retroalimentación de Moodle", "idMoodle");
@@ -344,7 +342,7 @@ function dibujarAvisos() {
         : ". Son más de lo habitual: normalmente basta con uno.",
     );
   }
-  conExplicacion(avisoTamano, demasiados ? "descarga-muchos-zip" : "descarga-tamano");
+  if (demasiados) conExplicacion(avisoTamano, "descarga-muchos-zip");
 }
 
 function dibujar() {

@@ -460,7 +460,7 @@ mismo nombre lo sustituye. Si la tarea tiene grupos separados,
 elige «Todos los participantes» antes de subirlo, o súbelo una vez por
 grupo. El de casos especiales
 no: esos exámenes se suben a mano. En Aurora, el enlace **«¿Cómo subir los
-ZIP a Moodle?»**, debajo de «Generar y descargar ZIP», abre estos pasos.
+ZIP a Moodle?»**, encima de «Generar y descargar ZIP», abre estos pasos.
 
 1. Entra en la tarea: pulsa el engranaje de la derecha y «Entregas» (como
    en el paso 2 de la tabla de la tarea).

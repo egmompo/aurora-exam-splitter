@@ -2205,9 +2205,10 @@ details[open] > summary::before {
   align-self: stretch;
 }
 
-/* The confirm screen's guide, under "Generar y descargar ZIP". */
+/* The confirm screen's guide, right above "Generar y descargar ZIP" (before
+   the buttons, so the help lists it before them, in the screen's order). */
 .guia-subir {
-  margin: 0.5rem 0 0;
+  margin: 0.5rem 0 0.25rem;
   text-align: right;
 }
 

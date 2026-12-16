@@ -243,15 +243,11 @@ export const AYUDA = {
     queHacer:
       "Organiza la descarga como prefieras, mira en «Así quedará» lo que va a salir y pulsa «Generar y descargar ZIP». Nada se escribe antes; los ZIP van a la carpeta de descargas del navegador.",
     elementos: [
-      { muestra: "alumno", texto: "Casos especiales: los exámenes sin estudiante (y, para Moodle, sin ID en la tarea) van aparte, en su propio ZIP", resaltar: "#aviso-casos-especiales-previo" },
-      { muestra: "alumno", texto: "Nombres por revisar: cuántos siguen con una lectura poco segura, con un enlace para revisarlos", resaltar: "#aviso-nombres-previo" },
       { muestra: "examen", texto: "Cómo se organiza la descarga: arrastra las fichas para cambiar el orden de las carpetas, o déjalas en «Sin usar»; un › encendido hace un ZIP por cada cosa a su izquierda", resaltar: "#editor-niveles", mostrarSi: "#editor-niveles" },
       { muestra: "pagina", texto: "Así quedará: los ZIP y sus carpetas, con el primer examen abierto como ejemplo", resaltar: "#arbol-descarga" },
-      { muestra: "idMoodle", texto: "Estructura para Moodle: si la descarga vale para subirla como retroalimentación en Moodle", resaltar: "#aviso-moodle" },
-      { muestra: "examen", texto: "Cuántos ZIP: cuántos salen y de qué tamaño, aproximado; en ámbar si son más de lo habitual", resaltar: "#aviso-tamano" },
       { muestra: "pagina", texto: "El informe de lo exportado: una hoja de cálculo con cada examen (estudiante, páginas de origen y quitadas, modelo, cómo se asignó, en qué ZIP está) y los estudiantes sin examen", resaltar: "#btn-informe" },
-      { muestra: "anterior", texto: "Volver a la pantalla principal: para el siguiente grupo del mismo examen; conserva la tabla de grupos, los originales, lo elegido del enunciado y la organización de la descarga", resaltar: "#btn-pantalla-principal" },
       { muestra: "idMoodle", texto: "¿Cómo subir los ZIP a Moodle? Cada uno, en la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
+      { muestra: "anterior", texto: "Volver a la pantalla principal: para el siguiente grupo del mismo examen; conserva la tabla de grupos, los originales, lo elegido del enunciado y la organización de la descarga", resaltar: "#btn-pantalla-principal" },
     ],
     atajos: [],
     problemas: [

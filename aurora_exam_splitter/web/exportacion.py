@@ -146,7 +146,7 @@ def distribuir(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con
     start page (web.modelos.modelos_por_examen: empty without two models
     or more); `salida`: AppState.salida. Which exams: every one numbered
     without names; with names, those with a student -- and, for Moodle,
-    a Moodle id (the rest are special cases, exporter.write_special_cases).
+    a Moodle id (the rest are special cases, casos_especiales).
     Always at least one ZIP."""
     orden_modelos = sorted({m for m in modelos.values() if m}, key=orden_modelo)
     filas = []  # (sort key, ZIP key, path) per exam
@@ -185,6 +185,31 @@ def distribuir(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con
             zips[parte] = Zip(nombre)
         zips[parte].archivos.append(archivo)
     return list(zips.values()) or [Zip(NOMBRE_ZIP[salida])]
+
+
+NOMBRE_ZIP_ESPECIALES = "aurora_casos_especiales.zip"
+
+
+def casos_especiales(plan: SplitPlan, salida: str, nombre_de_pagina) -> Zip | None:
+    """The exams the main ZIPs leave out, in a ZIP of their own: with names,
+    the splits matched to no student and, for Moodle, the students with no
+    Moodle id. Flat files, never in the main ZIPs (whose contract is "ready
+    for Moodle's feedback upload"). A "00-" prefix sorts them first in any
+    listing; each name carries what's known: the student's name, or where
+    the exam starts -- `nombre_de_pagina(page)` names it in its own scanned
+    file ("pagina-41", web/informe.nombre_de_pagina). None without any."""
+    if salida == "numerados":
+        return None  # every exam is numbered in the main ZIP: nothing apart
+    archivos = []
+    if salida == "moodle":
+        for a in plan.assignments():
+            if a.id_moodle is None:
+                nombre = sanitize_filename(f"00-sin-id-en-la-tarea_{a.student.nombre}.pdf")
+                archivos.append(Archivo(a.start_page, a.end_page, PurePosixPath(nombre)))
+    for u in plan.unassigned_splits():
+        nombre = sanitize_filename(f"00-sin-estudiante_{nombre_de_pagina(u.start_page)}.pdf")
+        archivos.append(Archivo(u.start_page, u.end_page, PurePosixPath(nombre)))
+    return Zip(NOMBRE_ZIP_ESPECIALES, archivos) if archivos else None
 
 
 def _arbol(rutas: list[PurePosixPath]) -> list[dict]:
@@ -229,7 +254,7 @@ def zips_habituales(archivos: list[Archivo], disponibles: tuple[str, ...]) -> di
 
 
 def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles: tuple[str, ...],
-                 bytes_por_pagina: float, quitadas: set[int]) -> dict:
+                 bytes_por_pagina: float, quitadas: set[int], especiales: Zip | None = None) -> dict:
     """The Exportar screen's preview: the arrangement as made valid, each
     level's title and how many folders it makes, each ZIP with its tree
     and estimated size (the scan's average bytes per page times the pages
@@ -263,5 +288,9 @@ def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles:
         "niveles": {n: {"titulo": TITULOS[n], "n": cuantos.get(n)} for n in disponibles},
         "zips": [{"nombre": z.nombre, "archivos": len(z.archivos), "tamano": tamano(z),
                   "arbol": _arbol([a.ruta for a in z.archivos])} for z in zips],
+        # The special cases' ZIP, apart (none: None).
+        "especiales": {"nombre": especiales.nombre, "archivos": len(especiales.archivos),
+                       "tamano": tamano(especiales), "arbol": _arbol([a.ruta for a in especiales.archivos])}
+        if especiales else None,
         "moodle": moodle,
     }

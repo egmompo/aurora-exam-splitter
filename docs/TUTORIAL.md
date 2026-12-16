@@ -411,8 +411,9 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   un nivel tiene muchas, se ven tres y «··· y N más» enseña el resto. Cada PDF se llama `ID-iniciales.pdf`
   (`202699007-MC.pdf`; en las iniciales, «de», «del»… en minúscula), o
   `0001.pdf`, `0002.pdf`… sin tablas de Moodle.
-- **Dos avisos** debajo: si Moodle reconocerá la descarga (necesita la
-  ficha «Estudiante»: cada examen en la carpeta de su estudiante; si
+- **Dos avisos** debajo: si la estructura es válida para la
+  retroalimentación de Moodle (necesita la ficha «Estudiante»: cada examen
+  en la carpeta de su estudiante; si
   «Estudiante» no va al final, Moodle la acepta igual, pero cada estudiante
   vería su PDF dentro de otra carpeta, así que lo mejor es ponerla al
   final) y
@@ -425,7 +426,8 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   navegador puede pedir permiso para descargar varios archivos). Una nota
   dice dónde quedan: en la carpeta de descargas del navegador (normalmente
   «Descargas»), con el nombre de cada ZIP.
-- El ZIP de **casos especiales** recoge, aparte, los exámenes sin
+- El ZIP de **casos especiales** (el aviso, arriba, sale en ámbar; en «Así
+  quedará», el último) recoge, aparte, los exámenes sin
   estudiante y, para Moodle, los de estudiantes sin ID en la tarea (su
   número de participante en esa tarea de Moodle), con nombres que empiezan
   por `00-` para que no se pasen por alto: el del estudiante, o la página
@@ -453,8 +455,8 @@ que ya tiene el estudiante se añade, no sustituye a ninguno; uno con el
 mismo nombre lo sustituye. Si la tarea tiene grupos separados,
 elige «Todos los participantes» antes de subirlo, o súbelo una vez por
 grupo. El de casos especiales
-no: esos exámenes se suben a mano. En Aurora, el enlace **«Cómo subir los
-ZIP a Moodle»**, debajo de «Generar y descargar ZIP», abre estos pasos.
+no: esos exámenes se suben a mano. En Aurora, el enlace **«¿Cómo subir los
+ZIP a Moodle?»**, debajo de «Generar y descargar ZIP», abre estos pasos.
 
 1. Entra en la tarea: pulsa el engranaje de la derecha y «Entregas» (como
    en el paso 2 de la tabla de la tarea).

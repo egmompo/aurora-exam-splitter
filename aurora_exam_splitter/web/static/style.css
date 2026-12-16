@@ -1487,6 +1487,7 @@ details[open] > summary::before {
   font-size: var(--texto-medio);
   font-weight: 600;
   color: var(--color-texto-secundario);
+  white-space: nowrap; /* «Con algo escrito» squeezed onto three lines otherwise */
 }
 
 .segmentado {
@@ -3265,7 +3266,6 @@ body.flotantes-junto .btn-ayuda-flotante {
 
 /* After the last «›»: what each PDF is called, as text. */
 .patron-archivo {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: var(--texto-medio);
   color: var(--color-texto-secundario);
 }
@@ -3277,6 +3277,11 @@ body.flotantes-junto .btn-ayuda-flotante {
 .zip-arbol > details > summary {
   font-weight: 700;
   color: var(--color-primario-oscuro);
+}
+
+/* The special cases' ZIP: apart, amber (it isn't for Moodle). */
+.zip-especiales > details > summary {
+  color: var(--color-aviso-texto);
 }
 
 .archivo-arbol,

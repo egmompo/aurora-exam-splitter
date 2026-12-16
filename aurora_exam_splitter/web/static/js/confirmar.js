@@ -7,6 +7,8 @@ import { mostrarPaso } from "./pasos.js";
 import { vaciarCampo, vaciarEscaneos } from "./subir.js";
 import { preguntar } from "./dialogo.js";
 import { configurarDescarga, numeroDeZips, prepararDescarga } from "./descarga.js";
+import { conExplicacion } from "./explicaciones.js";
+import { textoConIcono } from "./iconos.js";
 
 // ---------------------------------------------------------------------------
 // Paso 5: confirmar (genera las carpetas y el ZIP en un único paso)
@@ -44,7 +46,10 @@ function renderizarResumenConfirmar() {
     if (numSinEstudiante > 0) partes.push(`${contarExamenes(numSinEstudiante)} sin estudiante asignado`);
     if (numSinMoodle > 0) partes.push(`${contarExamenes(numSinMoodle)} sin ID en la tarea`);
     const lista = partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}` : partes[0];
-    avisoPrevio.textContent = `${lista} se exportará${numEspeciales === 1 ? "" : "n"} aparte, en un ZIP de casos especiales.`;
+    // Amber: a choice the user may still undo (assigning them on
+    // «Estudiantes»), not just information.
+    textoConIcono(avisoPrevio, `${lista} se exportará${numEspeciales === 1 ? "" : "n"} aparte, en un ZIP de casos especiales.`, "alumno");
+    conExplicacion(avisoPrevio, "descarga-casos-especiales");
     avisoPrevio.classList.remove("oculto");
   } else {
     avisoPrevio.classList.add("oculto");

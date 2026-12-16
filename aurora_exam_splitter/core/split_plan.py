@@ -43,7 +43,7 @@ class UnassignedSplit:
     ExamAssignment, there's no Student to attach here, since nobody could
     be matched to it (more active splits than available students). Still
     carries its page range, so this content can be exported separately
-    instead of silently dropped -- see exporter.write_special_cases()."""
+    instead of silently dropped -- see web/exportacion.casos_especiales()."""
 
     start_page: int  # 0-indexed, inclusive
     end_page: int  # 0-indexed, exclusive

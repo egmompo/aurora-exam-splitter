@@ -3,8 +3,8 @@ in one step, the files to download, and deleting them on «Volver»."""
 
 from pathlib import Path
 
-from ...core.exporter import write_exam_pdfs, write_special_cases, zip_output
-from ..exportacion import distribuir, estructura, niveles, vista_previa
+from ...core.exporter import write_exam_pdfs, zip_output
+from ..exportacion import casos_especiales, distribuir, estructura, niveles, vista_previa
 from ..informe import escribir_xlsx, informe, nombre_de_pagina
 from ..modelos import modelos_por_examen
 from ..state import AppState
@@ -38,10 +38,15 @@ def _quitadas(state: AppState) -> set[int]:
 def vista(state: AppState, pedida: dict | None = None) -> dict:
     """The Exportar screen for this arrangement (None: the default): the
     levels, each ZIP's tree and size, whether Moodle will take it."""
-    _, _, disponibles, arreglo, zips = _disposicion(state, pedida)
+    plan, _, disponibles, arreglo, zips = _disposicion(state, pedida)
     pdf = state.pdf
     assert pdf is not None, "hay plan, así que hay PDF"
-    return vista_previa(zips, state.salida, arreglo, disponibles, pdf.bytes_per_page(), _quitadas(state))
+    return vista_previa(zips, state.salida, arreglo, disponibles, pdf.bytes_per_page(), _quitadas(state),
+                        _especiales(state, plan))
+
+
+def _especiales(state: AppState, plan):
+    return casos_especiales(plan, state.salida, lambda p: nombre_de_pagina(p, state.escaneos))
 
 
 def confirmar(state: AppState, pedida: dict | None = None) -> dict:
@@ -67,24 +72,18 @@ def confirmar(state: AppState, pedida: dict | None = None) -> dict:
                 for a in z.archivos:
                     destinos[a.inicio] = (z.nombre, a.ruta.as_posix())
 
-            # Separate zip, only created if there's actually something to
-            # put in it -- see exporter.write_special_cases()'s docstring.
-            # (Without the assignment's table there are no Moodle ids to
-            # miss: only exams without a student.)
-            especiales_dir = state.work_dir / CARPETA_CASOS_ESPECIALES_NOMBRE
-            sin_moodle = [a for a in plan.assignments() if a.id_moodle is None] if salida == "moodle" else []
-            sin_estudiante = plan.unassigned_splits() if salida != "numerados" else []
-            escritos_especiales = [] if salida == "numerados" else write_special_cases(
-                sin_moodle, sin_estudiante, pdf, especiales_dir, skip=quitadas,
-                page_name=lambda p: nombre_de_pagina(p, state.escaneos),
-            )
-            if escritos_especiales:
-                zip_especiales_destino = state.work_dir / "aurora_casos_especiales.zip"
-                state.zip_casos_especiales_path = zip_output(especiales_dir, zip_especiales_destino)
-                # write_special_cases' order: no Moodle id, then no student.
-                inicios = [a.start_page for a in sin_moodle] + [u.start_page for u in sin_estudiante]
-                for inicio, ruta in zip(inicios, escritos_especiales, strict=True):
-                    destinos[inicio] = (state.zip_casos_especiales_path.name, ruta.name)
+            # The special cases, apart: only when there are any
+            # (web/exportacion.casos_especiales: their names, the same as
+            # the preview's).
+            especiales = _especiales(state, plan)
+            if especiales is not None:
+                especiales_dir = state.work_dir / CARPETA_CASOS_ESPECIALES_NOMBRE
+                especiales_dir.mkdir(parents=True, exist_ok=True)
+                write_exam_pdfs([(a.inicio, a.fin, especiales_dir / a.ruta) for a in especiales.archivos], pdf,
+                                skip=quitadas)
+                state.zip_casos_especiales_path = zip_output(especiales_dir, state.work_dir / especiales.nombre)
+                for a in especiales.archivos:
+                    destinos[a.inicio] = (especiales.nombre, a.ruta.as_posix())
             else:
                 state.zip_casos_especiales_path = None
             state.informe = informe(plan, state.escaneos, quitadas, modelos_examen, destinos,
@@ -99,7 +98,7 @@ def confirmar(state: AppState, pedida: dict | None = None) -> dict:
             "estructura": arreglo.como_dict(),
             # Every main ZIP, in order.
             "zips": [{"nombre": z.nombre, "num_pdf": len(z.archivos)} for z in zips],
-            "num_casos_especiales": len(escritos_especiales),
+            "num_casos_especiales": len(especiales.archivos) if especiales else 0,
             "num_paginas_quitadas": len(quitadas),
             "nombre_zip_casos_especiales": (
                 state.zip_casos_especiales_path.name if state.zip_casos_especiales_path is not None else None

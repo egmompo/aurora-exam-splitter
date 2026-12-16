@@ -55,7 +55,7 @@ The side list numbers the steps a run has (`pasos.js`), so steps 4 on vary.
 | Whether blank pages are offered | the two upload options | measure every page during detection, add the cleaning step; or skip both | `AppState.quitar_enunciado` / `quitar_hojas` |
 | Front or back of an answer sheet | the printed header, if the sheets have one | by print; else by position | `blank_pages.page_kinds_by_print` |
 | What the ZIP holds | Moodle's tables given (`AppState.salida`), and the user's arrangement on Exportar | none: every exam numbered (`0001.pdf`...); with a table: `<ID>-<initials>.pdf`, in the student's folder when «Estudiante» is used (Moodle's `<name>_<participant>_assignsubmission_file` with the assignment's table) | `web/exportacion.distribuir`, `exporter.write_exam_pdfs` |
-| Which exams go in which ZIP | student matched (and, for Moodle, with an «ID en la tarea»: the assignment's participant number); the arrangement: the levels in use as folders from the top (group, model, student), and the «›» switched on -- one ZIP per combination of the levels on its left, each keeping the whole path | the main ZIPs (one by default); else the "casos especiales" ZIP | `web/exportacion.estructura` / `distribuir` (the Exportar screen's preview from the same layout), `exporter.write_special_cases`, `originals.exam_models` |
+| Which exams go in which ZIP | student matched (and, for Moodle, with an «ID en la tarea»: the assignment's participant number); the arrangement: the levels in use as folders from the top (group, model, student), and the «›» switched on -- one ZIP per combination of the levels on its left, each keeping the whole path | the main ZIPs (one by default); else the "casos especiales" ZIP | `web/exportacion.estructura` / `distribuir` / `casos_especiales` (the Exportar screen's preview from the same layout), `exporter.write_exam_pdfs`, `originals.exam_models` |
 | Whether a page was scanned upside down | covers: the bottom band, turned, against the reference cover; other printed pages (with originals or a cleaning option): their original matched turned, a printed cover back like the others' turned, an answer front's header at the bottom | turned (and read again, for covers) -- in the export too; pages with nothing printed stay as scanned | `RapidOcrBoundaryDetector.detect`, `blank_pages.upside_down_*`, `PdfSource.turn_upside_down` |
 
 ## 2. Each step, end to end
@@ -92,7 +92,7 @@ in-memory `AppState` (`web/state.py`).
 | cleaning | (cards, magnifier) | `blancas.js` | `GET /api/pagina-contraste/<p>` | `PdfSource.contrast_image` | none |
 | cleaning | click a card or its switch / toolbar | `blancas.js` | `POST /api/paginas-blanco/pagina`, `/api/paginas-blanco/paginas` ("Quitar todas" / "Mantener todas"), `/api/paginas-blanco/tipo`, `/api/paginas-blanco/ninguna`, `/api/paginas-blanco/propuesta` | `BlankPages.set_page`, `set_pages` (decides them all), `set_kind`, `remove_none`, `restore` | `paginas_blanco`; statement choices also in `enunciado_recordado` (the next upload's `BlankPages.carry_kind_choices`) |
 | confirm | open, then arrange the download: drag a chip (or move it with the arrows), drop it in «Sin usar», switch a «›», «Como al principio» | `descarga.js` | `POST /api/vista-descarga` (`estructura`: the levels used in order, the unused ones, how many make a ZIP each) | `web/exportacion`: `niveles`, `estructura` (made valid for this run), `distribuir` (each exam's ZIP and path), `vista_previa` (the tree, sizes, Moodle or not) | none (the arrangement lives in the browser for the run, kept for the next group) |
-| confirm | "Generar y descargar ZIP" | `confirmar.js` | `POST /api/confirmar` (`estructura`), then `GET /api/descargar-zip?n=` per main ZIP (and `/api/descargar-zip-casos-especiales`) | `web/exportacion.distribuir` (the same layout as the preview), `write_exam_pdfs`, `write_special_cases`, `zip_output`, `PdfSource.extract_range` (skipping removed pages); the report of what was made (`web/informe.informe`) | `zips`, `zip_casos_especiales_path`, `informe`; files in `work_dir` |
+| confirm | "Generar y descargar ZIP" | `confirmar.js` | `POST /api/confirmar` (`estructura`), then `GET /api/descargar-zip?n=` per main ZIP (and `/api/descargar-zip-casos-especiales`) | `web/exportacion.distribuir` and `casos_especiales` (the same layout as the preview), `write_exam_pdfs`, `zip_output`, `PdfSource.extract_range` (skipping removed pages); the report of what was made (`web/informe.informe`) | `zips`, `zip_casos_especiales_path`, `informe`; files in `work_dir` |
 | confirm | «Descargar el informe de lo exportado (.xlsx)» (shown after generating) | `confirmar.js` | `GET /api/descargar-informe` | `web/informe.escribir_xlsx` (written when asked) | none |
 | confirm | back after generating | `confirmar.js` | `POST /api/confirmar/limpiar` | deletes the output folders and ZIPs | both ZIP paths cleared |
 | confirm | «Volver a la pantalla principal» (asks first if a ZIP wasn't downloaded) | `confirmar.js` | `POST /api/confirmar/limpiar` | deletes the output | none else: the next upload resets the run; the course table, originals, model words and statement choices stay for the next group |
@@ -138,7 +138,7 @@ What the app does lives in `web/aplicacion/`, one module per screen, with no Fla
 | `app.py` | `create_app`: the Flask app, the session's `AppState` (in `app.extensions`), this launch's id, one Blueprint per screen registered, refusals as JSON errors; the `.js` MIME type |
 | `pipeline.py` | the analysis job (`ejecutar_deteccion`: OCR and splits, the names, every page measured; stops at its next page when its upload goes stale) and the builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
 | `informe.py` | the export's report: a row per exam (student, source file and pages, removed pages, model, how the student was assigned -- `SplitPlan.assignment_origin` --, ZIP and file) and the students without an exam (`informe`, at export), written as .xlsx when asked (`escribir_xlsx`); no Flask |
-| `exportacion.py` | how the export is laid out: the levels a run can split by (`niveles`), the user's arrangement made valid (`estructura`), each exam's ZIP and path and the file names -- `<ID>-<initials>.pdf`, Moodle's student folder (`carpeta_moodle`, no `_` in the name) -- (`distribuir`), and the Exportar screen's preview of it (`vista_previa`: tree, sizes, Moodle or not); the same layout for both; no Flask |
+| `exportacion.py` | how the export is laid out: the levels a run can split by (`niveles`), the user's arrangement made valid (`estructura`), each exam's ZIP and path and the file names -- `<ID>-<initials>.pdf`, Moodle's student folder (`carpeta_moodle`, no `_` in the name) -- (`distribuir`), the special cases apart, `00-…` (`casos_especiales`), and the Exportar screen's preview of it (`vista_previa`: tree with the special cases' ZIP last, sizes, Moodle or not, how many ZIPs is usual); the same layout for both; no Flask |
 | `modelos.py` | which model each exam gets: the originals, else the cover's words; the models screen's choices win, a choice other than the one read is amber until confirmed (`lecturas_de_modelo`, `modelos_por_examen`) |
 | `aplicacion/comun.py` | what every action shares, no Flask: `Rechazo` (a refused action: the user's message, its status, the upload box it's about), the checks before acting (`con_plan`, `con_pdf`, `pagina_del_pdf`: a page of the PDF, in range), the plan response (with the export preview), the undo copy (`instantanea`, `guardar_deshacer`), the covers' look, the cleaning review for the current splits, deleting the output |
 | `aplicacion/subir.py` | the upload screen's actions: checking a dropped file, the upload (any object with a `filename` and `save`), starting and stopping the analysis, progress, removing the loaded files |
@@ -299,9 +299,7 @@ flowchart LR
   core_boundary_detector --> core_model_words
   core_boundary_detector --> core_pdf_source
   core_ctc_scorer --> core_boundary_detector
-  core_exporter --> core_ids
   core_exporter --> core_pdf_source
-  core_exporter --> core_split_plan
   core_groups --> core_ids
   core_groups --> core_spreadsheet
   core_model_words --> core_boundary_detector
@@ -474,6 +472,7 @@ flowchart LR
   confirmar --> avisos
   confirmar --> descarga
   confirmar --> dialogo
+  confirmar --> explicaciones
   confirmar --> pasos
   confirmar --> subir
   descarga --> explicaciones
@@ -533,7 +532,7 @@ flowchart LR
 ```
 
 Not drawn: `estado.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `configuracion`, `confirmar`, `descarga`, `deshacer`, `ir-al-final`, `main`, `modelos`, `opciones`, `pasos`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
-Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `descarga`, `deshacer`, `explicaciones`, `ir-al-final`, `main`, `modelos`, `opciones`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
+Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `confirmar`, `descarga`, `deshacer`, `explicaciones`, `ir-al-final`, `main`, `modelos`, `opciones`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
 <!-- /generated:js-deps -->
 
 External libraries, by who uses them: PyMuPDF (`pdf_source`, AGPL --

@@ -3,9 +3,7 @@ import zipfile
 import pymupdf
 import pytest
 
-from aurora_exam_splitter.core.exporter import write_exam_pdfs, write_special_cases, zip_output
-from aurora_exam_splitter.core.roster import Student
-from aurora_exam_splitter.core.split_plan import ExamAssignment, UnassignedSplit
+from aurora_exam_splitter.core.exporter import write_exam_pdfs, zip_output
 
 
 @pytest.fixture
@@ -32,53 +30,6 @@ def test_write_exam_pdfs_writes_each_exam_at_its_path(tiny_pdf, tmp_path):
     assert written == [destino] and destino.is_file()
     with pymupdf.open(destino) as d:
         assert d.page_count == 2
-
-
-def test_write_special_cases_exports_missing_moodle_id_by_name(tiny_pdf, tmp_path):
-    assignments = [
-        ExamAssignment(
-            student=Student(id_alumno="222", nombre="Luis Perez"),
-            start_page=2,
-            end_page=4,
-            id_moodle=None,  # the Moodle export leaves this one out
-        ),
-    ]
-    out_dir = tmp_path / "casos_especiales"
-
-    with _open(tiny_pdf) as pdf:
-        written = write_special_cases(assignments, [], pdf, out_dir)
-
-    assert len(written) == 1
-    assert (out_dir / "00-sin-id-en-la-tarea_Luis Perez.pdf").is_file()
-
-
-def test_write_special_cases_exports_unassigned_splits_by_page_number(tiny_pdf, tmp_path):
-    unassigned = [UnassignedSplit(start_page=2, end_page=4)]
-    out_dir = tmp_path / "casos_especiales"
-
-    with _open(tiny_pdf) as pdf:
-        written = write_special_cases([], unassigned, pdf, out_dir)
-
-    assert len(written) == 1
-    # +1: human-facing page numbers are 1-indexed everywhere in this app.
-    assert (out_dir / "00-sin-estudiante_pagina-3.pdf").is_file()
-
-
-def test_write_special_cases_ignores_fully_resolved_assignments(tiny_pdf, tmp_path):
-    assignments = [
-        ExamAssignment(
-            student=Student(id_alumno="111", nombre="Ana Garcia"),
-            start_page=0,
-            end_page=2,
-            id_moodle="9001",  # has everything -- the Moodle export takes this one
-        ),
-    ]
-    out_dir = tmp_path / "casos_especiales"
-
-    with _open(tiny_pdf) as pdf:
-        written = write_special_cases(assignments, [], pdf, out_dir)
-
-    assert written == []
 
 
 def test_zip_output_has_no_wrapper_folder(tmp_path):
@@ -108,13 +59,8 @@ def test_skipped_pages_are_left_out_and_the_rest_keep_their_order(tmp_path):
         doc.new_page().insert_text((72, 72), f"pagina {n}")
     doc.save(path)
     doc.close()
-    sin_moodle = ExamAssignment(Student("2", "Luis Perez"), start_page=6, end_page=8, id_moodle=None)
-
     with _open(path) as pdf:
         [moodle] = write_exam_pdfs([(0, 6, tmp_path / "m" / "1.pdf")], pdf, skip={1, 3, 4})
-        [especial] = write_special_cases([sin_moodle], [], pdf, tmp_path / "e", skip={7})
 
     with pymupdf.open(moodle) as d:
         assert [p.get_text().strip() for p in d] == ["pagina 0", "pagina 2", "pagina 5"]
-    with pymupdf.open(especial) as d:
-        assert [p.get_text().strip() for p in d] == ["pagina 6"]

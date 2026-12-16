@@ -14,6 +14,7 @@ from aurora_exam_splitter.web.exportacion import (
     SIN_MODELO,
     Estructura,
     carpeta_moodle,
+    casos_especiales,
     distribuir,
     estructura,
     iniciales,
@@ -174,3 +175,25 @@ def test_mas_zips_de_lo_habitual():
     solo = estructura(None, niveles("moodle", False, False))
     assert vista_previa(distribuir(_plan(), "moodle", {}, False, solo), "moodle", solo,
                         niveles("moodle", False, False), 1000, set())["zips_habituales"] == {"nivel": None, "n": 1}
+
+
+def test_casos_especiales_aparte_con_00_y_lo_que_se_sabe():
+    plan = _plan(GRUPOS)  # student 4 has no Moodle id
+    plan.set_assignment(8, None)  # and the exam at page 8 left without a student
+    especiales = casos_especiales(plan, "moodle", lambda p: f"pagina-{p + 1}")
+    assert especiales.nombre == "aurora_casos_especiales.zip"
+    assert [a.ruta.as_posix() for a in especiales.archivos] == [
+        "00-sin-id-en-la-tarea_N4.pdf", "00-sin-estudiante_pagina-9.pdf"]
+    # Without names every exam is numbered in the main ZIP: nothing apart.
+    assert casos_especiales(plan, "numerados", str) is None
+    # Everyone matched, with a Moodle id: no special-cases ZIP.
+    todos = con_moodle(ALUMNOS, {str(i): f"m{i}" for i in range(1, 5)})
+    completo = SplitPlan(total_pages=16, boundaries=CORTES, roster=todos, proposer=_EnOrden())
+    assert casos_especiales(completo, "moodle", str) is None
+    # The preview shows them, apart.
+    disponibles = niveles("moodle", False, True)
+    arreglo = estructura(None, disponibles)
+    vista = vista_previa(distribuir(plan, "moodle", {}, True, arreglo), "moodle", arreglo, disponibles, 1000,
+                         set(), especiales)
+    assert vista["especiales"]["archivos"] == 2 and vista["especiales"]["arbol"][0] == {
+        "nombre": "00-sin-id-en-la-tarea_N4.pdf"}

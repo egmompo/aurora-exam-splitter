@@ -263,6 +263,14 @@ function dibujarArbol() {
       return zip;
     }),
   );
+  const especiales = estado.vistaDescarga.especiales;
+  if (especiales) {
+    const zip = nodo({ nombre: especiales.nombre, n: especiales.archivos, hijos: especiales.arbol }, false);
+    zip.classList.add("zip-arbol", "zip-especiales");
+    zip.querySelector("summary .cuenta-arbol").textContent =
+      ` · ${especiales.archivos} PDF · aparte, casos especiales`;
+    arbol.append(zip);
+  }
   const lista = document.createElement("ul");
   lista.append(...arbol.children);
   arbol.replaceChildren(lista);
@@ -284,7 +292,7 @@ function dibujarAvisos() {
   avisoMoodle.className = "aviso-descarga";
   if (moodle === "lista") {
     avisoMoodle.classList.add("bien");
-    textoConIcono(avisoMoodle, varios ? "Listos para subir a Moodle, cada ZIP por separado" : "Listo para subir a Moodle", "hecho");
+    textoConIcono(avisoMoodle, `Estructura válida para la retroalimentación de Moodle${varios ? " (cada ZIP por separado)" : ""}`, "hecho");
     conExplicacion(avisoMoodle, "descarga-moodle");
   } else if (moodle === "lista-con-carpetas") {
     // Moodle keeps what's below the student's folder as folders of the
@@ -293,19 +301,19 @@ function dibujarAvisos() {
     const debajo = estado.vistaDescarga.debajo_del_estudiante.map((t) => t.toLowerCase());
     textoConIcono(
       avisoMoodle,
-      `${varios ? "Listos" : "Listo"} para subir a Moodle, pero cada estudiante verá su PDF dentro de una carpeta de ${enumerar(debajo)}. Mejor con «Estudiante» al final.`,
+      `Estructura válida para la retroalimentación de Moodle, pero cada estudiante verá su PDF dentro de una carpeta de ${enumerar(debajo)}. Mejor con «Estudiante» al final.`,
       "alumno",
     );
     avisoMoodle.append(" ", botonEstudianteAlFinal("Poner «Estudiante» al final"));
     conExplicacion(avisoMoodle, "descarga-debajo-del-estudiante");
   } else if (moodle === "sin-estudiante") {
     avisoMoodle.classList.add("revisar");
-    textoConIcono(avisoMoodle, `Moodle no reconocerá ${varios ? "estos ZIP" : "este ZIP"}, porque no hay una carpeta por estudiante.`, "alumno");
+    textoConIcono(avisoMoodle, "Estructura no válida para la retroalimentación de Moodle: falta una carpeta por estudiante.", "alumno");
     avisoMoodle.append(" ", botonEstudianteAlFinal("Volver a poner «Estudiante» al final"));
     conExplicacion(avisoMoodle, "descarga-sin-estudiante");
   } else {
     avisoMoodle.classList.add("info-simple");
-    textoConIcono(avisoMoodle, "Sin la tabla de la tarea, esta descarga no se puede subir a Moodle", "idMoodle");
+    textoConIcono(avisoMoodle, "Sin la tabla de la tarea, la estructura no vale para la retroalimentación de Moodle", "idMoodle");
     conExplicacion(avisoMoodle, "descarga-sin-tabla");
   }
 

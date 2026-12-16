@@ -243,13 +243,15 @@ export const AYUDA = {
     queHacer:
       "Revisa el resumen y pulsa «Generar y descargar ZIP». Nada se escribe antes; los ZIP van a la carpeta de descargas del navegador.",
     elementos: [
-      { muestra: "alumno", texto: "Lo que va aparte (casos especiales) y lo que aún está por revisar", resaltar: "#aviso-casos-especiales-previo, #aviso-nombres-previo" },
+      { muestra: "alumno", texto: "Casos especiales: los exámenes sin estudiante (y, para Moodle, sin ID en la tarea) van aparte, en su propio ZIP", resaltar: "#aviso-casos-especiales-previo" },
+      { muestra: "alumno", texto: "Nombres por revisar: cuántos siguen con una lectura poco segura, con un enlace para revisarlos", resaltar: "#aviso-nombres-previo" },
       { muestra: "examen", texto: "Cómo se organiza la descarga: arrastra las fichas para cambiar el orden de las carpetas, o déjalas en «Sin usar»; un › encendido hace un ZIP por cada cosa a su izquierda", resaltar: "#editor-niveles", mostrarSi: "#editor-niveles" },
       { muestra: "pagina", texto: "Así quedará: los ZIP y sus carpetas, con el primer examen abierto como ejemplo", resaltar: "#arbol-descarga" },
-      { muestra: "idMoodle", texto: "Si Moodle reconocerá la descarga, y cuántos ZIP salen y de qué tamaño", resaltar: "#aviso-moodle, #aviso-tamano" },
+      { muestra: "idMoodle", texto: "Estructura para Moodle: si la descarga vale para subirla como retroalimentación en Moodle", resaltar: "#aviso-moodle" },
+      { muestra: "examen", texto: "Cuántos ZIP: cuántos salen y de qué tamaño, aproximado; en ámbar si son más de lo habitual", resaltar: "#aviso-tamano" },
       { muestra: "pagina", texto: "El informe de lo exportado: una hoja de cálculo con cada examen (estudiante, páginas de origen y quitadas, modelo, cómo se asignó, en qué ZIP está) y los estudiantes sin examen", resaltar: "#btn-informe" },
       { muestra: "anterior", texto: "Volver a la pantalla principal: para el siguiente grupo del mismo examen; conserva la tabla de grupos, los originales y lo elegido del enunciado", resaltar: "#btn-pantalla-principal" },
-      { muestra: "idMoodle", texto: "Subir los ZIP a Moodle: cada uno a la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
+      { muestra: "idMoodle", texto: "¿Cómo subir los ZIP a Moodle? Cada uno, en la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
     ],
     atajos: [],
     problemas: [
@@ -269,8 +271,16 @@ export const AYUDA = {
 // What each card warning means and what to do (the ⓘ on the warning line,
 // explicaciones.js). Keyed by the warning, not the screen.
 export const EXPLICACIONES = {
+  "descarga-casos-especiales": {
+    titulo: "Casos especiales",
+    que: "Los exámenes que no tienen estudiante y, si cargaste la tabla de la tarea, los de estudiantes sin ID en la tarea, no pueden ir en la estructura para Moodle: van en un ZIP aparte, «aurora_casos_especiales.zip», con nombres que empiezan por «00-» para que salgan los primeros.",
+    hacer: [
+      "Si es un descuido, vuelve a «Estudiantes» y asígnalos.",
+      "Si no, súbelos a mano en Moodle: el nombre de cada archivo dice de quién es o en qué página empieza.",
+    ],
+  },
   "descarga-moodle": {
-    titulo: "Listo para subir a Moodle",
+    titulo: "Estructura válida para Moodle",
     que: "Cada examen va dentro de la carpeta de su estudiante, con el nombre que Moodle reconoce. Moodle no mira las carpetas de fuera (grupo, modelo): da igual cómo las ordenes.",
     hacer: [
       "Sube cada ZIP en la tarea de la que descargaste la tabla, con «Subir varios archivos de retroalimentación en un ZIP».",
@@ -278,12 +288,12 @@ export const EXPLICACIONES = {
     ],
   },
   "descarga-debajo-del-estudiante": {
-    titulo: "Mejor con «Estudiante» al final",
+    titulo: "Válida, pero mejor con «Estudiante» al final",
     que: "Moodle lo acepta: busca la carpeta de cada estudiante y le da lo que hay dentro. Pero guarda las carpetas que haya debajo, así que cada estudiante verá su PDF dentro de una carpeta (la de su modelo, por ejemplo), sin que le aporte nada.",
     hacer: ["Pon la ficha «Estudiante» al final de la fila: cada estudiante recibe su PDF directamente."],
   },
   "descarga-sin-estudiante": {
-    titulo: "Moodle no lo reconocerá",
+    titulo: "Estructura no válida para Moodle",
     que: "Moodle reparte los archivos por la carpeta de cada estudiante. Sin la ficha «Estudiante», los PDF van sueltos (con su ID e iniciales): sirven para corregir, pero Moodle no sabrá de quién es cada uno.",
     hacer: ["Para subirlos a Moodle, vuelve a poner «Estudiante» en la fila (al final es lo habitual)."],
   },
@@ -478,7 +488,7 @@ export const GUIAS = {
   },
   "subir-zip": {
     titulo: "Subir los ZIP a Moodle",
-    enlace: "Cómo subir los ZIP a Moodle",
+    enlace: "¿Cómo subir los ZIP a Moodle?",
     intro:
       "Cada ZIP para Moodle se sube a la tarea de la que descargaste la tabla; si hay varios (por modelo o por grupo), uno tras otro. El de casos especiales no: esos exámenes se suben a mano.",
     pasos: [

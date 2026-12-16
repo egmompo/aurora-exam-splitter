@@ -191,7 +191,7 @@ class UploadState(ReviewState):
     # The main ZIPs: one, or one per class group and/or exam model --
     # ((group or None, model or None), path) -- ready for Moodle.
     zips: list[tuple[tuple[str | None, str | None], Path]] = field(default_factory=list)
-    # Separate from the main ZIPs on purpose -- see exporter.write_special_cases()'s
+    # Separate from the main ZIPs on purpose -- see web/exportacion.casos_especiales()'s
     # docstring for why unassigned/no-Moodle-id exams never go in the
     # same zip as the real, Moodle-ready submissions. None until (and
     # unless) a confirm actually produces at least one special case.

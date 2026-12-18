@@ -204,13 +204,18 @@ class PdfSource:
         return darkness(np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.h, pix.w, 3))
 
     def contrast_image(self, page_index: int, *, dpi: int = 80) -> bytes:
-        """PNG of a whole page in grey with its contrast stretched, so faint
-        marks (pencil, a short note) show: at thumbnail size a page with a
-        faint pencil answer otherwise looks exactly like a blank one."""
+        """PNG of a whole page, in colour, with its contrast stretched, so
+        faint marks (pencil, a short note) show: at thumbnail size a page
+        with a faint pencil answer otherwise looks exactly like a blank
+        one. The stretch is measured on the grey and applied alike to every
+        channel: the paper stays white, the print keeps its colours (a
+        logo, a picture: a statement page is easier to recognise)."""
         import numpy as np
 
-        pix = self._doc[page_index].get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY, alpha=False)
-        g = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.h, pix.stride)[:, : pix.w].astype(np.float32)
+        pix = self._doc[page_index].get_pixmap(dpi=dpi, colorspace=pymupdf.csRGB, alpha=False)
+        rgb = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.h, pix.stride)[:, : pix.w * 3]
+        rgb = rgb.reshape(pix.h, pix.w, 3).astype(np.float32)
+        g = rgb.mean(axis=2)
         # White point: the paper. Dark point: the page's darkest ink, but no
         # closer to white than CONTRAST_RANGE -- on a nearly white page the
         # darkest pixel is paper grain, and stretching that to black turned
@@ -218,8 +223,8 @@ class PdfSource:
         # below white) still comes out clearly dark.
         claro = float(np.percentile(g, 99))
         oscuro = min(float(np.percentile(g, 0.5)), claro - CONTRAST_RANGE)
-        g = np.clip((g - oscuro) * 255 / max(claro - oscuro, 1.0), 0, 255)
-        estirada = pymupdf.Pixmap(pymupdf.csGRAY, pix.w, pix.h, g.astype(np.uint8).tobytes(), False)
+        rgb = np.clip((rgb - oscuro) * 255 / max(claro - oscuro, 1.0), 0, 255)
+        estirada = pymupdf.Pixmap(pymupdf.csRGB, pix.w, pix.h, rgb.astype(np.uint8).tobytes(), False)
         return estirada.tobytes("png")
 
     def close(self) -> None:

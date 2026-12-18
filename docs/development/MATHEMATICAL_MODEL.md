@@ -11,7 +11,7 @@ stacks": from 6 to 349 exams), every page checked by eye.
 | Stage | Question | Model | Module |
 |---|---|---|---|
 | Detection | Where does each exam start? | Covers by look: cosine similarity of ink fingerprints to reference covers (§2) | `cover_look.py`, `boundary_detector.py` |
-| Detection | Is a cover upside down, or its sheet face-down? | The same fingerprints, of the bottom band turned / of the page after each cover (§2.5, §2.6) | `boundary_detector.py` |
+| Detection | Is a cover upside down, or its sheet face-down? | The same fingerprints, of the page turned / of the page after each cover (§2.5, §2.6) | `boundary_detector.py` |
 | Models | Which exam model (version) is each? | Words on the cover (§3.1), or the originals by image registration (§3.2) | `model_words.py`, `originals.py` |
 | Names | Who wrote each exam? | CTC word spotting → log-likelihood ratios → Sinkhorn probabilities → Hungarian assignment (§4) | `ctc_scorer.py`, `name_reader.py` |
 | Names | Which class group? | A bounded likelihood term from the written group letter (§4.6) | `name_reader.py` |
@@ -43,11 +43,11 @@ Rendered at 60 dpi, leaving out 1.5 % of the page on every side (scanner
 edges; 4 % on answer-sheet fronts, whose top is the printed header). *Purpose:* faint pencil counts as ink; the answer sheets' light
 coloured grid doesn't. (`blank_pages.darkness`)
 
-### 1.2 The look of a header band (fingerprint)
+### 1.2 The look of a page (fingerprint)
 
-For a band covering a fraction $`h`$ of the page height (detection: the top
-$`h = 0.30`$ at 200 dpi), with pixels averaged over the colour channels into
-grey $`g`$:
+For the whole page (detection: $`h = 1`$, rendered grey at 50 dpi) or a band
+covering a fraction $`h`$ of its height, with pixels averaged over the colour
+channels into grey $`g`$:
 
 1. Ink: $`t = 1 - g/255 \in [0,1]`$.
 2. Area-resize $`t`$ to a grid of $`40`$ columns $`\times`$ $`\max(8, \mathrm{round}(56h))`$ rows (≈ A4 proportions over the whole page).
@@ -61,9 +61,13 @@ f = \frac{v - \bar{v}}{\lVert v - \bar{v} \rVert} \qquad (f = 0 \text{ if } \lVe
 The similarity of two looks is then the **cosine**, a dot product:
 $`\mathrm{sim}(f_1, f_2) = f_1 \cdot f_2 \in [-1, 1]`$.
 
-*Purpose:* the coarse grid keeps the printed layout (title, boxes, logo)
-and absorbs scan shifts and handwriting detail. (`cover_look.fingerprint`,
-`GRID_WIDTH = 40`, `GRID_HEIGHT_PER_PAGE = 56`)
+*Purpose:* the coarse grid keeps the printed layout (title, boxes, logo,
+the statement's text) and absorbs scan shifts and handwriting detail. The
+whole page, not just the header OCR reads: a statement of two sheets may
+print the cover's header on its third page too, and by the header alone
+that page looks like a cover (0.88–0.92); by the whole page, 0.59 at most.
+(`cover_look.fingerprint`, `GRID_WIDTH = 40`, `GRID_HEIGHT_PER_PAGE = 56`;
+`boundary_detector.LOOK_DPI = 50`)
 
 ### 1.3 Whole-page ink grid (originals, statement pages)
 
@@ -83,8 +87,8 @@ A set of anchor looks $`A = \{a_1, \dots, a_K\}`$:
 - **Without originals:** $`A = \{f_0\}`$, page 1's look (the scan must start
   with a cover).
 - **With originals:** for each original $`o`$, with $`\phi_o`$ its first page's
-  fingerprint, and $`f_p^{\uparrow}`$, $`f_p^{\downarrow}`$ page $`p`$'s top band
-  and its bottom band turned 180°:
+  fingerprint, and $`f_p^{\uparrow}`$, $`f_p^{\downarrow}`$ page $`p`$'s look as
+  scanned and turned 180°:
 
 ```math
 m_o = \arg\max_p \max\!\left(f_p^{\uparrow}\cdot\phi_o,\; f_p^{\downarrow}\cdot\phi_o\right)
@@ -93,14 +97,18 @@ m_o = \arg\max_p \max\!\left(f_p^{\uparrow}\cdot\phi_o,\; f_p^{\downarrow}\cdot\
   The original counts only if that maximum is $`\ge 0.55`$
   (`ORIGINAL_MATCH`); its anchor is the *scanned* page $`m_o`$ (as it reads
   upright), not the clean original: scans resemble scans (covers 0.91+
-  against a scanned anchor, 0.64+ against the original itself). The scan
-  then needn't start with a cover.
+  against a scanned anchor, 0.78–0.94 against the original itself, every
+  other page at most 0.55). The scan then needn't start with a cover.
 - **Formula-sheet guard:** with $`L_o = \{p : \max(f_p^{\uparrow}\cdot a_o, f_p^{\downarrow}\cdot a_o) \ge 0.75\}`$
   an original's lookalikes and $`L^{\star}`$ those of the original with the most,
   an original is dropped when it is a **loose sheet**: at most 2 pages, at
   most one lookalike inside each exam of $`L^{\star}`$, and lookalikes in at least
   80 % of those exams (`boundary_detector._loose_sheet`,
-  `LOOSE_SHEET_SHARE`).
+  `LOOSE_SHEET_SHARE`) -- unless its first page's header band (§1.2, the top
+  30 %) looks like the main original's, $`\ge 0.5`$: exam models share a
+  template (0.76–1.00 between exam originals, formula sheets 0.08 at most),
+  and a second exam's covers, interleaved with the first's, sit one inside
+  each of its exams too (`SAME_TEMPLATE`).
 
 ### 2.2 Similarity and the splits
 
@@ -116,8 +124,9 @@ The splits:
 \text{Covers} = \{p \in \mathcal{P} : s(p) \ge \tau_c\} \;\cup\; \{0 \text{ if the reference is page 1}\}, \qquad \tau_c = 0.75
 ```
 
-*Measured:* on the test stacks covers score 0.93–1.00, every other odd page
-at most 0.53; $`\tau_c`$ sits in the gap. (`cover_look.covers`, `COVER`)
+*Measured:* on the test stacks covers score 0.91–1.00, a statement's later
+page that prints the cover's header at most 0.59, every other odd page at
+most 0.41; $`\tau_c`$ sits in the gap. (`cover_look.covers`, `COVER`)
 
 ### 2.3 Consensus: the median cover as reference
 
@@ -147,14 +156,14 @@ shown amber. (`cover_look.kind`, `SURELY_COVER`, `SURELY_NOT_COVER`)
 
 ### 2.5 Covers scanned upside down
 
-$`b_p`$: the fingerprint of page $`p`$'s **bottom** band, turned 180°
-(rendered at 50 dpi). The page is turned before OCR when
+$`b_p`$: the fingerprint of page $`p`$ turned 180° (the same render). The
+page is turned before OCR when
 
 ```math
 \max_{a\in A} b_p\cdot a \ge 0.75 \quad\text{and}\quad \max_{a\in A} b_p\cdot a > \max_{a\in A} f_p\cdot a .
 ```
 
-*Measured:* pages as scanned at most 0.62, covers turned at least 0.95.
+*Measured:* pages as scanned at most 0.33, covers turned at least 0.99.
 
 ### 2.6 Statements fed face-down
 
@@ -169,7 +178,7 @@ R = \frac{\mathrm{med}_k\, r_k}{\lVert\cdot\rVert} \quad\text{if}\quad \mathrm{m
 A non-cover odd page $`p`$ is swapped with $`p+1`$ when it looks like a back
 ($`R`$ undefined, or $`f_p\cdot R \ge 0.75`$) **and** page $`p+1`$ looks like a
 cover ($`\max_a f_{p+1}\cdot a \ge 0.75`$). Face-down *and* upside down: the
-same with the bottom bands turned; both pages are then also turned.
+same with the pages turned; both pages are then also turned.
 *Measured (a 349-exam test stack):* exactly its 7 face-down statements.
 
 ### 2.7 A model whose covers look different (model words)
@@ -579,7 +588,8 @@ n \ge 2\tilde n \quad\text{or}\quad n \le \tilde n / 2
 | `SURELY_COVER` / `SURELY_NOT_COVER` | 0.85 / 0.60 | `cover_look` | doubtful band on the splits screen |
 | `ORIGINAL_MATCH` | 0.55 | `cover_look` | an original's first page found in the scan |
 | `CONSENSUS_MIN_COVERS` | 3 | `cover_look` | covers needed for the median reference |
-| `UPSIDE_DOWN_DPI` | 50 | `boundary_detector` | bottom band for turned covers |
+| `LOOK_DPI` | 50 | `boundary_detector` | the whole page rendered for its look |
+| `SAME_TEMPLATE` | 0.5 | `boundary_detector` | two originals' headers alike: both exam models |
 | `LOOSE_SHEET_SHARE` | 0.8 | `boundary_detector` | formula sheet among the originals |
 | `LABEL_SHARE` | 0.8 | `model_words` | a word on this share of covers is a label |
 | `SCREEN` / `COVERAGE` / `SAME_PRINT` | 0.4 / 0.6 / 0.01 | `originals` | page matching |

@@ -138,7 +138,7 @@ def _hoja(doc: pymupdf.Document) -> None:
 
 def test_portada_del_reves_se_gira_antes_del_ocr(tmp_path):
     """A cover stored upside down (its third exam): the detector finds it by
-    its bottom band, turns it (PdfSource.turn_upside_down) and OCR then reads
+    its look turned, turns it (PdfSource.turn_upside_down) and OCR then reads
     it upright -- the split isn't lost. Real engine, synthetic PDF: runs in
     CI."""
     path = tmp_path / "del_reves.pdf"

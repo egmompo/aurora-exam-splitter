@@ -7,9 +7,9 @@ looks at, what is read with OCR and what is only the pages' **look** or
 
 ## The short version
 
-- **Exams are found by how their covers look, not by OCR.** Every odd page's
-  top 30% is reduced to a small ink grid and compared with a cover's. OCR
-  reads that same band, but only for the names and the model words.
+- **Exams are found by how their covers look, not by OCR.** Every odd page
+  is reduced to a small ink grid and compared with a cover's. OCR reads its
+  top 30%, but only for the names and the model words.
 - **Only odd pages** (1, 3, 5, …) are read and compared during the analysis:
   a double-sided scan puts every cover there. Even pages are only rendered
   when a statement may have been fed face-down, and, with a cleaning option
@@ -24,7 +24,7 @@ looks at, what is read with OCR and what is only the pages' **look** or
 | Step | Pages it looks at | OCR? | What it uses |
 |---|---|---|---|
 | 1. Cargar archivos | none (each file opened and counted) | no | page counts, the tables' columns |
-| 2. Buscar las portadas | every odd page; a few even pages | **yes**, the top 30% of odd pages | the look of the band; its text, kept |
+| 2. Buscar las portadas | every odd page; a few even pages | **yes**, the top 30% of odd pages | the look of the whole page; the band's text, kept |
 | 2. Leer los nombres escritos | the odd pages' handwriting lines | the recogniser only, on those lines | the text found in the first stage |
 | 2. Comparar con los originales / Buscar las páginas en blanco | every page | no | darkness at 60 dpi |
 | 3. Revisar los cortes | thumbnails of the odd pages | no | the looks, again on each edit |
@@ -87,18 +87,18 @@ For **each odd page**, in order:
 2. **OCR** (RapidOCR, PP-OCRv5) finds the text lines in it and reads them.
    The lines and their positions are kept: names, groups and model words
    are read from them later, without a second OCR pass.
-3. Its **look** is computed from the same pixels: a 40-column ink grid
-   (no OCR).
-4. Its bottom band is rendered small (50 dpi) and turned 180°: an
-   upside-down cover has its top there.
-5. Its thumbnail for the splits screen is rendered (80 dpi).
+3. The whole page is rendered small (50 dpi, grey) for its **look**: a
+   40-column ink grid (no OCR), as scanned and turned 180° (an upside-down
+   cover looks like one turned). The whole page, not just the band: a
+   statement's later page may print the cover's very header.
+4. Its thumbnail for the splits screen is rendered (80 dpi).
 
 Then, with no further OCR (except to re-read the few pages it turns):
 
 - **The reference cover:** page 1, or, with the originals, the scanned page
   most like each original's first page.
-- **Covers upside down:** pages whose turned bottom looks like a cover more
-  than their top: turned, and read again.
+- **Covers upside down:** pages that look like a cover more turned than as
+  scanned: turned, and read again.
 - **Statements fed face-down:** the page after each cover (its back) gives
   the look of a cover's back; an odd page that looks like one, followed by
   an even page that looks like a cover, is a sheet scanned back first: the

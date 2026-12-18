@@ -167,9 +167,12 @@ def _palabra_de_prueba() -> bytes:
     return png
 
 
-UPSIDE_DOWN_DPI = 50
-"""The bottom band, rendered only to compare its look (cover_look's
-40-column grid): low resolution is enough and cheaper."""
+LOOK_DPI = 50
+"""The whole page, rendered grey only for its look (cover_look's 40 x 56
+grid): low resolution is enough. Decoding the scanned image is most of
+the cost (6-28 ms a page on the test stacks, against ~800 ms of OCR);
+below 50 dpi a statement's later page that prints the cover's header
+came within 0.01 of the doubtful band."""
 
 
 class RapidOcrBoundaryDetector(ExamBoundaryDetector):
@@ -244,10 +247,10 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
         candidates = candidate_boundary_pages(pdf.page_count)
         self.page_lines = {}
         arriba: dict[int, Any] = {}  # each page's look, as scanned
-        abajo: dict[int, Any] = {}  # ...and its bottom band's, turned: an upside-down cover's top
+        abajo: dict[int, Any] = {}  # ...and turned 180 degrees: an upside-down cover's, upright
         for i, page_index in enumerate(candidates, start=1):
-            arriba[page_index] = self._read(pdf, ocr, page_index)
-            abajo[page_index] = self._bottom_turned(pdf, page_index)
+            self._read(pdf, ocr, page_index)
+            arriba[page_index], abajo[page_index] = self._looks(pdf, page_index)
             if on_progress is not None:
                 on_progress(i, len(candidates))
 
@@ -261,9 +264,10 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
         )
         for p in self.upside_down:
             pdf.turn_upside_down(p)
-            arriba[p] = self._read(pdf, ocr, p)
+            self._read(pdf, ocr, p)
+            arriba[p], abajo[p] = abajo[p], arriba[p]
         if 0 in self.upside_down and not self._originals:
-            anclas = [arriba[0]]  # page 1 itself was the upside-down one: its top, now upright
+            anclas = [arriba[0]]  # page 1 itself was the upside-down one: now upright
         self.face_down = self._face_down(pdf, ocr, candidates, arriba, abajo, anclas)
 
         primera_portada = self._anchor_from_originals is None  # a scan needn't start with a cover then
@@ -320,12 +324,11 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
             portadas |= grupo
         return nuevas
 
-    def _read(self, pdf: PdfSource, ocr, page_index: int):
-        """OCR on a page's header band: its lines kept; returns its look."""
-        imagen, ancho_px, alto_px, pixeles = self._header(pdf, page_index)
+    def _read(self, pdf: PdfSource, ocr, page_index: int) -> None:
+        """OCR on a page's header band: its lines kept (names, model words)."""
+        imagen, ancho_px, alto_px = self._header(pdf, page_index)
         result, _ = ocr(imagen)
         self.page_lines[page_index] = _lines_from_result(result, ancho_px, alto_px, self._header_height_fraction)
-        return cover_look.fingerprint(pixeles, self._header_height_fraction)
 
     def _face_down(self, pdf: PdfSource, ocr, candidates: list[int], arriba: dict, abajo: dict,
                    anclas: list) -> list[int]:
@@ -339,9 +342,9 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
         rendered. When the covers' backs don't look alike (blank, or
         varied), every even page after a non-cover is checked instead.
         A sheet flipped over its short edge comes out face-down AND upside
-        down (both pages turned): the odd page's bottom band, turned
-        (already measured for the upside-down covers), against the backs,
-        and the even page's, turned, against the cover -- then the pages
+        down (both pages turned): the odd page turned (already measured
+        for the upside-down covers) against the backs, and the even page
+        turned against the cover -- then the pages
         are swapped and both turned. On a 349-exam test stack: exactly its
         7 face-down statements."""
         import numpy as np
@@ -350,7 +353,7 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
             return max(float(huella @ a) for a in anclas) >= cover_look.COVER
 
         portadas = [p for p in candidates if portada(arriba[p]) and p + 1 < pdf.page_count]
-        reversos = [self._look(pdf, p + 1) for p in portadas]
+        reversos = [self._looks(pdf, p + 1)[0] for p in portadas]
         referencia = None
         if len(reversos) >= 2:
             mediana = np.median(np.stack(reversos), axis=0)
@@ -366,33 +369,35 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
                 continue
             derecha = referencia is None or float(arriba[p] @ referencia) >= cover_look.COVER
             del_reves = referencia is None or float(abajo[p] @ referencia) >= cover_look.COVER
-            if derecha and portada(self._look(pdf, p + 1)):
+            if not (derecha or del_reves):
+                continue
+            recta, girada = self._looks(pdf, p + 1)
+            if derecha and portada(recta):
                 volteadas.append((p, False))
-            elif del_reves and portada(self._bottom_turned(pdf, p + 1)):
+            elif del_reves and portada(girada):
                 volteadas.append((p, True))
         for p, girar in volteadas:
             pdf.swap_with_next(p)
             if girar:
                 pdf.turn_upside_down(p)
                 pdf.turn_upside_down(p + 1)
-            arriba[p] = self._read(pdf, ocr, p)
+            self._read(pdf, ocr, p)
+            arriba[p], abajo[p] = self._looks(pdf, p)
         return [p for p, _ in volteadas]
 
-    def _look(self, pdf: PdfSource, page_index: int):
-        """A page's top band look without OCR, rendered small."""
-        pixeles = pdf.header_pixels(page_index, height_fraction=self._header_height_fraction, dpi=UPSIDE_DOWN_DPI)
-        return cover_look.fingerprint(pixeles, self._header_height_fraction)
-
-    def _bottom_turned(self, pdf: PdfSource, page_index: int):
-        """The look of a page's bottom band, turned 180 degrees: a cover
-        scanned upside down has its top there. Rendered small (+4-22 ms per
-        odd page, every odd page checked). On the test stacks: pages as
-        scanned 0.62 at most
-        like a cover this way, covers turned 180° 0.95 at least."""
+    @staticmethod
+    def _looks(pdf: PdfSource, page_index: int) -> tuple[Any, Any]:
+        """A page's look as scanned and turned 180 degrees (a cover scanned
+        upside down looks like one turned): the whole page, one small render.
+        The whole page, not the header band OCR reads: a statement's later
+        page may print the cover's very header (a two-sheet statement: 0.88-0.92
+        like a cover by the band, 0.59 at most by the whole page; covers
+        0.91 at least either way)."""
         import numpy as np
 
-        banda = pdf.bottom_band_gray(page_index, height_fraction=self._header_height_fraction, dpi=UPSIDE_DOWN_DPI)
-        return cover_look.fingerprint(np.ascontiguousarray(banda[::-1, ::-1]), self._header_height_fraction)
+        gris = pdf.page_gray(page_index, dpi=LOOK_DPI)
+        return (cover_look.fingerprint(gris, 1.0),
+                cover_look.fingerprint(np.ascontiguousarray(gris[::-1, ::-1]), 1.0))
 
     def _anchors(self, arriba: dict, abajo: dict) -> list:
         """The look(s) of a cover to compare every page with. With the
@@ -405,14 +410,16 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
         matches pages inside exams, not their starts. Without originals, or
         none matching: page 1 -- or, when more pages look like covers
         upside down than the right way up against it, page 1 is the one
-        upside down: its bottom band, turned."""
+        upside down: turned."""
         self._anchor_from_originals = None
         if self._originals:
             candidatas = []
             for ruta in self._originals:
                 with PdfSource(ruta) as original:
-                    pixeles = original.header_pixels(0, height_fraction=self._header_height_fraction, dpi=self._dpi)
-                o = cover_look.fingerprint(pixeles, self._header_height_fraction)
+                    o = self._looks(original, 0)[0]
+                    cabecera = cover_look.fingerprint(
+                        original.header_pixels(0, height_fraction=self._header_height_fraction, dpi=LOOK_DPI),
+                        self._header_height_fraction)
                 mejor = max(arriba, key=lambda p: max(float(arriba[p] @ o), float(abajo[p] @ o)))
                 derecha, girada = float(arriba[mejor] @ o), float(abajo[mejor] @ o)
                 if max(derecha, girada) < cover_look.ORIGINAL_MATCH:
@@ -422,19 +429,22 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
                              if max(float(arriba[p] @ ancla), float(abajo[p] @ ancla)) >= cover_look.COVER}
                 with PdfSource(ruta) as original:
                     paginas_original = original.page_count
-                candidatas.append((ancla, parecidas, paginas_original))
+                candidatas.append((ancla, parecidas, paginas_original, cabecera))
             if candidatas:
                 # The most lookalikes, the earliest on a tie: covers come
                 # before the sheets handed in with them.
                 principal = max(candidatas, key=lambda c: (len(c[1]), -min(c[1])))
                 self._anchor_from_originals = principal[0]
                 # Every exam model counts, whatever its cover looks like
-                # (FINAL and PARCIAL may differ; until 2026-11-26 only the
-                # main one's lookalikes did) -- but a one-sheet original
+                # (FINAL and PARCIAL may differ) -- but a one-sheet original
                 # found once inside nearly every exam is a formula sheet
-                # dropped among the originals: left out.
-                return [a for a, parecidas, n in candidatas
-                        if parecidas & principal[1] or not _loose_sheet(n, parecidas, principal[1])]
+                # dropped among the originals: left out, unless its first
+                # page prints the main one's header (exam models share a
+                # template; a second exam's covers interleaved with the
+                # first's sit one inside each of its exams too).
+                return [a for a, parecidas, n, cabecera in candidatas
+                        if parecidas & principal[1] or float(cabecera @ principal[3]) >= SAME_TEMPLATE
+                        or not _loose_sheet(n, parecidas, principal[1])]
         primera = min(arriba)
         ancla = arriba[primera]
         derechas = sum(1 for p in arriba if p != primera and float(arriba[p] @ ancla) >= cover_look.COVER)
@@ -445,16 +455,20 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
         return [ancla]
 
     def _header(self, pdf: PdfSource, page_index: int):
-        """(image for OCR, width px, height px, pixels for the look) of a
-        page's header band."""
+        """(image for OCR, width px, height px) of a page's header band."""
         if self._swap_red_blue:
             imagen = pdf.header_pixels(page_index, height_fraction=self._header_height_fraction, dpi=self._dpi)
             alto_px, ancho_px = imagen.shape[:2]
-            return imagen, ancho_px, alto_px, imagen
+            return imagen, ancho_px, alto_px
         imagen = pdf.header_image(page_index, height_fraction=self._header_height_fraction, dpi=self._dpi)
         ancho_px, alto_px = struct.unpack(">II", imagen[16:24])  # PNG IHDR: width, height
-        return imagen, ancho_px, alto_px, _png_gris(imagen)
+        return imagen, ancho_px, alto_px
 
+
+SAME_TEMPLATE = 0.5
+"""Similarity of two originals' first-page header bands from which they are
+exam models of one template, never a loose sheet: on the test stacks exam
+originals 0.76-1.00 to each other, formula sheets 0.08 at most."""
 
 LOOSE_SHEET_SHARE = 0.8
 """An original whose lookalikes are inside at least this share of the main
@@ -475,13 +489,6 @@ def _loose_sheet(paginas_original: int, parecidas: set[int], principales: set[in
             return False
         por_examen[anteriores[-1]] = por_examen.get(anteriores[-1], 0) + 1
     return max(por_examen.values()) == 1 and len(por_examen) >= LOOSE_SHEET_SHARE * len(inicios)
-
-
-def _png_gris(png: bytes):
-    import cv2
-    import numpy as np
-
-    return cv2.imdecode(np.frombuffer(png, dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
 
 
 def _lines_from_result(result, ancho: int, alto: int, height_fraction: float) -> list[OcrLine]:

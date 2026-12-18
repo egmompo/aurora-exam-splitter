@@ -75,6 +75,14 @@ class PdfSource:
         """The first page of each pair swapped by swap_with_next(), in order."""
         return sorted(self._swapped)
 
+    def page_gray(self, page_index: int, *, dpi: int):
+        """A whole page, grey, as a numpy array (height x width): its look
+        (core/cover_look.py)."""
+        import numpy as np
+
+        pix = self._doc[page_index].get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY, alpha=False)
+        return np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.h, pix.stride)[:, : pix.w].copy()
+
     def bottom_band_gray(self, page_index: int, *, height_fraction: float, dpi: int):
         """The bottom `height_fraction` of a page, grey, as a numpy array --
         a page scanned upside down has its top there (boundary_detector)."""

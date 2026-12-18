@@ -1,7 +1,7 @@
 """Telling covers from the other odd pages by their look alone -- no OCR,
 no keyword. A scan normally starts with a cover, and covers look alike
 (the printed statement, boxes, logo) while answer sheets look different,
-so each odd page's header is compared with a cover's: page 1's, or with
+so each odd page as a whole is compared with a cover's: page 1's, or with
 the exam's originals the scanned page most like the original's first
 page (picked in boundary_detector).
 
@@ -10,24 +10,26 @@ splits were dropped, 2026-11-26), and as the splits screen's second
 opinion once the user edits them -- a split that doesn't look like a
 cover, or a cover-like page without one, is shown amber for a look.
 
-Measured on real exam stacks' confirmed splits with the app's own header bands (top 20%
-at 150 dpi then; now 30% at 200 dpi, reading the names in the same pass): covers 0.93-1.00 similar
-to page 1, every other odd page at most 0.53 -- the thresholds below sit
-inside that gap (tests/test_cover_look.py checks it stays so). Pure numpy
-and OpenCV on pixel arrays: no I/O.
+The whole page, not the header band OCR reads: a statement of two sheets
+prints the cover's header on its third page too, which the band alone took
+for a cover (0.88-0.92). Measured on real exam stacks' confirmed splits,
+whole pages at 50 dpi: covers 0.91-1.00 similar to the reference, a
+statement's later page at most 0.59, every other odd page at most 0.41 --
+the thresholds below sit inside that gap (tests/test_cover_look.py checks
+it stays so). Pure numpy and OpenCV on pixel arrays: no I/O.
 """
 
 import numpy as np
 
-# The page's look as a small grid of ink (~A4 shape over the whole page;
-# a header band keeps its share of the rows), lightly blurred: absorbs
-# scan shift and handwriting detail, keeps the printed layout.
+# The page's look as a small grid of ink (~A4 shape; a band of the page
+# keeps its share of the rows), lightly blurred: absorbs scan shift and
+# handwriting detail, keeps the printed layout.
 GRID_WIDTH = 40
 GRID_HEIGHT_PER_PAGE = 56
 
 COVER = 0.75
-"""Similarity to page 1 from which a page counts as a cover (splitting
-by look): the middle of the measured gap (0.53-0.93)."""
+"""Similarity to the reference from which a page counts as a cover
+(splitting by look): inside the measured gap (0.59-0.91)."""
 
 SURELY_COVER = 0.85
 SURELY_NOT_COVER = 0.6
@@ -36,9 +38,9 @@ whether or not it is a split."""
 
 
 def fingerprint(pixels: np.ndarray, height_fraction: float) -> np.ndarray:
-    """A header band's look: `pixels` grey (H x W) or colour (H x W x 3,
+    """A page's look, or a band's: `pixels` grey (H x W) or colour (H x W x 3,
     either channel order -- channels are averaged), `height_fraction` the
-    share of the page it covers. Unit-length vector, centred: cosine
+    share of the page they cover (1.0: the whole page). Unit-length vector, centred: cosine
     similarity is then a dot product. A blank band gives zeros."""
     import cv2
 
@@ -57,8 +59,8 @@ def fingerprint(pixels: np.ndarray, height_fraction: float) -> np.ndarray:
 ORIGINAL_MATCH = 0.55
 """Similarity from which a scanned page is taken for the exam original's
 cover. The clean original looks less like the scans than they look like
-each other (covers 0.64-0.85, other pages 0.47 at most on the test
-stacks), so it only picks the reference: the scanned page most like it."""
+each other (whole pages: covers 0.78-0.94, other pages 0.55 at most on the
+test stacks), so it only picks the reference: the scanned page most like it."""
 
 
 def similarities(fingerprints: dict[int, np.ndarray], anchors: list[np.ndarray] | None = None) -> dict[int, float]:

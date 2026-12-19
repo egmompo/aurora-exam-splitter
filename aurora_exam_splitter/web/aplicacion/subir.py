@@ -10,9 +10,9 @@ from ...core.boundary_detector import candidate_boundary_pages
 from ...core.groups import read_course
 from ...core.moodle_map import read_moodle_map
 from ...core.pdf_source import PdfSource, join_pdfs
-from ...core.problems import ProblemListError, parse_problem_list
+from ...core.problems import ProblemListError, label_found, parse_problem_list
 from ...core.roster import students_from_tables
-from ..pipeline import ejecutar_deteccion
+from ..pipeline import detector_lectura_nombres, ejecutar_deteccion
 from ..state import STAGE_NAMES, STAGE_OCR, STAGE_PAGES, STAGE_PROBLEMS, AppState
 from .comun import Archivo, Rechazo, borrar_salida, con_pdf, guardar_archivo
 
@@ -222,6 +222,41 @@ def inspeccionar(state: AppState, tipo: str | None, archivo: Archivo | None) -> 
         return {"resumen": f"{n} estudiante{'' if n == 1 else 's'}"}
     finally:
         ruta.unlink(missing_ok=True)
+
+
+def comprobar_lista(texto: object) -> dict:
+    """The problem list as it's typed (upload screen): its items, or why
+    it can't be used -- the very parser the upload uses."""
+    try:
+        return {"lista": parse_problem_list(texto if isinstance(texto, str) else "")}
+    except ProblemListError as exc:
+        raise Rechazo(str(exc), campo="problemas") from exc
+
+
+PAGINAS_VISTAZO = 8
+"""Answer-sheet pages looked at for a «Problema» box before the analysis."""
+
+
+def casilla_problema(state: AppState, archivo: Archivo | None) -> dict:
+    """Whether the answer sheets of this scanned PDF print a box for the
+    problem: the header of a few odd pages spread over it (not the first:
+    a cover) read with OCR, a few seconds -- asked when «Separar por
+    problemas» is turned on, so the screen can say there'll be more to
+    look at without one. The file isn't kept."""
+    if archivo is None or not _extension_valida(archivo.filename or "", {".pdf"}):
+        raise Rechazo("El archivo debe ser un PDF.", campo="pdf")
+    with tempfile.TemporaryDirectory(prefix="aurora_vistazo_") as carpeta:
+        ruta = guardar_archivo(archivo, Path(carpeta))
+        try:
+            with PdfSource(ruta) as pdf:
+                impares = candidate_boundary_pages(pdf.page_count)[1:]
+                paso = max(1, len(impares) // PAGINAS_VISTAZO)
+                paginas = impares[::paso][:PAGINAS_VISTAZO]
+                detector = detector_lectura_nombres(state.get_ocr_engine())
+                lineas = {p: detector.read_lines(pdf, p) for p in paginas}
+        except Exception as exc:  # noqa: BLE001
+            raise Rechazo(f"No se pudo abrir el PDF: {exc}", campo="pdf") from exc
+    return {"casilla": label_found(lineas), "paginas": len(paginas)}
 
 
 def detectar(state: AppState) -> None:

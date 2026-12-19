@@ -1,12 +1,12 @@
 // Step 1, its options: the words that tell the models apart, the
-// cleaning options, «Más opciones» and the review mode -- settings
+// cleaning options, splitting by problem, «Más opciones» and the review mode -- settings
 // (configuracion.js) besides the files (subir.js). A change here can
 // change what «Analizar» would analyse: subir.js hears of it through
 // alCambiarOpciones (a callback from main.js, not an import: subir.js
 // imports this module).
 
 import { CLAVES, guardar, leer, leerObjeto } from "./configuracion.js";
-import { ES_MAC, PALABRAS_SUGERIDAS, estado } from "./estado.js";
+import { ES_MAC, PALABRAS_SUGERIDAS, estado, llamarApi } from "./estado.js";
 import { icono } from "./iconos.js";
 
 let alCambiar = () => {};
@@ -97,30 +97,124 @@ export function configurarPalabrasModelo() {
   });
 }
 
-// The blank-pages options stay as the user left them: across "Volver a
-// la pantalla principal" (the page isn't reloaded) and a reload -- a
-// setting (configuracion.js: until the app closes).
-export const CASILLAS_PAGINAS = ["check-quitar-enunciado", "check-quitar-hojas"];
+// The options' checkboxes (cleaning, splitting by problem) stay as the
+// user left them: across "Volver a la pantalla principal" (the page isn't
+// reloaded) and a reload -- a setting (configuracion.js: until the app
+// closes).
+export const CASILLAS_OPCIONES = ["check-quitar-enunciado", "check-quitar-hojas", "check-separar-problemas"];
 
 // Each checkbox's factory setting.
-const FABRICA_PAGINAS = { "check-quitar-enunciado": "limpiar_enunciado", "check-quitar-hojas": "quitar_caras_en_blanco" };
+const FABRICA_PAGINAS = {
+  "check-quitar-enunciado": "limpiar_enunciado",
+  "check-quitar-hojas": "quitar_caras_en_blanco",
+  "check-separar-problemas": "separar_problemas",
+};
 
 function aplicarOpcionesPaginas() {
   const guardadas = leerObjeto(CLAVES.opcionesPaginas);
-  CASILLAS_PAGINAS.forEach((id) => {
-    document.getElementById(id).checked = guardadas[id] ?? estado.fabrica[FABRICA_PAGINAS[id]];
+  CASILLAS_OPCIONES.forEach((id) => {
+    document.getElementById(id).checked = guardadas[id] ?? estado.fabrica[FABRICA_PAGINAS[id]] ?? false;
   });
+  mostrarCampoProblemas();
   actualizarMasOpciones();
 }
 
 export function configurarOpcionesPaginas() {
   aplicarOpcionesPaginas();
-  CASILLAS_PAGINAS.forEach((id) => {
+  CASILLAS_OPCIONES.forEach((id) => {
     const casilla = document.getElementById(id);
     casilla.addEventListener("change", () => {
       actualizarMasOpciones();
-      guardar(CLAVES.opcionesPaginas, Object.fromEntries(CASILLAS_PAGINAS.map((c) => [c, document.getElementById(c).checked])));
+      guardar(CLAVES.opcionesPaginas, Object.fromEntries(CASILLAS_OPCIONES.map((c) => [c, document.getElementById(c).checked])));
     });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Splitting by problem: the list (the exam's, kept for the run: it's not a
+// setting), checked as it's typed by the server's own parser, and a quick
+// look at the scanned PDF for a «Problema» box
+// ---------------------------------------------------------------------------
+
+let esperaLista = null;
+let vistazo = { clave: null, casilla: null }; // the last quick look: at which PDF, what it found
+
+export function separarProblemas() {
+  return document.getElementById("check-separar-problemas").checked;
+}
+
+// The list as typed, for the upload ("" -- Aurora finds the numbers).
+export function textoProblemas() {
+  return document.getElementById("input-problemas").value.trim();
+}
+
+function mostrarCampoProblemas() {
+  document.getElementById("campo-problemas").classList.toggle("oculto", !separarProblemas());
+  comprobarCasillaProblemas();
+}
+
+// «Quitar los archivos cargados»: another exam, another list.
+export function vaciarListaProblemas() {
+  document.getElementById("input-problemas").value = "";
+  document.getElementById("error-problemas").textContent = "";
+  estado.errorListaProblemas = null;
+  vistazo = { clave: null, casilla: null };
+  document.getElementById("nota-sin-casilla").classList.add("oculto");
+}
+
+async function comprobarLista() {
+  const texto = textoProblemas();
+  try {
+    await llamarApi("/api/comprobar-problemas", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ texto }),
+    });
+    if (texto !== textoProblemas()) return; // typed on meanwhile
+    estado.errorListaProblemas = null;
+  } catch (error) {
+    if (texto !== textoProblemas()) return;
+    estado.errorListaProblemas = error.message;
+  }
+  document.getElementById("error-problemas").textContent = estado.errorListaProblemas ?? "";
+  alCambiar();
+}
+
+// The first scanned PDF looked at once (a few seconds of OCR on some of
+// its odd pages): without a «Problema» box only the answers' first lines
+// say which problem, so the screen says there'll be more to look at.
+export async function comprobarCasillaProblemas() {
+  const nota = document.getElementById("nota-sin-casilla");
+  const primero = estado.escaneos[0]?.archivo;
+  if (!separarProblemas() || !primero) {
+    nota.classList.add("oculto");
+    return;
+  }
+  const clave = [primero.name, primero.size, primero.lastModified].join("|");
+  if (vistazo.clave !== clave) {
+    vistazo = { clave, casilla: null };
+    const formulario = new FormData();
+    formulario.append("pdf", primero);
+    try {
+      const respuesta = await llamarApi("/api/casilla-problema", { method: "POST", body: formulario });
+      if (vistazo.clave === clave) vistazo.casilla = respuesta.casilla;
+    } catch {
+      if (vistazo.clave === clave) vistazo.casilla = true; // unknown: say nothing
+    }
+  }
+  const sinCasilla = separarProblemas() && vistazo.clave === clave && vistazo.casilla === false;
+  nota.textContent = sinCasilla
+    ? "No se ve una casilla de problema en las hojas de respuesta: Aurora buscará el número al principio de cada respuesta, y habrá más hojas que revisar."
+    : "";
+  nota.classList.toggle("oculto", !sinCasilla);
+}
+
+export function configurarProblemas() {
+  document.getElementById("check-separar-problemas").addEventListener("change", mostrarCampoProblemas);
+  document.getElementById("input-problemas").addEventListener("input", () => {
+    clearTimeout(esperaLista);
+    esperaLista = setTimeout(comprobarLista, 300);
+    alCambiar();
   });
 }
 
@@ -138,6 +232,7 @@ export function actualizarMasOpciones() {
   if (estado.palabrasModelo.length) partes.push(estado.palabrasModelo.join(", "));
   if (document.getElementById("check-quitar-enunciado").checked) partes.push("limpiar el enunciado");
   if (document.getElementById("check-quitar-hojas").checked) partes.push("quitar caras en blanco");
+  if (separarProblemas()) partes.push("separar por problemas");
   document.getElementById("resumen-mas-opciones").textContent = partes.length ? `· ${partes.join(" · ")}` : "";
   if (partes.length) document.getElementById("mas-opciones").open = true;
   alCambiar();

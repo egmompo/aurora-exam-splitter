@@ -42,6 +42,7 @@ import {
   configurarModoRevision,
   configurarOpcionesPaginas,
   configurarPalabrasModelo,
+  configurarProblemas,
 } from "./opciones.js";
 import { MARCADA_ASIGNACION, renderizarAsignacion } from "./asignacion.js";
 import { configurarBuscadorAlumno } from "./buscar-alumno.js";
@@ -230,6 +231,7 @@ async function iniciar() {
   alCambiarOpciones(actualizarBotonSubir); // an option changed: does the analysis still match?
   configurarPalabrasModelo();
   configurarOpcionesPaginas();
+  configurarProblemas();
   configurarModoRevision();
   configurarProcesando({ alTerminar: trasElAnalisis });
   configurarZonasPdf();

@@ -36,6 +36,7 @@ let intervaloAnimacionProgreso = null;
 function tituloEtapa(etapa, { conOriginales, quitarPaginas }) {
   if (etapa === "ocr") return "Buscar las portadas";
   if (etapa === "nombres") return "Leer los nombres escritos";
+  if (etapa === "problemas") return "Leer los problemas";
   if (conOriginales && quitarPaginas) return "Comparar con los originales y buscar las páginas en blanco";
   return conOriginales ? "Comparar con los originales" : "Buscar las páginas en blanco";
 }
@@ -43,6 +44,7 @@ function tituloEtapa(etapa, { conOriginales, quitarPaginas }) {
 const DETALLE_ETAPA = {
   ocr: (actual, total) => (total > 0 ? `página ${actual} de ${total}` : "preparando…"),
   nombres: (actual, total) => `${actual} de ${total} páginas`,
+  problemas: (actual, total) => `${actual} de ${total} páginas`,
   paginas: (actual, total) => `${Math.round((actual / Math.max(total, 1)) * 100)} %`,
 };
 
@@ -129,7 +131,8 @@ const MINIMO_PASOS = 3; // measured steps before any time is shown
 // The later stages, before they start, as a share of the cover search's
 // whole duration (measured on 04, 05 and 08 with the app: names 0.10-0.23,
 // pages 0.18-0.26 -- the high end, so the total errs long).
-const PARTE_DE_LA_BUSQUEDA = { nombres: 0.2, paginas: 0.25 };
+// Problems: each page's box crop recognised, a few per cent of OCR's time.
+const PARTE_DE_LA_BUSQUEDA = { nombres: 0.2, problemas: 0.05, paginas: 0.25 };
 
 function nuevoEstimador(ahora, actual) {
   return { ritmos: [], estimaciones: [], ultimo: ahora, actual, inicio: ahora, pasos: 0, calentando: 0 };
@@ -288,7 +291,7 @@ async function sondearProgreso() {
     if (etapa === "ocr") {
       registrarProgresoReal(actual, total);
       pintarProgreso();
-    } else if (etapa === "nombres" || etapa === "paginas") {
+    } else if (etapa === "nombres" || etapa === "problemas" || etapa === "paginas") {
       const ahora = performance.now();
       if (duracionBusqueda === null) duracionBusqueda = busqueda ? ahora - busqueda.inicio : null;
       if (etapaPosterior?.etapa !== etapa) {

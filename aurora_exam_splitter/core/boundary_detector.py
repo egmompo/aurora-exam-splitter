@@ -328,6 +328,11 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
             portadas |= grupo
         return nuevas
 
+    def read_lines(self, pdf: PdfSource, page_index: int) -> list[OcrLine]:
+        """One page's header read, outside a detection (a quick look)."""
+        self._read(pdf, self._get_ocr(), page_index)
+        return self.page_lines.pop(page_index)
+
     def _read(self, pdf: PdfSource, ocr, page_index: int) -> None:
         """OCR on a page's header band: its lines kept (names, model words)."""
         imagen, ancho_px, alto_px = self._header(pdf, page_index)

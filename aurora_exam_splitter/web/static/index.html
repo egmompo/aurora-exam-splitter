@@ -126,9 +126,22 @@
         <label><input type="checkbox" id="check-quitar-hojas"> Quitar las caras en blanco de las hojas de respuesta</label>
         <p class="nota-ayuda sangria">Las caras que los estudiantes no han usado.</p>
       </fieldset>
+
+      <fieldset class="caja-opciones opciones-paginas opciones-problemas">
+        <legend>Separar por problemas</legend>
+        <label><input type="checkbox" id="check-separar-problemas"> Separar cada examen por problemas</label>
+        <p class="nota-ayuda sangria">Aurora lee en cada hoja de respuesta qué problema contiene; lo revisarás antes de exportar.</p>
+        <div id="campo-problemas" class="sangria oculto">
+          <label for="input-problemas" class="etiqueta-campo">Problemas del examen</label>
+          <input type="text" id="input-problemas" class="input-nueva-palabra" placeholder="1-5, bonus" autocomplete="off" spellcheck="false" aria-describedby="ayuda-problemas error-problemas">
+          <p id="ayuda-problemas" class="nota-ayuda">Opcional. En el orden del examen y separados por comas: «1-5, bonus» son los problemas del 1 al 5 y después uno llamado «bonus». Vacío, Aurora busca los números.</p>
+          <p class="mensaje-campo" id="error-problemas" aria-live="polite"></p>
+          <p id="nota-sin-casilla" class="nota-caja oculto" role="status"></p>
+        </div>
+      </fieldset>
       <p class="restablecer-configuracion">
         <button type="button" id="btn-restablecer-configuracion" class="btn-enlace">Restablecer la configuración</button>
-        <span class="nota-ayuda">El modo de revisión, la limpieza y las opciones de descarga, como vienen de fábrica. No quita archivos.</span>
+        <span class="nota-ayuda">El modo de revisión, la limpieza y la separación por problemas, como vienen de fábrica. No quita archivos.</span>
       </p>
     </details>
 

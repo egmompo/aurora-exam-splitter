@@ -34,6 +34,16 @@ def subir():
     ))
 
 
+@bp.post("/api/comprobar-problemas")
+def comprobar_problemas():
+    return ok(accion.comprobar_lista((request.get_json(silent=True) or {}).get("texto")))
+
+
+@bp.post("/api/casilla-problema")
+def casilla_problema():
+    return ok(accion.casilla_problema(estado(), request.files.get("pdf")))
+
+
 @bp.post("/api/inspeccionar")
 def inspeccionar():
     return ok(accion.inspeccionar(estado(), request.form.get("tipo"), request.files.get("archivo")))

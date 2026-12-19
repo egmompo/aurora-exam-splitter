@@ -151,6 +151,18 @@ def template_label(lines_by_page: Mapping[int, Sequence["OcrLine"]]) -> tuple | 
     return tuple(median(c[i] for c in cajas) for i in range(4))
 
 
+ANY_LABEL = re.compile(r"(?i)^\W*(pro\w*ma|ejer\w*|pregun\w*|cuest\w*)\b\s*:?")
+
+
+def label_found(lines_by_page: Mapping[int, Sequence["OcrLine"]]) -> bool:
+    """Whether the answer sheets print a box for the problem: a «Problema»,
+    «Ejercicio», «Pregunta» or «Cuestión» label in the header of any of
+    these pages (a quick look at a few, on the upload screen). Without one
+    only the answer's first lines tell the problem: more to look at."""
+    return any(ANY_LABEL.match(ln.text) and ln.box[1] < HEADER_BOTTOM
+               for lines in lines_by_page.values() for ln in lines)
+
+
 def _own_label(lines: Sequence["OcrLine"]) -> "OcrLine | None":
     return next((ln for ln in lines if LABEL.match(ln.text)), None)
 

@@ -5,7 +5,15 @@
 import { preguntar } from "./dialogo.js";
 import { estado, llamarApi } from "./estado.js";
 import { icono } from "./iconos.js";
-import { CASILLAS_PAGINAS, actualizarMasOpciones, vaciarPalabrasModelo } from "./opciones.js";
+import {
+  CASILLAS_OPCIONES,
+  actualizarMasOpciones,
+  comprobarCasillaProblemas,
+  separarProblemas,
+  textoProblemas,
+  vaciarListaProblemas,
+  vaciarPalabrasModelo,
+} from "./opciones.js";
 import { mostrarPaso, rellenarListaPasos } from "./pasos.js";
 import { iniciarSondeoProgreso, prepararEtapas } from "./procesando.js";
 
@@ -47,7 +55,8 @@ function actualizarResumenSalida() {
     : !tarea
     ? `Con la tabla de grupos, Aurora lee los nombres: cada PDF lleva el ID y las iniciales de su estudiante${porGrupo}. No sirve para la retroalimentación de Moodle: para eso hace falta la tabla de la tarea.`
     : `Aurora lee los nombres: la descarga tendrá una estructura válida para la retroalimentación de Moodle${porGrupo}.`;
-  document.getElementById("resumen-salida").textContent = texto;
+  const problemas = separarProblemas() ? " Además, leerá el problema de cada hoja de respuesta; lo revisarás antes de exportar." : "";
+  document.getElementById("resumen-salida").textContent = texto + problemas;
 }
 
 function marcarCampo(tipo, esValido, mensaje) {
@@ -65,10 +74,13 @@ function marcarCampo(tipo, esValido, mensaje) {
 export function actualizarBotonSubir() {
   const opcionalesListos = OPCIONALES.every((t) => estadoCampo[t] === "vacio" || estadoCampo[t] === "valido");
   const hayEscaneos = estado.escaneos.length > 0;
-  document.getElementById("btn-subir").disabled = !(hayEscaneos && opcionalesListos) || pdfsComprobando > 0;
+  const listaMal = separarProblemas() && Boolean(estado.errorListaProblemas);
+  document.getElementById("btn-subir").disabled = !(hayEscaneos && opcionalesListos) || pdfsComprobando > 0 || listaMal;
   // Why it's greyed out, beside it.
   document.getElementById("nota-subir").textContent = !hayEscaneos
     ? "Carga el PDF escaneado para empezar."
+    : listaMal
+    ? "Corrige la lista de problemas para seguir."
     : pdfsComprobando > 0 || !opcionalesListos
       ? (OPCIONALES.some((t) => estadoCampo[t] === "invalido")
         ? "Quita o cambia el archivo marcado en rojo para seguir."
@@ -77,6 +89,7 @@ export function actualizarBotonSubir() {
   actualizarResumenSalida();
   actualizarAccionesSubir();
   rellenarListaPasos(); // a table added or removed: the student step comes or goes
+  comprobarCasillaProblemas(); // another first PDF: looked at again (once)
 }
 
 // A checked table: its name and summary as a chip, removable; the plain
@@ -386,7 +399,8 @@ function firmaEntrada() {
     estado.originales.map((e) => archivo(e.archivo)),
     estado.extras.map((e) => archivo(e.archivo)),
     estado.palabrasModelo,
-    CASILLAS_PAGINAS.map((id) => document.getElementById(id).checked),
+    CASILLAS_OPCIONES.map((id) => document.getElementById(id).checked),
+    separarProblemas() ? textoProblemas() : null,
   ]);
 }
 
@@ -445,6 +459,7 @@ export async function quitarArchivosCargados() {
     document.getElementById(`error-${tipo}`).textContent = "";
   });
   vaciarPalabrasModelo();
+  vaciarListaProblemas();
   document.getElementById("mensaje-subir").textContent = "";
   actualizarBotonSubir();
   return true;
@@ -470,6 +485,10 @@ export async function subirYDetectar() {
   estado.originales.forEach(({ archivo }) => formulario.append("originales", archivo));
   estado.extras.forEach(({ archivo }) => formulario.append("extras", archivo));
   if (document.getElementById("check-quitar-hojas").checked) formulario.append("quitar_hojas", "1");
+  if (separarProblemas()) {
+    formulario.append("separar_problemas", "1");
+    formulario.append("problemas", textoProblemas());
+  }
 
   try {
     estado.plan = null; // the server drops it with this upload
@@ -494,7 +513,7 @@ export async function subirYDetectar() {
     await llamarApi("/api/detectar", { method: "POST" });
     iniciarSondeoProgreso();
   } catch (error) {
-    if (["pdf", "originales", "extras"].includes(error.campo)) {
+    if (["pdf", "originales", "extras", "problemas"].includes(error.campo)) {
       document.getElementById(`error-${error.campo}`).textContent = error.message;
     } else if (error.campo) {
       marcarCampo(error.campo, false, error.message);

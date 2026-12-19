@@ -2,6 +2,7 @@
   "modo_revision": "moderada",
   "limpiar_enunciado": false,
   "quitar_caras_en_blanco": false,
+  "separar_problemas": false,
   "mas_opciones_abierto": false,
   "orden_caras": "mas"
 }

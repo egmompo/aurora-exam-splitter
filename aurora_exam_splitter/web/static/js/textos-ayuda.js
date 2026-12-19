@@ -64,12 +64,12 @@ export const AYUDA = {
       },
       {
         muestra: "portada",
-        texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos y la limpieza de los PDF; al final, «Restablecer la configuración» la deja como viene de fábrica (Aurora empieza así cada vez que la abres)",
+        texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos, la limpieza de los PDF y separar por problemas (con la lista de problemas del examen, si quieres); al final, «Restablecer la configuración» la deja como viene de fábrica (Aurora empieza así cada vez que la abres)",
         resaltar: "#mas-opciones",
       },
       {
         muestra: "error",
-        texto: "Quitar los archivos cargados: todos los archivos, las palabras de los modelos y la zona del nombre, para empezar con otro examen",
+        texto: "Quitar los archivos cargados: todos los archivos, las palabras de los modelos, la lista de problemas y la zona del nombre, para empezar con otro examen",
         resaltar: "#btn-quitar-archivos",
       },
       {

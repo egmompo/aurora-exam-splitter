@@ -232,6 +232,9 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
         # opinion from them when the splits change (cover_look.consensus).
         self.fingerprints: dict[int, Any] = {}
         self.anchors: list = []
+        # ...and each one turned 180 degrees: a statement page scanned
+        # upside down still looks like the others turned (problems.py).
+        self.turned_fingerprints: dict[int, Any] = {}
         # Sheets found scanned back first by the last detect() (a statement
         # fed face-down: its cover on the even page), by the odd page of
         # each, and swapped (PdfSource.swap_with_next) -- see _face_down().
@@ -272,6 +275,7 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
 
         primera_portada = self._anchor_from_originals is None  # a scan needn't start with a cover then
         self.fingerprints = arriba
+        self.turned_fingerprints = abajo
         self.anchors = anclas
         self.cover_scores = self._scores(arriba, anclas, primera_portada)
         # A model whose covers look different (no originals for it): the

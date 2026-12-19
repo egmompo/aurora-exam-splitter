@@ -14,8 +14,9 @@ from ..core.name_reader import NameReader
 from ..core.name_zone import HEADER_FRACTION
 from ..core.originals import Originals
 from ..core.pdf_source import PdfSource
+from ..core.problems import ProblemReader
 from ..core.split_plan import NoReading, SplitPlan
-from .state import STAGE_DONE, STAGE_ERROR, STAGE_NAMES, STAGE_OCR, STAGE_PAGES, AppState
+from .state import STAGE_DONE, STAGE_ERROR, STAGE_NAMES, STAGE_OCR, STAGE_PAGES, STAGE_PROBLEMS, AppState
 
 # The detection pass reads the top 30% of each candidate page at 200 dpi
 # (rather than the detector's default 20% at 150 -- same time per page)
@@ -38,6 +39,15 @@ def detector_lectura_nombres(
     )
 
 
+def lector_de_banda(pdf: PdfSource) -> CtcLineScorer:
+    """The recogniser on the very pixels detection read (names, problems)."""
+
+    def banda(pagina: int):
+        return pdf.header_pixels(pagina, height_fraction=LECTURA_FRACCION, dpi=LECTURA_DPI)
+
+    return CtcLineScorer(banda, LECTURA_FRACCION)
+
+
 def lector_de_nombres(pdf: PdfSource, page_lines: dict, roster: list,
                       grupos: dict[str, str] | None = None) -> NameReader:
     """The name reader the app uses: every Moodle student as a candidate,
@@ -46,14 +56,10 @@ def lector_de_nombres(pdf: PdfSource, page_lines: dict, roster: list,
     pixels the reading detector read; with Moodle's course table
     (`grupos`), the group written on the exams counts too. One place, for
     the tests too."""
-
-    def banda(pagina: int):
-        return pdf.header_pixels(pagina, height_fraction=LECTURA_FRACCION, dpi=LECTURA_DPI)
-
     return NameReader(
         page_lines,
         [(s.id_alumno, s.nombre) for s in roster],
-        scorer=CtcLineScorer(banda, LECTURA_FRACCION),
+        scorer=lector_de_banda(pdf),
         groups=grupos,
     )
 
@@ -154,6 +160,7 @@ def ejecutar_deteccion(state: AppState, generation: int) -> None:
             roster=state.roster,
             proposer=_leer_nombres(state, pdf, lectura, seguir),
         )
+        cajas = _leer_problemas(state, pdf, lectura, seguir) if state.problemas is not None else {}
         medidas = (_medir_paginas(state, pdf, lectura, seguir)
                    if state.quitar_paginas or state.impresos else _Medidas({}, {}, None))
         seguir()
@@ -165,7 +172,9 @@ def ejecutar_deteccion(state: AppState, generation: int) -> None:
         state.extensiones_tinta = lectura.extensiones
         state.aspecto_portada = lectura.detector.cover_scores
         state.huellas_portada = lectura.detector.fingerprints
+        state.huellas_giradas = lectura.detector.turned_fingerprints
         state.anclas_portada = lectura.detector.anchors
+        state.cajas_problema = cajas
         state.lineas_paginas = lectura.detector.page_lines
         state.set_progress({"etapa": STAGE_DONE})
     except _Detenido:
@@ -238,6 +247,22 @@ def _leer_nombres(state: AppState, pdf: PdfSource, lectura: _Lectura, seguir) ->
     lector.prepare(lectura.boundaries, pdf.page_count, on_progress=progreso)
     seguir()
     return lector
+
+
+def _leer_problemas(state: AppState, pdf: PdfSource, lectura: _Lectura, seguir) -> dict:
+    """Splitting by problem: every candidate page's «Problema» box read from
+    its own crop (core/problems.py), whatever the splits -- they may still
+    change; which pages are answer sheets is decided on the problems
+    screen. Its own progress stage."""
+
+    def progreso(hechas: int, total: int) -> None:
+        seguir()
+        state.set_progress({"etapa": STAGE_PROBLEMS, "actual": hechas, "total": total})
+
+    lector = ProblemReader(lector_de_banda(pdf), lectura.detector.page_lines)
+    cajas = lector.read_crops(candidate_boundary_pages(pdf.page_count), on_progress=progreso)
+    seguir()
+    return cajas
 
 
 def _medir_paginas(state: AppState, pdf: PdfSource, lectura: _Lectura, seguir) -> _Medidas:

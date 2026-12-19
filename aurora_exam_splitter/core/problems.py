@@ -336,6 +336,29 @@ confidence), the free OCR's box, the strict answer start and the loose
 one: fitted on the test stacks, each held out in turn."""
 
 
+DIGITS = [str(d) for d in range(1, 10)]
+"""What a box crop is read over: every digit, whatever the list (changing
+the list never means reading again)."""
+
+Crop = tuple[str | None, float]
+"""A box crop's raw reading: its first digit (None: nothing) and confidence."""
+
+
+def read_front(lines: Sequence["OcrLine"], crop: Crop, items: Sequence[str]) -> FrontReading:
+    """One front's readings for a list: its OCR lines (cheap, read again
+    whenever the list changes) and its box crop (read once)."""
+    digito, confianza = crop
+    estricto = strict_start(lines, items)
+    return FrontReading(
+        crop=digito if digito in items and confianza >= CROP_CONFIDENCE else None,
+        crop_confidence=confianza,
+        free_box=free_box(lines, items),
+        strict_start=estricto[0] if estricto else None,
+        explicit_start=bool(estricto and estricto[1]),
+        loose_start=loose_start(lines, items),
+    )
+
+
 def evidence(reading: FrontReading, items: Sequence[str]) -> np.ndarray:
     """Log-evidence for each list item, up to a constant; nothing read: zeros."""
     v = np.zeros(len(items))
@@ -449,6 +472,9 @@ STATEMENT_SHARE = 0.8
 """...in at least this share of the exams, for the position to count. On
 the test stacks: exactly the pages the originals' print gives, wherever
 the statement is at the exam's start."""
+STATEMENT_MIN_EXAMS = 3
+"""With fewer exams there's nothing to compare: the statement is the
+cover's sheet."""
 
 
 def statement_fronts(looks: Sequence[Sequence[tuple[np.ndarray, np.ndarray]]]) -> list[int]:
@@ -456,7 +482,9 @@ def statement_fronts(looks: Sequence[Sequence[tuple[np.ndarray, np.ndarray]]]) -
     per exam, its fronts' (upright, turned) whole-page looks in order
     (cover_look.fingerprint). Position by position from the cover, while
     nearly every exam's front there looks alike; an exam out of line stops
-    there. Backs follow their front."""
+    there. Backs follow their front. The cover is always the statement's."""
+    if len(looks) < STATEMENT_MIN_EXAMS:
+        return [min(1, len(fronts)) for fronts in looks]
     cuantas = [0] * len(looks)
     vivos = list(range(len(looks)))
     pos = 0
@@ -479,15 +507,15 @@ def statement_fronts(looks: Sequence[Sequence[tuple[np.ndarray, np.ndarray]]]) -
             cuantas[k] += 1
         vivos = parecidas
         pos += 1
-    return cuantas
+    return [max(n, min(1, len(fronts))) for n, fronts in zip(cuantas, looks, strict=True)]
 
 
 # --- the reader: the box crops rendered ------------------------------------------------
 
 class ProblemReader:
-    """Reads every answer-sheet front with the recogniser of `scorer` (the
-    name reader's: the same band detection read) and the OCR lines
-    detection kept."""
+    """Reads the box crops of the answer-sheet fronts with the recogniser of
+    `scorer` (the name reader's: the same band detection read), where the
+    OCR lines detection kept place them."""
 
     def __init__(self, scorer: "CtcLineScorer", lines_by_page: Mapping[int, Sequence["OcrLine"]]):
         self._scorer = scorer
@@ -495,26 +523,21 @@ class ProblemReader:
         self._decoder = DigitDecoder(scorer.classes)
         self._label = template_label(lines_by_page)
 
-    def read(self, fronts: Sequence[int], items: Sequence[str],
-             on_progress: Callable[[int, int], None] | None = None) -> dict[int, FrontReading]:
+    def read_crops(self, fronts: Sequence[int],
+                   on_progress: Callable[[int, int], None] | None = None) -> dict[int, Crop]:
         resultado = {}
         for i, p in enumerate(fronts, start=1):
-            lineas = self._lines.get(p, [])
-            digito, confianza = self._crop(p, lineas)
-            estricto = strict_start(lineas, items)
-            resultado[p] = FrontReading(
-                crop=digito if digito in items and confianza >= CROP_CONFIDENCE else None,
-                crop_confidence=confianza,
-                free_box=free_box(lineas, items),
-                strict_start=estricto[0] if estricto else None,
-                explicit_start=bool(estricto and estricto[1]),
-                loose_start=loose_start(lineas, items),
-            )
+            resultado[p] = self._crop(p, self._lines.get(p, []))
             if on_progress is not None:
                 on_progress(i, len(fronts))
         return resultado
 
-    def _crop(self, page: int, lines: Sequence["OcrLine"]) -> tuple[str | None, float]:
+    def read(self, fronts: Sequence[int], items: Sequence[str]) -> dict[int, FrontReading]:
+        """Every front's readings for a list (the crops read now)."""
+        cajas = self.read_crops(fronts)
+        return {p: read_front(self._lines.get(p, []), cajas[p], items) for p in fronts}
+
+    def _crop(self, page: int, lines: Sequence["OcrLine"]) -> Crop:
         """The box's first digit from its own crop, and its confidence."""
         if self._label is None:
             return None, 0.0

@@ -1,0 +1,231 @@
+"""The problems screen (splitting by problem, asked for on upload): which
+problem each answer sheet holds, for the current splits, and the user's
+choices. The readings come from core/problems.py: each page's «Problema»
+box read once during the analysis (AppState.cajas_problema), the rest from
+its OCR lines, again for whatever the list is now.
+
+Per exam, its fronts (odd pages from its cover; each back goes with its
+front) are either the statement's -- printed: matched to an original, or
+without them alike in nearly every exam (problems.statement_fronts) --,
+each going where its kind's destination says («Enunciado» by default, or a
+list item: a test printed in the statement), or answer sheets, decided by
+the block model (problems.posteriors) unless the user chose."""
+
+from collections.abc import Sequence
+
+from ...core import problems
+from ...core.blank_pages import original_kind
+from ...core.originals import model_files
+from ..serializers import nombre_tipo
+from ..state import AppState
+from .comun import Rechazo, con_plan, guardar_deshacer, instantanea
+
+ENUNCIADO = "Enunciado"
+"""The statement's own file: where statement pages go by default."""
+
+SUGERIDOS = 3
+"""Problems offered first in a sheet's «Asignar a…» box, likeliest first."""
+
+_VACIA = problems.FrontReading(None, 0.0, None, None, False, None)
+
+
+def activo(state: AppState) -> bool:
+    return state.problemas is not None
+
+
+def _con_problemas(state: AppState):
+    plan = con_plan(state)
+    if state.problemas is None:
+        raise Rechazo("No se pidió separar por problemas.", 404)
+    return plan
+
+
+def _examenes(state: AppState) -> list[tuple[int, int]]:
+    plan = con_plan(state)
+    fines = [*plan.boundaries[1:], plan.total_pages]
+    return list(zip(plan.boundaries, fines, strict=True))
+
+
+def _lecturas(state: AppState, items: Sequence[str]) -> dict[int, problems.FrontReading]:
+    """Every candidate page's readings for this list (cached per list)."""
+    clave = tuple(items)
+    if state.cache_problemas is not None and state.cache_problemas[0] == clave:
+        return state.cache_problemas[1]
+    lecturas = {p: problems.read_front(state.lineas_paginas.get(p, []), caja, items)
+                for p, caja in state.cajas_problema.items()}
+    state.cache_problemas = (clave, lecturas)
+    return lecturas
+
+
+def lista(state: AppState) -> list[str]:
+    """The list given, else the numbers read in the box in two exams or more."""
+    if state.problemas:
+        return state.problemas
+    lecturas = _lecturas(state, problems.DIGITS)
+    return problems.numbers_read([[lecturas.get(p, _VACIA) for p in range(inicio, fin, 2)]
+                                  for inicio, fin in _examenes(state)])
+
+
+def _impresas(state: AppState) -> dict[int, str]:
+    """The statement's fronts, each with its kind: by print with the
+    originals (an exam model's page, or another printed sheet's, wherever it
+    is), else by look at each exam's start ("Enunciado, página N")."""
+    examenes = _examenes(state)
+    if state.coincidencias:
+        return {p: original_kind(m.file, m.page) for inicio, fin in examenes for p in range(inicio, fin, 2)
+                if (m := state.coincidencias.get(p)) is not None}
+    aspecto = [[(state.huellas_portada[p], state.huellas_giradas[p]) for p in range(inicio, fin, 2)
+                if p in state.huellas_portada and p in state.huellas_giradas]
+               for inicio, fin in examenes]
+    cuantas = problems.statement_fronts(aspecto)
+    return {inicio + 2 * j: f"posicion:{j}" for (inicio, _), n in zip(examenes, cuantas, strict=True)
+            for j in range(n)}
+
+
+def _nombre_clase(state: AppState, clase: str) -> str:
+    if clase.startswith("posicion:"):
+        return f"Enunciado, página {2 * int(clase.split(':')[1]) + 1}"
+    modelos = model_files(con_plan(state).boundaries, state.coincidencias)
+    return nombre_tipo(clase, modelos, True)
+
+
+def decidir(state: AppState) -> dict:
+    """Every exam's pages by problem, for the current splits: the screen's
+    data, and what the export splits by (`paginas`: page -> its problems)."""
+    items = lista(state)
+    lecturas = _lecturas(state, items)
+    impresas = _impresas(state)
+    destinos_validos = {ENUNCIADO, *items}
+    examenes = []
+    paginas: dict[int, tuple[str, ...]] = {}
+    for inicio, fin in _examenes(state):
+        frentes = list(range(inicio, fin, 2))
+        respuestas = [p for p in frentes if p not in impresas]
+        post = problems.posteriors([problems.evidence(lecturas.get(p, _VACIA), items) for p in respuestas])
+        hojas: list[dict] = []
+        tiene: set[str] = set()
+        for p, q in zip(respuestas, post, strict=True):
+            lectura = lecturas.get(p, _VACIA)
+            dos = problems.two_problems(lectura)
+            propuestos = dos if dos and all(x in items for x in dos) else (items[int(q.argmax())],)
+            elegidos = tuple(x for x in state.problemas_elegidos.get(p, ()) if x in items)
+            if elegidos:
+                duda = None
+            elif p in state.problemas_confirmados:
+                duda = None
+            elif len(propuestos) == 2:
+                duda = "dos problemas"
+            else:
+                duda = problems.doubt(lectura, q)
+            orden = sorted(range(len(items)), key=lambda i: -q[i])[:SUGERIDOS]
+            tiene.update(elegidos or propuestos)
+            hojas.append({
+                "pagina": p,
+                "problemas": list(elegidos or propuestos),
+                "elegido": bool(elegidos),
+                "duda": duda,
+                "sugeridos": [[items[i], round(float(q[i]) * 100)] for i in orden],
+                "con_reverso": p + 1 < fin,
+            })
+            paginas[p] = elegidos or propuestos
+        enunciado = []
+        for p in frentes:
+            if p in impresas:
+                destino = state.destinos_enunciado.get(impresas[p], ENUNCIADO)
+                destino = destino if destino in destinos_validos else ENUNCIADO
+                enunciado.append({"pagina": p, "clase": impresas[p], "destino": destino})
+                paginas[p] = (destino,)
+                tiene.add(destino)
+        examenes.append({"inicio": inicio, "enunciado": enunciado, "hojas": hojas,
+                         "faltan": [x for x in items if x not in tiene]})
+    clases: dict[str, dict] = {}
+    for p, clase in sorted(impresas.items()):
+        c = clases.setdefault(clase, {"clase": clase, "nombre": _nombre_clase(state, clase), "pagina_ejemplo": p,
+                                      "num_examenes": 0,
+                                      "destino": state.destinos_enunciado.get(clase, ENUNCIADO)})
+        c["num_examenes"] += 1
+    cuentas = {x: sum(x in {y for p in range(inicio, fin) for y in paginas.get(p, ())}
+                      for inicio, fin in _examenes(state)) for x in items}
+    return {
+        "lista": items,
+        "lista_dada": state.problemas != [],
+        "cuentas": cuentas,
+        "paginas_enunciado": list(clases.values()),
+        "examenes": examenes,
+        "paginas": {p: list(v) for p, v in paginas.items()},
+    }
+
+
+def vista(state: AppState) -> dict:
+    """The problems screen's data (GET /api/problemas)."""
+    _con_problemas(state)
+    datos = decidir(state)
+    del datos["paginas"]
+    return datos
+
+
+def _hoja(state: AppState, pagina: object) -> int:
+    """`pagina` as an answer sheet's front of the current splits."""
+    if not isinstance(pagina, int) or isinstance(pagina, bool):
+        raise Rechazo("Falta la página.")
+    impresas = _impresas(state)
+    if not any(inicio <= pagina < fin and (pagina - inicio) % 2 == 0 and pagina not in impresas
+               for inicio, fin in _examenes(state)):
+        raise Rechazo("Esa página no es una hoja de respuestas.")
+    return pagina
+
+
+def elegir(state: AppState, pagina: object, elegidos: object) -> dict:
+    """A sheet's problem(s), chosen in its «Asignar a…» box: one, or two
+    on one sheet (in the order written)."""
+    _con_problemas(state)
+    with state.lock:
+        p = _hoja(state, pagina)
+        items = lista(state)
+        if (not isinstance(elegidos, list) or not 1 <= len(elegidos) <= 2 or len(set(elegidos)) != len(elegidos)
+                or any(x not in items for x in elegidos)):
+            raise Rechazo("Elige uno o dos problemas de la lista.")
+        antes = instantanea(state)
+        state.problemas_elegidos[p] = tuple(elegidos)
+        state.problemas_confirmados.discard(p)
+        return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
+
+
+def confirmar(state: AppState, pagina: object) -> dict:
+    """A sheet's proposal accepted as it is («Confirmar»)."""
+    _con_problemas(state)
+    with state.lock:
+        p = _hoja(state, pagina)
+        antes = instantanea(state)
+        state.problemas_confirmados.add(p)
+        return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
+
+
+def destino_enunciado(state: AppState, clase: object, destino: object) -> dict:
+    """Where a statement page kind goes, for every exam: «Enunciado» or a
+    list item (a test printed in the statement)."""
+    _con_problemas(state)
+    with state.lock:
+        if clase not in set(_impresas(state).values()):
+            raise Rechazo("Esa página del enunciado no existe.")
+        if destino != ENUNCIADO and destino not in lista(state):
+            raise Rechazo("Ese destino no está en la lista.")
+        antes = instantanea(state)
+        state.destinos_enunciado[str(clase)] = str(destino)
+        return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
+
+
+def cambiar_lista(state: AppState, texto: object) -> dict:
+    """The list changed on the problems screen («Cambiar»): every sheet
+    proposed again from the same readings (nothing read again); choices of
+    problems no longer listed are left out, the others kept."""
+    _con_problemas(state)
+    if not isinstance(texto, str):
+        raise Rechazo("Falta la lista de problemas.", campo="problemas")
+    try:
+        nueva = problems.parse_problem_list(texto)
+    except problems.ProblemListError as exc:
+        raise Rechazo(str(exc), campo="problemas") from exc
+    with state.lock:
+        state.problemas = nueva
+        return vista(state)

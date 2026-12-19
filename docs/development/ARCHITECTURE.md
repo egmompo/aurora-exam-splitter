@@ -84,9 +84,14 @@ in-memory `AppState` (`web/state.py`).
 | splits | magnifier | `revision.js` | `GET /api/pagina/<p>` | `PdfSource.thumbnail(dpi=110)` | none |
 | models | Continuar on the splits | `main.js` -> `modelos.js` | `GET /api/modelos` | `lecturas_de_modelo` (originals, `read_models` on `lineas_paginas`, choices) | none |
 | models | a model's button (pressing the marked one again confirms it) | `modelos.js` | `POST /api/modelos/elegir` | the same, with the choice | `modelos_elegidos`, `modelos_confirmados` |
+| problems (splitting by problem; no screen yet) | the analysis reads each candidate page's «Problema» box once | `procesando.js` | `POST /api/detectar` | `pipeline._leer_problemas` -> `ProblemReader.read_crops` | `cajas_problema`, `huellas_giradas` |
+| problems | the screen's data | -- | `GET /api/problemas` | `aplicacion/problemas.decidir`: the statement's fronts (`coincidencias`, else `statement_fronts`), each answer sheet's readings (`read_front`, cached per list), `posteriors`, `doubt`, `two_problems`, the choices | none (`cache_problemas`) |
+| problems | a sheet's «Asignar a…» box (one problem, or two on one sheet) / its «Confirmar» | -- | `POST /api/problemas/elegir` / `POST /api/problemas/confirmar` | the same | `problemas_elegidos`, `problemas_confirmados` (undoable) |
+| problems | where a statement page kind goes («Enunciado» or a list item: a test) | -- | `POST /api/problemas/enunciado` | the same | `destinos_enunciado` (undoable) |
+| problems | the list changed («Cambiar») | -- | `POST /api/problemas/lista` | `parse_problem_list`; proposed again from the same readings | `problemas` |
 | students | draw the name zone | `zona-nombre.js` | `GET /api/encabezado/<p>`, `GET /api/zonas-vacias` | `PdfSource.region_image`, `NameZone`, `PdfSource.ink_fraction` | none (the zone lives in the browser) |
 | students | pick a student in "Asignar a…" / "Confirmar" | `asignacion.js` | `POST /api/plan/reasignar` | `SplitPlan.set_assignment` (steals; refills the robbed exam with its best free reading) | `plan` |
-| splits, models, students, cleaning | undo (round button, notice, ⌘Z / Ctrl+Z) | `deshacer.js` -> the screen's redraw | `POST /api/deshacer` | `ReviewState.restore_review` (the copy each change kept, `instantanea`: every review field; the plan by `SplitPlan.restore`, the cleaning by `BlankPages.restore_choices`) | `plan`, `aspecto_portada`, `modelos_elegidos`, `modelos_confirmados`, `cortes_revisados`, `paginas_blanco`, `deshacer` |
+| splits, models, students, cleaning | undo (round button, notice, ⌘Z / Ctrl+Z) | `deshacer.js` -> the screen's redraw | `POST /api/deshacer` | `ReviewState.restore_review` (the copy each change kept, `instantanea`: every review field; the plan by `SplitPlan.restore`, the cleaning by `BlankPages.restore_choices`) | `plan`, `aspecto_portada`, `modelos_elegidos`, `modelos_confirmados`, `cortes_revisados`, `paginas_blanco`, `problemas_elegidos`, `problemas_confirmados`, `destinos_enunciado`, `deshacer` |
 | students | search a student | `buscar-alumno.js` | none | none (the plan already loaded) | none |
 | cleaning | open ("Limpieza de los PDF") | `blancas.js` | `GET /api/paginas-blanco` | re-scores (`paginas_en_blanco`) if the splits changed since detection | `paginas_blanco` |
 | cleaning | (cards, magnifier) | `blancas.js` | `GET /api/pagina-contraste/<p>` | `PdfSource.contrast_image` | none |
@@ -146,12 +151,13 @@ What the app does lives in `web/aplicacion/`, one module per screen, with no Fla
 | `aplicacion/cortes.py` | the splits screen's: the plan and what the analysis found, adding and removing splits, «Confirmar» on a split, thumbnails, the enlarged page (PNG bytes) |
 | `aplicacion/modelos.py` | the models screen's: each exam's model, the user's choice |
 | `aplicacion/asignacion.py` | the students screen's: reassigning a student, the header crops, empty name zones |
+| `aplicacion/problemas.py` | the problems screen's (splitting by problem, asked for on upload): the list (given, else the numbers read), the statement's fronts and their destinations, each answer sheet's problem(s) and doubt for the current splits (`decidir`: also what the export will split by), the choices |
 | `aplicacion/limpieza.py` | the cleaning screen's: the review and its choices (each change undoable, statement choices remembered), contrast-stretched pages |
 | `aplicacion/exportar.py` | Exportar's: the preview of the arrangement (`vista`), generating the ZIPs as laid out by `web/exportacion.py` and their report (`web/informe.py`), the files to download (paths), deleting them on «Volver» |
 | `aplicacion/deshacer.py` | undo, for every review screen |
 | `rutas/comun.py` | what the routes share: the state (`estado()`), an action's answer as JSON (`ok`), PNG and downloads, and every `Rechazo` as `{ok: false, error[, campo]}` with its status (`registrar_rechazos`) |
 | `rutas/sistema.py` | the page, version, factory settings, heartbeat, quit (the only routes with their own logic: they're about the local server) |
-| `rutas/subir.py`, `rutas/cortes.py`, `rutas/modelos.py`, `rutas/asignacion.py`, `rutas/limpieza.py`, `rutas/exportar.py`, `rutas/deshacer.py` | each screen's routes: the request's fields to the action of the same name in `web/aplicacion/` and its answer back |
+| `rutas/subir.py`, `rutas/cortes.py`, `rutas/modelos.py`, `rutas/asignacion.py`, `rutas/limpieza.py`, `rutas/problemas.py`, `rutas/exportar.py`, `rutas/deshacer.py` | each screen's routes: the request's fields to the action of the same name in `web/aplicacion/` and its answer back |
 | `state.py` | `AppState`: the session, in memory. One upload's state is declared once, as the fields of `UploadState` (reset whole by `reset_upload`); what the review screens can change is its `ReviewState` part (undo copies every field: `review_snapshot` / `restore_review`); `AppState` itself holds what outlives an upload -- progress with its own lock, stopping a detection (`stop_detection`), the remembered statement choices (`enunciado_recordado`, until `forget_exam`), the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
 | `serializers.py` | `SplitPlan` and `BlankPages` to the JSON the frontend reads |
 
@@ -238,6 +244,11 @@ What each one takes and returns: the docstring of the action it calls in `web/ap
 | GET | `/api/descargar-zip-casos-especiales` | `exportar.descargar_zip_casos_especiales` | `confirmar.js` |
 | POST | `/api/confirmar/limpiar` | `exportar.limpiar_confirmacion` | `confirmar.js` |
 | POST | `/api/deshacer` | `deshacer.deshacer` | `deshacer.js` |
+| GET | `/api/problemas` | `problemas.obtener_problemas` | -- |
+| POST | `/api/problemas/elegir` | `problemas.elegir_problemas` | -- |
+| POST | `/api/problemas/confirmar` | `problemas.confirmar_problemas` | -- |
+| POST | `/api/problemas/enunciado` | `problemas.destino_enunciado` | -- |
+| POST | `/api/problemas/lista` | `problemas.cambiar_lista` | -- |
 <!-- /generated:api-routes -->
 
 ## 5. Dependencies (*generated*)
@@ -260,6 +271,7 @@ flowchart LR
     web_aplicacion_exportar["exportar"]
     web_aplicacion_limpieza["limpieza"]
     web_aplicacion_modelos["modelos"]
+    web_aplicacion_problemas["problemas"]
     web_aplicacion_subir["subir"]
     web_app["app"]
     web_exportacion["exportacion"]
@@ -273,6 +285,7 @@ flowchart LR
     web_rutas_exportar["exportar"]
     web_rutas_limpieza["limpieza"]
     web_rutas_modelos["modelos"]
+    web_rutas_problemas["problemas"]
     web_rutas_sistema["sistema"]
     web_rutas_subir["subir"]
     web_serializers["serializers"]
@@ -352,10 +365,17 @@ flowchart LR
   web_aplicacion_modelos --> web_aplicacion_comun
   web_aplicacion_modelos --> web_modelos
   web_aplicacion_modelos --> web_state
+  web_aplicacion_problemas --> core_blank_pages
+  web_aplicacion_problemas --> core_originals
+  web_aplicacion_problemas --> core_problems
+  web_aplicacion_problemas --> web_aplicacion_comun
+  web_aplicacion_problemas --> web_serializers
+  web_aplicacion_problemas --> web_state
   web_aplicacion_subir --> core_boundary_detector
   web_aplicacion_subir --> core_groups
   web_aplicacion_subir --> core_moodle_map
   web_aplicacion_subir --> core_pdf_source
+  web_aplicacion_subir --> core_problems
   web_aplicacion_subir --> core_roster
   web_aplicacion_subir --> web_aplicacion_comun
   web_aplicacion_subir --> web_pipeline
@@ -367,6 +387,7 @@ flowchart LR
   web_app --> web_rutas_exportar
   web_app --> web_rutas_limpieza
   web_app --> web_rutas_modelos
+  web_app --> web_rutas_problemas
   web_app --> web_rutas_sistema
   web_app --> web_rutas_subir
   web_app --> web_state
@@ -385,6 +406,7 @@ flowchart LR
   web_pipeline --> core_name_zone
   web_pipeline --> core_originals
   web_pipeline --> core_pdf_source
+  web_pipeline --> core_problems
   web_pipeline --> core_split_plan
   web_pipeline --> web_state
   web_rutas_asignacion --> core_name_zone
@@ -402,6 +424,8 @@ flowchart LR
   web_rutas_limpieza --> web_rutas_comun
   web_rutas_modelos --> web_aplicacion_modelos
   web_rutas_modelos --> web_rutas_comun
+  web_rutas_problemas --> web_aplicacion_problemas
+  web_rutas_problemas --> web_rutas_comun
   web_rutas_sistema --> version
   web_rutas_sistema --> web_rutas_comun
   web_rutas_subir --> web_aplicacion_subir

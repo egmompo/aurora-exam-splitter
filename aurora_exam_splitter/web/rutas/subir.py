@@ -29,6 +29,8 @@ def subir():
         quitar_hojas=request.form.get("quitar_hojas") == "1",
         originales=_archivos("originales"),
         extras=_archivos("extras"),
+        # «Separar por problemas»: the list as typed ("" -- Aurora finds them)
+        problemas=request.form.get("problemas") if request.form.get("separar_problemas") == "1" else None,
     ))
 
 

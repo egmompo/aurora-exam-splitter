@@ -10,9 +10,10 @@ from ...core.boundary_detector import candidate_boundary_pages
 from ...core.groups import read_course
 from ...core.moodle_map import read_moodle_map
 from ...core.pdf_source import PdfSource, join_pdfs
+from ...core.problems import ProblemListError, parse_problem_list
 from ...core.roster import students_from_tables
 from ..pipeline import ejecutar_deteccion
-from ..state import STAGE_NAMES, STAGE_OCR, STAGE_PAGES, AppState
+from ..state import STAGE_NAMES, STAGE_OCR, STAGE_PAGES, STAGE_PROBLEMS, AppState
 from .comun import Archivo, Rechazo, borrar_salida, con_pdf, guardar_archivo
 
 EXTENSIONES_HOJA_CALCULO = {".ods", ".xlsx", ".xls", ".csv"}
@@ -38,6 +39,7 @@ def subir(
     quitar_hojas: bool = False,
     originales: list[Archivo] | None = None,
     extras: list[Archivo] | None = None,
+    problemas: str | None = None,
 ) -> dict:
     """The files of a new run: the scanned exams (one PDF, or several
     sub-stacks of one stack, joined in this order), Moodle's two tables,
@@ -47,10 +49,19 @@ def subir(
     exam's models apart (model_words.py), the cleaning options, the exam's
     originals (the reference cover, each exam's model, cleaning the
     statement) and other printed sheets handed in with it (formulas...,
-    matched for cleaning only). Replaces the previous run, if any."""
+    matched for cleaning only), and splitting by problem (`problemas`: the
+    list as typed, «1-5, bonus»; "" for Aurora to find the numbers; None:
+    not asked for). Replaces the previous run, if any."""
     palabras_modelo = [p.strip() for p in palabras_modelo or [] if p.strip()]
     originales = originales or []
     extras = extras or []
+
+    lista_problemas = None
+    if problemas is not None:
+        try:
+            lista_problemas = parse_problem_list(problemas)
+        except ProblemListError as exc:
+            raise Rechazo(str(exc), campo="problemas") from exc
 
     if not pdfs:
         raise Rechazo("Falta el PDF con los exámenes escaneados.")
@@ -146,6 +157,7 @@ def subir(
         state.palabras_modelo = palabras_modelo
         state.quitar_enunciado = quitar_enunciado
         state.quitar_hojas = quitar_hojas
+        state.problemas = lista_problemas
 
         return {
             "paginas_totales": state.pdf.page_count,
@@ -156,6 +168,7 @@ def subir(
             # The detection job's stages, in order, for the processing
             # screen's rows (one bar each).
             "etapas": [STAGE_OCR] + ([STAGE_NAMES] if state.roster else [])
+            + ([STAGE_PROBLEMS] if state.problemas is not None else [])
             + ([STAGE_PAGES] if state.quitar_paginas or state.impresos else []),
         }
 

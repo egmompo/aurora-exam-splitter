@@ -254,3 +254,16 @@ def test_the_statements_fronts_are_those_alike_in_nearly_every_exam():
     girada = parecida(enunciado)
     examenes[3][1] = (girada[1], girada[0])  # scanned upside down: alike turned
     assert statement_fronts(examenes) == [2] * 9 + [1]
+    # Two exams: nothing to compare -- the cover's sheet; three: compared
+    assert statement_fronts(examenes[:2]) == [1, 1]
+    assert statement_fronts(examenes[:3]) == [2, 2, 2]
+
+
+def test_a_front_is_read_again_for_another_list_without_its_crop():
+    from aurora_exam_splitter.core.problems import read_front
+
+    lineas = [_linea("Problema: LUDOBONUS", 0.79, 0.03, 0.99, 0.06)]
+    assert read_front(lineas, ("1", 0.9), ["1", "2"]).box == "1"  # without the word: the crop's misread
+    assert read_front(lineas, ("1", 0.9), ["1", "2", "ludobonus"]).free_box == "ludobonus"
+    assert read_front(lineas, ("7", 0.9), ["1", "2"]).crop is None  # not in the list
+    assert read_front(lineas, ("2", 0.3), ["1", "2"]).crop is None  # too unsure

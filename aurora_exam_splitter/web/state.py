@@ -34,6 +34,7 @@ STAGE_IDLE = "inactivo"
 STAGE_OCR = "ocr"
 STAGE_NAMES = "nombres"  # scoring each handwriting line against every name
 STAGE_PAGES = "paginas"  # leaving out blank pages: measuring every page (core/blank_pages.py)
+STAGE_PROBLEMS = "problemas"  # splitting by problem: each answer sheet's «Problema» box (core/problems.py)
 STAGE_DONE = "listo"
 STAGE_ERROR = "error"
 
@@ -97,6 +98,15 @@ class ReviewState:
     # The review of blank pages for the current splits; rebuilt (and its
     # choices dropped) when the splits change.
     paginas_blanco: BlankPages | None = None
+    # The problems screen's choices (splitting by problem): an answer
+    # sheet's front -> its problem(s), one or two on one sheet; kept across
+    # split edits (what a sheet holds doesn't depend on them). Fronts whose
+    # proposal was accepted as it is («Confirmar»). Each statement page
+    # kind's destination: «Enunciado» or a list item (a test printed in
+    # the statement), for every exam.
+    problemas_elegidos: dict[int, tuple[str, ...]] = field(default_factory=dict)
+    problemas_confirmados: set[int] = field(default_factory=set)
+    destinos_enunciado: dict[str, str] = field(default_factory=dict)
 
     def review_snapshot(self) -> dict:
         """Every review field, copied: the plan and the blank-pages review
@@ -180,6 +190,18 @@ class UploadState(ReviewState):
     # median of the current splits (cover_look.consensus).
     huellas_portada: dict[int, Any] = field(default_factory=dict)
     anclas_portada: list = field(default_factory=list)
+    # ...and each one turned: a statement page scanned upside down (the
+    # statement's pages without the originals, core/problems.py).
+    huellas_giradas: dict[int, Any] = field(default_factory=dict)
+    # Splitting by problem (upload option): the list as given -- None: not
+    # asked for; []: Aurora finds the numbers --, and each candidate page's
+    # «Problema» box read from its own crop (digit, confidence), once:
+    # whatever the list, the rest of a page's reading is its OCR lines.
+    problemas: list[str] | None = None
+    cajas_problema: dict[int, tuple[str | None, float]] = field(default_factory=dict)
+    # Every page's problem readings for one list (web/aplicacion/problemas.py):
+    # every response of the problems screen needs them.
+    cache_problemas: tuple[tuple, dict] | None = None
     # The exam's original PDFs (optional): (file name, saved path), and each
     # scanned page's match among their pages (core/originals.py) -- each
     # exam's model, one ZIP per model.

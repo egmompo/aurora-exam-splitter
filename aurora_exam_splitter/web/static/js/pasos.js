@@ -16,6 +16,7 @@ function pasosDeEstaVez() {
   const limpieza = analizado
     ? estado.quitarPaginas
     : document.getElementById("check-quitar-enunciado").checked || document.getElementById("check-quitar-hojas").checked;
+  const problemas = analizado ? estado.separarProblemas : document.getElementById("check-separar-problemas").checked;
   return [
     "paso-subir",
     "paso-procesando",
@@ -25,6 +26,7 @@ function pasosDeEstaVez() {
     ...(analizado && (hayModelos() || (estado.plan.modelos?.length ?? 0) >= 2) ? ["paso-modelos"] : []),
     ...(nombres ? ["paso-asignacion"] : []),
     ...(limpieza ? ["paso-blancas"] : []),
+    ...(problemas ? ["paso-problemas"] : []),
     "paso-confirmar",
   ];
 }
@@ -39,6 +41,7 @@ const NOMBRES = {
   "paso-modelos": "Modelos",
   "paso-asignacion": "Estudiantes",
   "paso-blancas": "Limpieza",
+  "paso-problemas": "Problemas",
   "paso-confirmar": "Exportar",
 };
 // The room left of the screen for the list with names, and for numbers only.
@@ -59,11 +62,11 @@ export function mostrarPaso(idPaso) {
   // middle of the list instead of the first one.
   window.scrollTo(0, 0);
   ocultarDeshacer();
-  mostrarBotonDeshacer(["paso-revision", "paso-modelos", "paso-asignacion", "paso-blancas"].includes(idPaso));
+  mostrarBotonDeshacer(["paso-revision", "paso-modelos", "paso-asignacion", "paso-blancas", "paso-problemas"].includes(idPaso));
   // The HUD lives outside .paso (position: fixed), so hide it when leaving for a step without exam cards. Not on the
   // review screens: their render functions run *before* mostrarPaso() and
   // have already filled the HUD with that screen's content.
-  if (!["paso-revision", "paso-modelos", "paso-asignacion"].includes(idPaso)) {
+  if (!["paso-revision", "paso-modelos", "paso-asignacion", "paso-problemas"].includes(idPaso)) {
     ocultarHud();
   }
   actualizarBotonFinal();

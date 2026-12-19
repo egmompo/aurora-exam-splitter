@@ -496,6 +496,8 @@ export async function subirYDetectar() {
     const subida = await llamarApi("/api/subir", { method: "POST", body: formulario });
     estado.firmaAnalizada = firmaEntrada();
     estado.quitarPaginas = subida.quitar_paginas;
+    estado.separarProblemas = subida.etapas.includes("problemas");
+    estado.problemas = null;
     estado.paginasBlanco = null;
     estado.modelos = null; // read again for the new splits
 

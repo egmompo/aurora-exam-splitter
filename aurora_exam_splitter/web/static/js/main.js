@@ -23,6 +23,7 @@ import { configurarDeshacer } from "./deshacer.js";
 import { configurarExplicaciones } from "./explicaciones.js";
 import { EXTENSIONES_HOJA_CALCULO, conNombres, estado, hayModelos, llamarApi } from "./estado.js";
 import { MARCADA_MODELOS, cargarModelos, irAModelos } from "./modelos.js";
+import { MARCADA_FILA_PROBLEMAS, cargarProblemas, configurarProblemasPaso, renderizarProblemas } from "./problemas.js";
 import { configurarListaPasos, mostrarPaso } from "./pasos.js";
 import { configurarProcesando, detenerSondeoProgreso } from "./procesando.js";
 import { MARCADA_CORTES, irAAsignacion, renderizarRevision } from "./revision.js";
@@ -136,19 +137,48 @@ function pasarAAsignacion() {
 // "minima" and "ninguna" apply the cleaning proposal unseen.
 async function avanzarTrasAsignacion() {
   if (!estado.quitarPaginas) {
-    irAConfirmar();
+    pasarAProblemas();
     return;
   }
   if (estado.modoRevision === "minima" || estado.modoRevision === "ninguna") {
     try {
       await cargarPaginasBlanco();
-      irAConfirmar();
+      pasarAProblemas();
       return;
     } catch {
       // Couldn't get the proposal: show the screen, which reports it.
     }
   }
   irAPaginasBlanco();
+}
+
+// Splitting by problem (asked for on upload): its step after the cleaning
+// (removed pages get no problem); skipped like the others by the review mode.
+async function irAProblemas() {
+  try {
+    await cargarProblemas();
+  } catch (error) {
+    avisar(error.message);
+    return false;
+  }
+  empezarVisita("problemas-examenes");
+  renderizarProblemas();
+  mostrarPaso("paso-problemas");
+  return true;
+}
+
+async function pasarAProblemas() {
+  if (!estado.separarProblemas) {
+    irAConfirmar();
+    return;
+  }
+  if (!(await irAProblemas())) return;
+  if (seSalta("problemas-examenes", MARCADA_FILA_PROBLEMAS)) irAConfirmar();
+}
+
+function volverAntesDeProblemas() {
+  if (estado.quitarPaginas) irAPaginasBlanco();
+  else volverAntesDeBlancas();
 }
 
 // "Volver": each step goes back to the one before it in this run (the
@@ -268,7 +298,10 @@ async function iniciar() {
   // Leaving blank pages out adds a step before confirming.
   document.getElementById("btn-asignacion-continuar").addEventListener("click", avanzarTrasAsignacion);
   document.getElementById("btn-blancas-volver").addEventListener("click", volverAntesDeBlancas);
-  document.getElementById("btn-blancas-continuar").addEventListener("click", irAConfirmar);
+  document.getElementById("btn-blancas-continuar").addEventListener("click", pasarAProblemas);
+  document.getElementById("btn-problemas-volver").addEventListener("click", volverAntesDeProblemas);
+  document.getElementById("btn-problemas-continuar").addEventListener("click", irAConfirmar);
+  configurarProblemasPaso();
   document.getElementById("btn-blancas-ninguna").addEventListener("click", noQuitarNinguna);
   document.getElementById("btn-blancas-propuesta").addEventListener("click", restaurarPropuesta);
   document.getElementById("btn-confirmar").addEventListener("click", confirmarCreacion);
@@ -280,7 +313,7 @@ async function iniciar() {
   document.getElementById("btn-quitar-archivos").addEventListener("click", quitarArchivos);
   document.getElementById("btn-restablecer-configuracion").addEventListener("click", restablecer);
   document.getElementById("btn-volver-confirmar").addEventListener("click", () =>
-    volverDesdeConfirmar(estado.quitarPaginas ? irAPaginasBlanco : volverAntesDeBlancas),
+    volverDesdeConfirmar(estado.separarProblemas ? irAProblemas : estado.quitarPaginas ? irAPaginasBlanco : volverAntesDeBlancas),
   );
   document.getElementById("btn-pantalla-principal").addEventListener("click", volverAPantallaPrincipal);
 

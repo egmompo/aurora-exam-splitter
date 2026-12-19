@@ -51,6 +51,9 @@ export const estado = {
   // Leaving blank pages out (an upload option): adds the blank-pages step;
   // its review as the server last sent it.
   quitarPaginas: false,
+  separarProblemas: false, // splitting by problem asked for on the analysed upload: the problems step
+  problemas: null, // GET /api/problemas: the problems step's data
+  errorListaProblemas: null, // why the upload screen's problem list can't be used (null: it can)
   paginasBlanco: null,
   // The upload screen's "Modo de revisión" (a slider): "completa" |
   // "moderada" (each screen shows only what's flagged, amber or red) |

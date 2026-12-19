@@ -108,7 +108,7 @@ def decidir(state: AppState) -> dict:
             lectura = lecturas.get(p, _VACIA)
             dos = problems.two_problems(lectura)
             propuestos = dos if dos and all(x in items for x in dos) else (items[int(q.argmax())],)
-            elegidos = tuple(x for x in state.problemas_elegidos.get(p, ()) if x in items)
+            elegidos = tuple(x for x in state.problemas_elegidos.get(p, ()) if x in destinos_validos)
             if elegidos:
                 duda = None
             elif p in state.problemas_confirmados:
@@ -177,13 +177,14 @@ def _hoja(state: AppState, pagina: object) -> int:
 
 def elegir(state: AppState, pagina: object, elegidos: object) -> dict:
     """A sheet's problem(s), chosen in its «Asignar a…» box: one, or two
-    on one sheet (in the order written)."""
+    on one sheet (in the order written); or «Enunciado» -- a statement page
+    without the originals, not recognised as one."""
     _con_problemas(state)
     with state.lock:
         p = _hoja(state, pagina)
-        items = lista(state)
+        validos = {*lista(state), ENUNCIADO}
         if (not isinstance(elegidos, list) or not 1 <= len(elegidos) <= 2 or len(set(elegidos)) != len(elegidos)
-                or any(x not in items for x in elegidos)):
+                or any(x not in validos for x in elegidos) or (ENUNCIADO in elegidos and len(elegidos) > 1)):
             raise Rechazo("Elige uno o dos problemas de la lista.")
         antes = instantanea(state)
         state.problemas_elegidos[p] = tuple(elegidos)

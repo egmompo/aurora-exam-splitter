@@ -363,6 +363,33 @@
   <button id="btn-historial-deshacer" class="btn-historial-deshacer oculto" type="button" disabled></button>
   <button id="btn-ir-final" class="btn-ir-final oculto" type="button" title="Ir al final de la lista" aria-label="Ir al final de la lista"></button>
 
+  <section id="paso-problemas" class="paso oculto">
+    <h2 data-titulo="Revisar los problemas">Revisar los problemas</h2>
+    <p id="nota-dudoso-problemas" class="info-simple oculto"></p>
+    <div class="barra-problemas">
+      <span class="titulo-herramientas">Problemas</span>
+      <div id="lista-problemas" class="lista-problemas"></div>
+      <button id="btn-cambiar-lista" class="btn-secundario btn-pequeno">Cambiar</button>
+      <div id="editor-lista-problemas" class="editor-lista-problemas oculto">
+        <input type="text" id="input-lista-problemas" class="input-nueva-palabra" placeholder="1-5, bonus" autocomplete="off"
+          spellcheck="false" aria-label="Problemas del examen, en orden y separados por comas">
+        <button id="btn-aceptar-lista" class="btn-secundario btn-pequeno">Aceptar</button>
+        <button id="btn-cancelar-lista" class="btn-secundario btn-pequeno">Cancelar</button>
+        <p class="mensaje-campo" id="error-lista-problemas" aria-live="polite"></p>
+      </div>
+    </div>
+    <details id="plegable-enunciado-problemas" class="info-colapsable plegable-enunciado-problemas" open>
+      <summary>Páginas del enunciado</summary>
+      <p class="nota-ayuda">Cada página impresa del enunciado, en todos los exámenes. Si una tiene un test, envíala a su problema.</p>
+      <div id="paginas-enunciado-problemas" class="paginas-enunciado-problemas"></div>
+    </details>
+    <div id="problemas-examenes" class="problemas-examenes"></div>
+    <div class="fila-navegacion">
+      <button id="btn-problemas-volver" class="btn-secundario">Volver</button>
+      <button id="btn-problemas-continuar" class="btn-primario">Continuar</button>
+    </div>
+  </section>
+
   <section id="paso-confirmar" class="paso oculto">
     <h2 data-titulo="Exportar">Exportar</h2>
     <p id="aviso-casos-especiales-previo" class="aviso-descarga revisar oculto"></p>

@@ -86,11 +86,11 @@ in-memory `AppState` (`web/state.py`).
 | splits | magnifier | `revision.js` | `GET /api/pagina/<p>` | `PdfSource.thumbnail(dpi=110)` | none |
 | models | Continuar on the splits | `main.js` -> `modelos.js` | `GET /api/modelos` | `lecturas_de_modelo` (originals, `read_models` on `lineas_paginas`, choices) | none |
 | models | a model's button (pressing the marked one again confirms it) | `modelos.js` | `POST /api/modelos/elegir` | the same, with the choice | `modelos_elegidos`, `modelos_confirmados` |
-| problems (splitting by problem; no screen yet) | the analysis reads each candidate page's «Problema» box once | `procesando.js` | `POST /api/detectar` | `pipeline._leer_problemas` -> `ProblemReader.read_crops` | `cajas_problema`, `huellas_giradas` |
-| problems | the screen's data | -- | `GET /api/problemas` | `aplicacion/problemas.decidir`: the statement's fronts (`coincidencias`, else `statement_fronts`), each answer sheet's readings (`read_front`, cached per list), `posteriors`, `doubt`, `two_problems`, the choices | none (`cache_problemas`) |
-| problems | a sheet's «Asignar a…» box (one problem, or two on one sheet) / its «Confirmar» | -- | `POST /api/problemas/elegir` / `POST /api/problemas/confirmar` | the same | `problemas_elegidos`, `problemas_confirmados` (undoable) |
-| problems | where a statement page kind goes («Enunciado» or a list item: a test) | -- | `POST /api/problemas/enunciado` | the same | `destinos_enunciado` (undoable) |
-| problems | the list changed («Cambiar») | -- | `POST /api/problemas/lista` | `parse_problem_list`; proposed again from the same readings | `problemas` |
+| problems (splitting by problem) | the analysis reads each candidate page's «Problema» box once | `procesando.js` | `POST /api/detectar` | `pipeline._leer_problemas` -> `ProblemReader.read_crops` | `cajas_problema`, `huellas_giradas` |
+| problems | Continuar on the cleaning (or the screen before it) | `main.js` -> `problemas.js` | `GET /api/problemas` | `aplicacion/problemas.decidir`: the statement's fronts (`coincidencias`, else `statement_fronts`), each answer sheet's readings (`read_front`, cached per list), `posteriors`, `doubt`, `two_problems`, the choices | none (`cache_problemas`) |
+| problems | a sheet's «Asignar a…» box (one problem, or two on one sheet) / its «Confirmar» | `problemas.js` | `POST /api/problemas/elegir` / `POST /api/problemas/confirmar` | the same | `problemas_elegidos`, `problemas_confirmados` (undoable) |
+| problems | where a statement page kind goes («Enunciado» or a list item: a test) | `problemas.js` | `POST /api/problemas/enunciado` | the same | `destinos_enunciado` (undoable) |
+| problems | the list changed («Cambiar») | `problemas.js` | `POST /api/problemas/lista` | `parse_problem_list`; proposed again from the same readings | `problemas` |
 | students | draw the name zone | `zona-nombre.js` | `GET /api/encabezado/<p>`, `GET /api/zonas-vacias` | `PdfSource.region_image`, `NameZone`, `PdfSource.ink_fraction` | none (the zone lives in the browser) |
 | students | pick a student in "Asignar a…" / "Confirmar" | `asignacion.js` | `POST /api/plan/reasignar` | `SplitPlan.set_assignment` (steals; refills the robbed exam with its best free reading) | `plan` |
 | splits, models, students, cleaning | undo (round button, notice, ⌘Z / Ctrl+Z) | `deshacer.js` -> the screen's redraw | `POST /api/deshacer` | `ReviewState.restore_review` (the copy each change kept, `instantanea`: every review field; the plan by `SplitPlan.restore`, the cleaning by `BlankPages.restore_choices`) | `plan`, `aspecto_portada`, `modelos_elegidos`, `modelos_confirmados`, `cortes_revisados`, `paginas_blanco`, `problemas_elegidos`, `problemas_confirmados`, `destinos_enunciado`, `deshacer` |
@@ -190,6 +190,7 @@ What the app does lives in `web/aplicacion/`, one module per screen, with no Fla
 | `revision.js` | splits | split cards (outlier counts by direction, «Confirmar» on amber ones), second opinion, splits HUD, enlarged page |
 | `zona-nombre.js` | students | name zone drawing, header crops, empty-zone check |
 | `modelos.js` | models | the models step: a grid of cards, each the line its model was read from (framed, cropped from the cover's top; the whole top when nothing was read), one joined control with the models and "Sin modelo", HUD |
+| `problemas.js` | problems (splitting by problem) | the list and each problem's count («Cambiar»), the statement's pages and where each goes, a row per exam and a card per answer sheet (the top of its page, the problem as blue pills inside it), each card's «Asignar a…» box (one problem, two on one sheet, «Enunciado»), «Confirmar», the HUD |
 | `asignacion.js` | students | assignment cards (the student and group, the page in its file, ‹ › through the exam's pages, where the name was read, the "Asignar a…" box; the student's icon before the name), assign HUD with its count |
 | `deshacer.js` | splits, models, students, cleaning | undo history (the server's change numbers), notice, round button, ⌘Z / Ctrl+Z |
 | `visor.js` | splits, students, cleaning, help | the enlarged page with ‹ › and ← →: a page's neighbours (splits, cleaning, contrast-stretched there) or a whole exam (students); or one picture alone, a Moodle guide's screenshot (`abrirImagen`) |
@@ -232,7 +233,7 @@ What each one takes and returns: the docstring of the action it calls in `web/ap
 | GET | `/api/modelos` | `modelos.obtener_modelos` | `modelos.js` |
 | POST | `/api/modelos/elegir` | `modelos.elegir_modelo` | `modelos.js` |
 | POST | `/api/plan/reasignar` | `asignacion.reasignar` | `asignacion.js` |
-| GET | `/api/encabezado/<int:pagina>` | `asignacion.encabezado` | `modelos.js`, `zona-nombre.js` |
+| GET | `/api/encabezado/<int:pagina>` | `asignacion.encabezado` | `modelos.js`, `problemas.js`, `zona-nombre.js` |
 | GET | `/api/zonas-vacias` | `asignacion.zonas_vacias` | `zona-nombre.js` |
 | GET | `/api/paginas-blanco` | `limpieza.paginas_blanco` | `blancas.js` |
 | POST | `/api/paginas-blanco/pagina` | `limpieza.paginas_blanco_pagina` | `blancas.js` |
@@ -240,7 +241,7 @@ What each one takes and returns: the docstring of the action it calls in `web/ap
 | POST | `/api/paginas-blanco/tipo` | `limpieza.paginas_blanco_tipo` | `blancas.js` |
 | POST | `/api/paginas-blanco/ninguna` | `limpieza.paginas_blanco_ninguna` | `blancas.js` |
 | POST | `/api/paginas-blanco/propuesta` | `limpieza.paginas_blanco_propuesta` | `blancas.js` |
-| GET | `/api/pagina-contraste/<int:pagina>` | `limpieza.pagina_contraste` | `blancas.js`, `visor.js` |
+| GET | `/api/pagina-contraste/<int:pagina>` | `limpieza.pagina_contraste` | `blancas.js`, `problemas.js`, `visor.js` |
 | POST | `/api/vista-descarga` | `exportar.vista_descarga` | `descarga.js` |
 | POST | `/api/confirmar` | `exportar.confirmar` | `confirmar.js` |
 | GET | `/api/descargar-zip` | `exportar.descargar_zip` | `confirmar.js` |
@@ -248,11 +249,11 @@ What each one takes and returns: the docstring of the action it calls in `web/ap
 | GET | `/api/descargar-zip-casos-especiales` | `exportar.descargar_zip_casos_especiales` | `confirmar.js` |
 | POST | `/api/confirmar/limpiar` | `exportar.limpiar_confirmacion` | `confirmar.js` |
 | POST | `/api/deshacer` | `deshacer.deshacer` | `deshacer.js` |
-| GET | `/api/problemas` | `problemas.obtener_problemas` | -- |
-| POST | `/api/problemas/elegir` | `problemas.elegir_problemas` | -- |
-| POST | `/api/problemas/confirmar` | `problemas.confirmar_problemas` | -- |
-| POST | `/api/problemas/enunciado` | `problemas.destino_enunciado` | -- |
-| POST | `/api/problemas/lista` | `problemas.cambiar_lista` | -- |
+| GET | `/api/problemas` | `problemas.obtener_problemas` | `problemas.js` |
+| POST | `/api/problemas/elegir` | `problemas.elegir_problemas` | `problemas.js` |
+| POST | `/api/problemas/confirmar` | `problemas.confirmar_problemas` | `problemas.js` |
+| POST | `/api/problemas/enunciado` | `problemas.destino_enunciado` | `problemas.js` |
+| POST | `/api/problemas/lista` | `problemas.cambiar_lista` | `problemas.js` |
 <!-- /generated:api-routes -->
 
 ## 5. Dependencies (*generated*)
@@ -469,6 +470,7 @@ flowchart LR
   modelos["modelos.js"]
   opciones["opciones.js"]
   pasos["pasos.js"]
+  problemas["problemas.js"]
   procesando["procesando.js"]
   revision["revision.js"]
   selectores["selectores.js"]
@@ -524,6 +526,7 @@ flowchart LR
   main --> modelos
   main --> opciones
   main --> pasos
+  main --> problemas
   main --> procesando
   main --> revision
   main --> solo_dudoso
@@ -542,6 +545,13 @@ flowchart LR
   pasos --> ayuda
   pasos --> deshacer
   pasos --> ir_al_final
+  problemas --> avisos
+  problemas --> deshacer
+  problemas --> dialogo
+  problemas --> explicaciones
+  problemas --> selectores
+  problemas --> solo_dudoso
+  problemas --> visor
   procesando --> deshacer
   procesando --> pasos
   procesando --> revision
@@ -563,8 +573,8 @@ flowchart LR
   zona_nombre --> configuracion
 ```
 
-Not drawn: `estado.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `configuracion`, `confirmar`, `descarga`, `deshacer`, `ir-al-final`, `main`, `modelos`, `opciones`, `pasos`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
-Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `confirmar`, `descarga`, `deshacer`, `explicaciones`, `ir-al-final`, `main`, `modelos`, `opciones`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
+Not drawn: `estado.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `configuracion`, `confirmar`, `descarga`, `deshacer`, `ir-al-final`, `main`, `modelos`, `opciones`, `pasos`, `problemas`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
+Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `confirmar`, `descarga`, `deshacer`, `explicaciones`, `ir-al-final`, `main`, `modelos`, `opciones`, `problemas`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
 <!-- /generated:js-deps -->
 
 External libraries, by who uses them: PyMuPDF (`pdf_source`, AGPL --

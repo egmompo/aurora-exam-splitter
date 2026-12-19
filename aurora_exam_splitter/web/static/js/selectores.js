@@ -21,6 +21,14 @@ export const MODELOS = {
   dudoso: "#modelos-examenes .modelo-dudoso",
 };
 
+// Each sheet counts in one row: a card has one doubt at most.
+export const PROBLEMAS = {
+  sinLeer: "#problemas-examenes .tarjeta-problema.problema-sin-leer",
+  distintos: "#problemas-examenes .tarjeta-problema.problema-distintos",
+  pocoSeguro: "#problemas-examenes .tarjeta-problema.problema-poco-seguro",
+  dos: "#problemas-examenes .tarjeta-problema.problema-dos",
+};
+
 export const LIMPIEZA = {
   dudosas: "#paso-blancas .tarjeta-blanca.dudosa",
 };

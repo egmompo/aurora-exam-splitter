@@ -1364,6 +1364,10 @@ details[open] > summary::before {
 .miniatura.zona-vacia,
 .miniatura.nombre-dudoso,
 .miniatura.modelo-dudoso,
+.miniatura.problema-sin-leer,
+.miniatura.problema-distintos,
+.miniatura.problema-poco-seguro,
+.miniatura.problema-dos,
 .miniatura.dudosa {
   /* Amber = "take a look": an unusual page count or a split whose look
      disagrees with it (screen 3), a name zone
@@ -3323,4 +3327,142 @@ body.flotantes-junto .btn-ayuda-flotante {
   background: var(--color-aviso-fondo);
   border: 1px solid var(--color-aviso);
   color: var(--color-aviso-texto);
+}
+
+/* The problems step: the list with each problem's count, the statement's
+   pages, then a row per exam with a card per answer sheet -- the top of
+   its page (the «Problema» box, top right, and the answer's first lines),
+   two to a row: the header crop stays readable at main's width. */
+.barra-problemas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.lista-problemas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.chip-problema {
+  padding: 0.15rem 0.6rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-primario-fondo);
+  color: var(--color-texto);
+  font-size: var(--texto-pequeno);
+}
+
+/* Fewer exams than all have it: neutral, not a warning (a student may skip one). */
+.chip-problema.incompleto {
+  background: var(--color-secundario-fondo);
+}
+
+.editor-lista-problemas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  flex-basis: 100%;
+}
+
+.editor-lista-problemas .input-nueva-palabra {
+  width: auto;
+  flex: 1 1 14rem;
+}
+
+.editor-lista-problemas .mensaje-campo {
+  flex-basis: 100%;
+}
+
+.paginas-enunciado-problemas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.tarjeta-enunciado img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radio-pequeno);
+}
+
+.tarjeta-enunciado .nombre-tipo {
+  margin: 0.4rem 0 0.1rem;
+  font-weight: 600;
+}
+
+.tarjeta-enunciado .detalle-tipo {
+  margin: 0 0 0.4rem;
+  color: var(--color-texto-tenue);
+  font-size: var(--texto-pequeno);
+}
+
+.fila-examen-problemas {
+  margin: 1.25rem 0;
+}
+
+.cabecera-examen-problemas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.titulo-examen-problemas {
+  margin: 0;
+  font-weight: 600;
+}
+
+.resumen-examen-problemas {
+  margin: 0;
+  color: var(--color-texto-tenue);
+  font-size: var(--texto-pequeno);
+}
+
+.hojas-problemas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 0.75rem;
+}
+
+.marco-problema {
+  position: relative;
+}
+
+.marco-problema img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radio-pequeno);
+}
+
+/* The problem(s) the sheet goes to: blue pills inside the picture, bottom
+   left, like the splits screen's «Corte» -- blue even on an amber card. */
+.pastillas-problema {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 0.4rem;
+  z-index: 2;
+  display: flex;
+  gap: 0.3rem;
+  pointer-events: none;
+}
+
+.pastilla-problema {
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radio-pastilla);
+  background: var(--color-primario);
+  color: var(--color-texto-inverso);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+}
+
+/* The magnifier at the top left: the top right is the «Problema» box. */
+.marco-problema .btn-vista.ver-hoja {
+  right: auto;
+  left: 0.4rem;
 }

@@ -19,7 +19,9 @@ import { CLAVES, guardar, leerObjeto } from "./configuracion.js";
 
 // The keys by role (textos-ayuda.js), as this system calls them: Apple's
 // Spanish keyboards and manuals say Retorno and Tabulador.
-const TECLAS = ES_MAC ? { "mod+Z": "⌘Z", tab: "Tabulador", intro: "Retorno" } : { "mod+Z": "Ctrl+Z", tab: "Tab", intro: "Intro" };
+const TECLAS = ES_MAC
+  ? { "mod+Z": "⌘Z", tab: "Tabulador", intro: "Retorno", "mayus+intro": "⇧ Retorno" }
+  : { "mod+Z": "Ctrl+Z", tab: "Tab", intro: "Intro", "mayus+intro": "Mayús+Intro" };
 let pasoActual = null;
 let senalando = null; // the selector being pointed at, or null
 let resaltando = null; // the selector highlighted while its name is hovered, or null

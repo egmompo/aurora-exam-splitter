@@ -28,7 +28,7 @@
 //     shown as this system's own (ayuda.js: ⌘Z and Retorno on a Mac).
 //   An "ⓘ" in a text shows as the info icon (ayuda.js).
 
-import { ASIGNACION, CORTES, LIMPIEZA, MODELOS } from "./selectores.js";
+import { ASIGNACION, CORTES, LIMPIEZA, MODELOS, PROBLEMAS } from "./selectores.js";
 
 export const AYUDA = {
   "paso-subir": {
@@ -239,6 +239,38 @@ export const AYUDA = {
       },
     ],
   },
+  "paso-problemas": {
+    puntos: [
+      "Cada tarjeta enseña la parte de arriba de una hoja de respuesta: la casilla «Problema» y cómo empieza la respuesta. Abajo a la izquierda, en azul, el problema al que irá.",
+      "Para cambiarlo, usa «Asignar a…» debajo de la tarjeta; si está bien pero en ámbar, «Confirmar».",
+      "Cada reverso va con su hoja. Una hoja con dos problemas va a los dos archivos.",
+    ],
+    queHacer:
+      "Que cada hoja quede con su problema. Arriba, la lista de problemas y cuántos exámenes tienen cada uno; las páginas del enunciado van al enunciado, o a un problema si son un test.",
+    elementos: [
+      { muestra: "pagina", texto: "La lista de problemas y cuántos exámenes tienen cada uno; «Cambiar» la corrige y Aurora vuelve a proponer", resaltar: ".barra-problemas" },
+      { muestra: "portada", texto: "Las páginas del enunciado: a dónde va cada una en todos los exámenes («Enunciado», o un problema: un test impreso)", resaltar: "#plegable-enunciado-problemas", mostrarSi: "#paginas-enunciado-problemas .tarjeta-enunciado" },
+      { muestra: "aviso", texto: "Ámbar: el problema no se ha leído, la casilla y la respuesta no coinciden, no es seguro o la hoja parece tener dos", nombre: "las hojas en ámbar", selector: PROBLEMAS.sinLeer + ", " + PROBLEMAS.distintos + ", " + PROBLEMAS.pocoSeguro + ", " + PROBLEMAS.dos },
+      { muestra: "examen", texto: "«Asignar a…»: los sugeridos primero, con su probabilidad; «Añadir otro problema a esta hoja» si tiene dos; «Enunciado» si no es una respuesta", resaltar: "#problemas-examenes .buscar-en-tarjeta" },
+      { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente hoja de ese tipo", resaltar: "#hud" },
+      { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
+    ],
+    atajos: [
+      { teclas: ["mod+Z"], texto: "deshace el último cambio" },
+      { teclas: ["mayus+intro"], texto: "en «Asignar a…», añade el problema en vez de cambiarlo" },
+    ],
+    problemas: [
+      {
+        pregunta: "Muchas hojas «Problema sin leer»",
+        respuesta:
+          "Los estudiantes no rellenaron la casilla, o las hojas no la tienen: Aurora busca el número al principio de cada respuesta y, si no lo encuentra, lo supone por las hojas de al lado. Compruébalas: suelen ser una por examen.",
+      },
+      {
+        pregunta: "Faltan problemas en un examen",
+        respuesta: "Puede que el estudiante no lo entregara. Si sí está, búscalo en las hojas de ese examen y elígelo en su «Asignar a…».",
+      },
+    ],
+  },
   "paso-confirmar": {
     queHacer:
       "Organiza la descarga como prefieras, mira en «Así quedará» lo que va a salir y pulsa «Generar y descargar ZIP». Nada se escribe antes; los ZIP van a la carpeta de descargas del navegador.",
@@ -365,6 +397,32 @@ export const EXPLICACIONES = {
     titulo: "Sin ID en la tarea",
     que: "Este estudiante no está en la tabla de la tarea: no se puede crear su carpeta para Moodle, así que va al ZIP de casos especiales.",
     hacer: ["Comprueba que es el estudiante correcto.", "Si lo es, súbelo a mano en Moodle, o revisa la tabla de la tarea."],
+  },
+  "problema-sin-leer": {
+    titulo: "Problema sin leer",
+    que: "Ni la casilla «Problema» ni el principio de la respuesta dicen qué problema es: Aurora lo supone por las hojas de al lado (una hoja nueva suele ser el problema siguiente, pero puede ser la continuación del anterior).",
+    hacer: [
+      "Mira el principio de la respuesta (o amplía la página).",
+      "Si el problema propuesto es el suyo, pulsa «Confirmar»; si no, elige otro en «Asignar a…».",
+    ],
+  },
+  "problema-distintos": {
+    titulo: "Números distintos",
+    que: "La casilla «Problema» y el principio de la respuesta dicen problemas distintos: uno de los dos está mal escrito o mal leído (a veces la casilla está tachada).",
+    hacer: ["Mira la hoja y elige el problema correcto en «Asignar a…», o «Confirmar» si el propuesto está bien."],
+  },
+  "problema-poco-seguro": {
+    titulo: "Problema poco seguro",
+    que: "Aurora ha leído algo, pero no está segura de qué problema es. El porcentaje es lo probable que es el propuesto.",
+    hacer: ["Si es el suyo, pulsa «Confirmar»; si no, elige otro en «Asignar a…»."],
+  },
+  "problema-dos": {
+    titulo: "Dos problemas en la hoja",
+    que: "La casilla dice un problema y la respuesta empieza por otro: parece que la hoja tiene los dos (por ejemplo, una cuestión corta arriba y el problema debajo). Irá a los dos archivos, para que quien corrija cada uno la vea entera.",
+    hacer: [
+      "Si es así, pulsa «Confirmar».",
+      "Si solo tiene uno, en «Asignar a…» elige «Dejar solo …».",
+    ],
   },
   "nombre-dudoso": {
     titulo: "Nombre poco seguro",

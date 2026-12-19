@@ -78,6 +78,11 @@ def test_two_problems_on_one_sheet(state):
         problemas.elegir(state, 4, ["1", "2", "3"])
     with pytest.raises(Rechazo, match="uno o dos"):
         problemas.elegir(state, 4, ["9"])
+    with pytest.raises(Rechazo, match="uno o dos"):
+        problemas.elegir(state, 4, ["Enunciado", "1"])
+    # a statement page not recognised as one: sent to the statement
+    assert _hojas(problemas.elegir(state, 6, ["Enunciado"]), 0)[2]["problemas"] == ["Enunciado"]
+    assert problemas.decidir(state)["paginas"][6] == ["Enunciado"]
 
 
 def test_only_answer_sheets_take_a_problem(state):

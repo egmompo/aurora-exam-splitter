@@ -16,11 +16,13 @@ included, in the student's feedback, and files with different names add
 up rather than replacing each other (checked on a real Moodle)."""
 
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 from ..core.ids import sanitize_filename
 from ..core.model_words import orden_modelo
+from ..core.problems import file_suffix
 from ..core.split_plan import SplitPlan
 
 SIN_GRUPO = "Sin grupo"  # exams whose student has no class group (course table given)
@@ -113,13 +115,20 @@ def corte_maximo(orden) -> int:
 
 @dataclass(frozen=True)
 class Archivo:
-    """One exam's PDF: its pages [inicio, fin), its path in its ZIP, and its
-    folder for every level this run has, used or not (`valores`)."""
+    """One PDF: its exam's pages [inicio, fin) -- all of them, or with
+    splitting by problem one problem's (`solo`) --, its path in its ZIP,
+    and its folder for every level this run has, used or not (`valores`)."""
 
     inicio: int
     fin: int
     ruta: PurePosixPath
     valores: tuple[tuple[str, str], ...] = field(default=(), compare=False)
+    solo: tuple[int, ...] | None = None
+    problema: str | None = None  # with splitting by problem: the one it holds
+
+    @property
+    def paginas(self) -> Sequence[int]:
+        return self.solo if self.solo is not None else range(self.inicio, self.fin)
 
 
 @dataclass
@@ -185,6 +194,33 @@ def distribuir(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con
             zips[parte] = Zip(nombre)
         zips[parte].archivos.append(archivo)
     return list(zips.values()) or [Zip(NOMBRE_ZIP[salida])]
+
+
+ENUNCIADO = "Enunciado"  # the statement's own file, with splitting by problem
+
+
+def por_problemas(zip_: Zip, destinos: dict[int, tuple[str, ...]], orden: Sequence[str],
+                  quitadas: set[int] | frozenset[int] = frozenset()) -> Zip:
+    """Splitting by problem: each exam's PDF cut into one per problem, its
+    name ending in the problem («202699007-MC-p3.pdf», «-cuestion.pdf»,
+    «-enunciado.pdf»), at the same path otherwise -- so the student's
+    folder, and Moodle's import, are unchanged (different names in one
+    folder add up). `destinos`: each front page's problem(s)
+    (web/aplicacion/problemas.decidir); its back goes with it, and a sheet
+    with two goes into both. In `orden` (the statement first, then the
+    list); a problem whose pages were all removed in the cleaning makes no
+    file."""
+    archivos = []
+    for a in zip_.archivos:
+        frentes = range(a.inicio, a.fin, 2)
+        for destino in orden:
+            paginas = tuple(p for f in frentes if destino in destinos.get(f, ())
+                            for p in (f, f + 1) if p < a.fin)
+            if not any(p not in quitadas for p in paginas):
+                continue
+            nombre = f"{a.ruta.stem}-{file_suffix(destino)}{a.ruta.suffix}"
+            archivos.append(Archivo(a.inicio, a.fin, a.ruta.with_name(nombre), a.valores, paginas, destino))
+    return Zip(zip_.nombre, archivos)
 
 
 NOMBRE_ZIP_ESPECIALES = "aurora_casos_especiales.zip"
@@ -254,7 +290,8 @@ def zips_habituales(archivos: list[Archivo], disponibles: tuple[str, ...]) -> di
 
 
 def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles: tuple[str, ...],
-                 bytes_por_pagina: float, quitadas: set[int], especiales: Zip | None = None) -> dict:
+                 bytes_por_pagina: float, quitadas: set[int], especiales: Zip | None = None,
+                 por_problemas: bool = False) -> dict:
     """The Exportar screen's preview: the arrangement as made valid, each
     level's title and how many folders it makes, each ZIP with its tree
     and estimated size (the scan's average bytes per page times the pages
@@ -264,7 +301,7 @@ def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles:
     cuantos = {n: len({a.ruta.parts[i] for a in archivos}) for i, n in enumerate(arreglo.orden)}
 
     def tamano(z: Zip) -> int:
-        paginas = sum(1 for a in z.archivos for p in range(a.inicio, a.fin) if p not in quitadas)
+        paginas = sum(1 for a in z.archivos for p in a.paginas if p not in quitadas)
         return round(paginas * bytes_por_pagina)
 
     debajo = list(arreglo.orden[arreglo.orden.index(ESTUDIANTE) + 1:]) if ESTUDIANTE in arreglo.orden else []
@@ -282,7 +319,8 @@ def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles:
         "por_defecto": arreglo == estructura(None, disponibles),
         "corte_maximo": corte_maximo(arreglo.orden),  # the last «›» the screen offers
         # What comes after the last «›»: each PDF's name.
-        "patron_archivo": "<nº>.pdf" if salida == "numerados" else "<ID>-<iniciales>.pdf",
+        "patron_archivo": ("<nº>" if salida == "numerados" else "<ID>-<iniciales>")
+        + ("-<problema>.pdf" if por_problemas else ".pdf"),
         "zips_habituales": zips_habituales(archivos, disponibles),
         "debajo_del_estudiante": [TITULOS[n] for n in debajo],
         "niveles": {n: {"titulo": TITULOS[n], "n": cuantos.get(n)} for n in disponibles},

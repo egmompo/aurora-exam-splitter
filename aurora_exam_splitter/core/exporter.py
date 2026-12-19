@@ -14,18 +14,18 @@ from .pdf_source import PdfSource
 
 
 def write_exam_pdfs(
-    exams: Sequence[tuple[int, int, Path]], pdf: PdfSource, skip: set[int] | frozenset[int] = frozenset()
+    exams: Sequence[tuple[Sequence[int], Path]], pdf: PdfSource, skip: set[int] | frozenset[int] = frozenset()
 ) -> list[Path]:
-    """Each exam as its own PDF: `exams` as (start page, end page, path),
-    pages [start, end) minus those in `skip` (blank pages the user chose to
-    leave out, core/blank_pages.py), the folders made as needed. Where each
-    goes and its name are decided before (web/exportacion.py). Returns the
-    paths written, in order."""
+    """Each PDF of the export: `exams` as (its pages, path) -- an exam's
+    pages, or one problem's --, minus those in `skip` (blank pages the user
+    chose to leave out, core/blank_pages.py), the folders made as needed.
+    Where each goes and its name are decided before (web/exportacion.py).
+    Returns the paths written, in order."""
     written = []
-    for inicio, fin, ruta in exams:
+    for paginas, ruta in exams:
         ruta = Path(ruta)
         ruta.parent.mkdir(parents=True, exist_ok=True)
-        ruta.write_bytes(pdf.extract_range(inicio, fin, skip))
+        ruta.write_bytes(pdf.extract_pages(paginas, skip))
         written.append(ruta)
     return written
 

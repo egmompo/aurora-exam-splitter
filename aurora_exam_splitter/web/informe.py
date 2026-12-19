@@ -6,7 +6,7 @@ what was actually made), written as .xlsx only when asked for. No Flask:
 tested directly."""
 
 from bisect import bisect_right
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..core.roster import Student
@@ -30,10 +30,14 @@ COLUMNAS_EXAMENES = ["Nº", "Estudiante", "ID", PARTICIPANTE, "Grupo", "Origen",
 COLUMNAS_SIN_EXAMEN = ["Estudiante", "ID", PARTICIPANTE, "Grupo"]
 
 
+SIN_REVISAR = "Sin revisar"
+
+
 @dataclass(frozen=True)
 class Informe:
-    examenes: list[list]  # a row per exam, in the stack's order (COLUMNAS_EXAMENES)
+    examenes: list[list]  # a row per exam, in the stack's order (`columnas`)
     sin_examen: list[list] | None  # a row per student without an exam; None without names
+    columnas: list[str] = field(default_factory=lambda: list(COLUMNAS_EXAMENES))
 
 
 def lista_compacta(numeros: list[int]) -> str:
@@ -88,12 +92,23 @@ def _estudiante(s: Student | None) -> list:
     return [s.nombre, s.id_alumno, s.id_moodle or "", s.grupo or ""]
 
 
+def _columna_problema(item: str) -> str:
+    return f"Problema {item}" if item.isdigit() else item
+
+
 def informe(plan: SplitPlan, escaneos: list[tuple[str, int]], quitadas: set[int],
-            modelos: dict[int, str | None], destinos: dict[int, tuple[str, str]], *, con_nombres: bool) -> Informe:
+            modelos: dict[int, str | None], destinos: dict[int, tuple[str, str]], *, con_nombres: bool,
+            problemas: tuple[list[str], dict[int, dict[str, list[int]]], dict[int, list[str]]] | None = None,
+            ) -> Informe:
     """The report: `escaneos` the scanned files and where each starts
     (AppState.escaneos), `quitadas` the pages left out, `modelos` each
     exam's model by start page, `destinos` each exam's (ZIP, file in it) by
-    start page; `con_nombres`: the Moodle tables gave students."""
+    start page; `con_nombres`: the Moodle tables gave students. With
+    splitting by problem, `problemas` = (the columns in order: the
+    statement, then the list; each exam's pages per problem by start page;
+    each exam's problems exported still amber): still a row per exam -- a
+    mark sheet's shape --, a column per problem holding its pages (empty:
+    not handed in) and «Sin revisar»."""
     escaneos = escaneos or [("", 0)]
     alumno_de = {a.start_page: a.student for a in plan.assignments()}
     fines = [*plan.boundaries[1:], plan.total_pages]
@@ -102,24 +117,37 @@ def informe(plan: SplitPlan, escaneos: list[tuple[str, int]], quitadas: set[int]
         suyas = sorted(p for p in quitadas if inicio <= p < fin)
         origen = plan.assignment_origin(inicio)
         zip_, archivo = destinos.get(inicio, ("", ""))
+        columnas_problemas = []
+        if problemas is not None:
+            orden, paginas, sin_revisar = problemas
+            suyas_por = paginas.get(inicio, {})
+            columnas_problemas = [_quitadas(suyas_por.get(item, []), escaneos) for item in orden]
+            columnas_problemas.append(", ".join(dict.fromkeys(
+                _columna_problema(x) for x in sin_revisar.get(inicio, []))))
         filas.append([numero, *_estudiante(alumno_de.get(inicio)), _origen(inicio, fin, escaneos),
                       fin - inicio - len(suyas), _quitadas(suyas, escaneos), modelos.get(inicio) or "",
-                      ASIGNACION.get(origen, "") if origen else "", zip_, archivo])
+                      ASIGNACION.get(origen, "") if origen else "", *columnas_problemas, zip_, archivo])
     asignados = {s.id_alumno for s in alumno_de.values()}
     sin_examen = [_estudiante(s) for s in plan.roster if s.id_alumno not in asignados] if con_nombres else None
-    return Informe(filas, sin_examen)
+    columnas = list(COLUMNAS_EXAMENES)
+    if problemas is not None:
+        i = columnas.index("ZIP")
+        columnas[i:i] = [*(_columna_problema(x) for x in problemas[0]), SIN_REVISAR]
+    return Informe(filas, sin_examen, columnas)
 
 
 def escribir_xlsx(datos: Informe, ruta: Path) -> Path:
     """The report as a spreadsheet: sheet «Exámenes», and «Sin examen» when
     there were students. Columns blank in every row are left out (no groups,
-    no models...); everything is text but the counts, so an ID keeps its
-    leading zeros."""
+    no models...) -- not a problem's, nor «Sin revisar»: an empty one says
+    nobody handed it in, or nothing was left to review --; everything is
+    text but the counts, so an ID keeps its leading zeros."""
     from openpyxl import Workbook
     from openpyxl.styles import Font
 
     libro = Workbook()
-    hojas = [("Exámenes", COLUMNAS_EXAMENES, datos.examenes, {"Nº", "Páginas en el PDF"})]
+    de_problemas = set(datos.columnas) - set(COLUMNAS_EXAMENES)
+    hojas = [("Exámenes", datos.columnas, datos.examenes, {"Nº", "Páginas en el PDF", *de_problemas})]
     if datos.sin_examen is not None:
         hojas.append(("Sin examen", COLUMNAS_SIN_EXAMEN, datos.sin_examen, set()))
     for k, (titulo, columnas, filas, siempre) in enumerate(hojas):

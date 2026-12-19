@@ -1,6 +1,8 @@
 """The problems screen's actions (web/aplicacion/problemas.py) on a made-up
 run: the plan, the OCR lines and the box readings set directly -- no OCR."""
 
+from pathlib import PurePosixPath
+
 import numpy as np
 import pytest
 
@@ -123,3 +125,64 @@ def test_not_asked_for(state):
     with pytest.raises(Rechazo) as e:
         problemas.vista(state)
     assert e.value.status == 404
+
+
+# --- the export, split by problem ---
+
+
+def _pdf(tmp_path):
+    import pymupdf
+
+    from aurora_exam_splitter.core.pdf_source import PdfSource
+
+    doc = pymupdf.open()
+    for i in range(TOTAL):
+        doc.new_page().insert_text((72, 72), f"pagina {i}")
+    doc.save(tmp_path / "e.pdf")
+    doc.close()
+    return PdfSource(tmp_path / "e.pdf")
+
+
+def test_the_export_makes_a_pdf_per_problem(state, tmp_path):
+    import io
+    import zipfile
+
+    import pymupdf
+
+    from aurora_exam_splitter.web.aplicacion import exportar
+
+    state.pdf = _pdf(tmp_path)
+    problemas.elegir(state, 4, ["2", "3"])  # exam 1's second sheet: two problems
+    vista = exportar.vista(state)
+    assert vista["patron_archivo"] == "<nº>-<problema>.pdf"
+    resultado = exportar.confirmar(state)
+    assert resultado["num_pdf"] == 4 * 4  # each exam: the statement and 1, 2, 3
+    with zipfile.ZipFile(exportar.zip_principal(state)) as z:
+        nombres = sorted(z.namelist())
+        assert nombres[:4] == ["0001-enunciado.pdf", "0001-p1.pdf", "0001-p2.pdf", "0001-p3.pdf"]
+
+        def textos(nombre):
+            return [p.get_text().strip() for p in pymupdf.open(stream=io.BytesIO(z.read(nombre)), filetype="pdf")]
+
+        assert textos("0001-enunciado.pdf") == ["pagina 0", "pagina 1"]  # the cover and its back
+        assert textos("0001-p2.pdf") == ["pagina 4", "pagina 5"]
+        # problem 3: the two-problem sheet too, then its own sheet
+        assert textos("0001-p3.pdf") == ["pagina 4", "pagina 5", "pagina 6", "pagina 7"]
+    # The report: a row per exam, a column per problem with its pages, «Sin revisar»
+    datos = state.informe
+    i = datos.columnas.index
+    fila = datos.examenes[0]
+    assert fila[i("Enunciado")] == "1–2" and fila[i("Problema 3")] == "5–8" and fila[i("Problema 1")] == "3–4"
+    sin_revisar = {f[0]: f[i("Sin revisar")] for f in datos.examenes}
+    assert sin_revisar == {1: "", 2: "", 3: "Problema 3", 4: ""}  # the third exam's unread sheet, exported amber
+    assert fila[i("Archivo en el ZIP")] == "0001-*.pdf"
+
+
+def test_a_problem_whose_pages_were_all_removed_makes_no_file(state, tmp_path):
+    from aurora_exam_splitter.web.exportacion import Archivo, Zip, por_problemas
+
+    zip_ = Zip("z.zip", [Archivo(0, 8, PurePosixPath("Ana/0001.pdf"))])
+    destinos = {0: ("Enunciado",), 2: ("1",), 4: ("2",), 6: ("2",)}
+    hecho = por_problemas(zip_, destinos, ["Enunciado", "1", "2", "3"], quitadas={2, 3})
+    assert [(a.ruta.as_posix(), a.paginas) for a in hecho.archivos] == [
+        ("Ana/0001-enunciado.pdf", (0, 1)), ("Ana/0001-p2.pdf", (4, 5, 6, 7))]

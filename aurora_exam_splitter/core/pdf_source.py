@@ -176,8 +176,13 @@ class PdfSource:
     def extract_range(self, start_page: int, end_page: int, skip: set[int] | frozenset[int] = frozenset()) -> bytes:
         """PDF bytes for 0-indexed pages [start_page, end_page), minus the
         pages in `skip` (blank pages left out, core/blank_pages.py)."""
+        return self.extract_pages(range(start_page, end_page), skip)
+
+    def extract_pages(self, pages, skip: set[int] | frozenset[int] = frozenset()) -> bytes:
+        """PDF bytes for these 0-indexed pages, in this order (one problem's
+        pages need not be together), minus those in `skip`."""
         nuevo = pymupdf.open()
-        paginas = [p for p in range(start_page, end_page) if p not in skip]
+        paginas = [p for p in pages if p not in skip]
         # Consecutive runs in one insert each: one insert per page is slower
         # and repeats shared resources.
         tramo_inicio = None

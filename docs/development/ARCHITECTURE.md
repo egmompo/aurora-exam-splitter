@@ -135,7 +135,7 @@ have the details.
 | `split_plan.py` | the plan: splits + who each exam belongs to; manual edits; warnings; page-count outliers; `NoReading`, the proposer with no names (no Moodle table) | splits, roster, Moodle map, a proposer | assignments, unassigned splits, warnings, stats |
 | `originals.py` | each scanned page matched to the page of the exam's originals it was printed from (cheap grid screen, then registration and coverage): each exam's model, unused originals | original pages' darkness, a page's darkness | `PageMatch`, models per exam |
 | `blank_pages.py` | blank pages: page kinds (sides by print; with originals, one statement kind per original page), marks beyond each kind's printed template, the review's choices (the cover's included; statement choices carried from the previous PDF, `carry_kind_choices`), printed pages upside down | splits, per-page darkness, originals' matches | kinds, scores, `BlankPages`, pages to turn |
-| `exporter.py` | the only module that writes output: each exam's PDF at the path the layout gave it (`write_exam_pdfs`: main ZIPs and special cases alike), and the ZIPs (`zip_output`) | (start, end, path) per exam, `PdfSource`, pages to skip | the PDFs, ZIP paths |
+| `exporter.py` | the only module that writes output: each exam's PDF at the path the layout gave it (`write_exam_pdfs`: main ZIPs and special cases alike), and the ZIPs (`zip_output`) | (pages, path) per PDF -- an exam's, or one problem's: not necessarily together --, `PdfSource`, pages to skip | the PDFs, ZIP paths |
 
 ### `web/` -- the local app
 
@@ -145,8 +145,8 @@ What the app does lives in `web/aplicacion/`, one module per screen, with no Fla
 |---|---|
 | `app.py` | `create_app`: the Flask app, the session's `AppState` (in `app.extensions`), this launch's id, one Blueprint per screen registered, refusals as JSON errors; the `.js` MIME type |
 | `pipeline.py` | the analysis job (`ejecutar_deteccion`: OCR and splits, the names, every page measured; stops at its next page when its upload goes stale) and the builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
-| `informe.py` | the export's report: a row per exam (student, source file and pages, removed pages, model, how the student was assigned -- `SplitPlan.assignment_origin` --, ZIP and file) and the students without an exam (`informe`, at export), written as .xlsx when asked (`escribir_xlsx`); no Flask |
-| `exportacion.py` | how the export is laid out: the levels a run can split by (`niveles`), the user's arrangement made valid (`estructura`), each exam's ZIP and path and the file names -- `<ID>-<initials>.pdf`, Moodle's student folder (`carpeta_moodle`, no `_` in the name) -- (`distribuir`), the special cases apart, `00-…` (`casos_especiales`), and the Exportar screen's preview of it (`vista_previa`: tree with the special cases' ZIP last, sizes, Moodle or not, how many ZIPs is usual); the same layout for both; no Flask |
+| `informe.py` | the export's report: a row per exam (student, source file and pages, removed pages, model, how the student was assigned -- `SplitPlan.assignment_origin` --, ZIP and file; with splitting by problem, a column per problem holding its pages -- empty: not handed in -- and «Sin revisar») and the students without an exam (`informe`, at export), written as .xlsx when asked (`escribir_xlsx`); no Flask |
+| `exportacion.py` | how the export is laid out: the levels a run can split by (`niveles`), the user's arrangement made valid (`estructura`), each exam's ZIP and path and the file names -- `<ID>-<initials>.pdf`, Moodle's student folder (`carpeta_moodle`, no `_` in the name) -- (`distribuir`), the special cases apart, `00-…` (`casos_especiales`), with splitting by problem each PDF cut into one per problem, its name ending in it -- `-p3`, `-cuestion`, `-enunciado`; a sheet with two in both -- (`por_problemas`), and the Exportar screen's preview of it (`vista_previa`: tree with the special cases' ZIP last, sizes, Moodle or not, how many ZIPs is usual); the same layout for both; no Flask |
 | `modelos.py` | which model each exam gets: the originals, else the cover's words; the models screen's choices win, a choice other than the one read is amber until confirmed (`lecturas_de_modelo`, `modelos_por_examen`) |
 | `aplicacion/comun.py` | what every action shares, no Flask: `Rechazo` (a refused action: the user's message, its status, the upload box it's about), the checks before acting (`con_plan`, `con_pdf`, `pagina_del_pdf`: a page of the PDF, in range), the plan response (with the export preview), the undo copy (`instantanea`, `guardar_deshacer`), the covers' look, the cleaning review for the current splits, deleting the output |
 | `aplicacion/subir.py` | the upload screen's actions: checking a dropped file, the upload (any object with a `filename` and `save`), starting and stopping the analysis, progress, removing the loaded files |
@@ -359,7 +359,9 @@ flowchart LR
   web_aplicacion_deshacer --> web_aplicacion_comun
   web_aplicacion_deshacer --> web_state
   web_aplicacion_exportar --> core_exporter
+  web_aplicacion_exportar --> core_problems
   web_aplicacion_exportar --> web_aplicacion_comun
+  web_aplicacion_exportar --> web_aplicacion_problemas
   web_aplicacion_exportar --> web_exportacion
   web_aplicacion_exportar --> web_informe
   web_aplicacion_exportar --> web_modelos
@@ -374,6 +376,7 @@ flowchart LR
   web_aplicacion_problemas --> core_originals
   web_aplicacion_problemas --> core_problems
   web_aplicacion_problemas --> web_aplicacion_comun
+  web_aplicacion_problemas --> web_exportacion
   web_aplicacion_problemas --> web_serializers
   web_aplicacion_problemas --> web_state
   web_aplicacion_subir --> core_boundary_detector
@@ -398,6 +401,7 @@ flowchart LR
   web_app --> web_state
   web_exportacion --> core_ids
   web_exportacion --> core_model_words
+  web_exportacion --> core_problems
   web_exportacion --> core_split_plan
   web_informe --> core_roster
   web_informe --> core_split_plan

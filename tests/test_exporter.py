@@ -4,6 +4,7 @@ import pymupdf
 import pytest
 
 from aurora_exam_splitter.core.exporter import write_exam_pdfs, zip_output
+from aurora_exam_splitter.core.pdf_source import PdfSource
 
 
 @pytest.fixture
@@ -26,7 +27,7 @@ def _open(path):
 def test_write_exam_pdfs_writes_each_exam_at_its_path(tiny_pdf, tmp_path):
     destino = tmp_path / "salida" / "Grupo A" / "Curie Marie_9001_assignsubmission_file" / "111-MC.pdf"
     with _open(tiny_pdf) as pdf:
-        written = write_exam_pdfs([(0, 2, destino)], pdf)
+        written = write_exam_pdfs([(range(0, 2), destino)], pdf)
     assert written == [destino] and destino.is_file()
     with pymupdf.open(destino) as d:
         assert d.page_count == 2
@@ -60,7 +61,20 @@ def test_skipped_pages_are_left_out_and_the_rest_keep_their_order(tmp_path):
     doc.save(path)
     doc.close()
     with _open(path) as pdf:
-        [moodle] = write_exam_pdfs([(0, 6, tmp_path / "m" / "1.pdf")], pdf, skip={1, 3, 4})
+        [moodle] = write_exam_pdfs([(range(0, 6), tmp_path / "m" / "1.pdf")], pdf, skip={1, 3, 4})
 
     with pymupdf.open(moodle) as d:
         assert [p.get_text().strip() for p in d] == ["pagina 0", "pagina 2", "pagina 5"]
+
+
+def test_pages_out_of_order_and_apart_in_one_pdf(tmp_path):
+    """One problem's pages: not together, in the order given."""
+    doc = pymupdf.open()
+    for i in range(6):
+        doc.new_page().insert_text((72, 72), f"pagina {i}")
+    doc.save(tmp_path / "e.pdf")
+    doc.close()
+    with PdfSource(tmp_path / "e.pdf") as pdf:
+        [ruta] = write_exam_pdfs([((4, 5, 1), tmp_path / "p.pdf")], pdf, skip={5})
+    hecho = pymupdf.open(ruta)
+    assert [p.get_text().strip() for p in hecho] == ["pagina 4", "pagina 1"]

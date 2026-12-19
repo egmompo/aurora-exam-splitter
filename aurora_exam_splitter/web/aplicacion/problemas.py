@@ -16,12 +16,10 @@ from collections.abc import Sequence
 from ...core import problems
 from ...core.blank_pages import original_kind
 from ...core.originals import model_files
+from ..exportacion import ENUNCIADO
 from ..serializers import nombre_tipo
 from ..state import AppState
 from .comun import Rechazo, con_plan, guardar_deshacer, instantanea
-
-ENUNCIADO = "Enunciado"
-"""The statement's own file: where statement pages go by default."""
 
 SUGERIDOS = 3
 """Problems offered first in a sheet's «Asignar a…» box, likeliest first."""

@@ -18,6 +18,7 @@ stacks": from 6 to 349 exams), every page checked by eye.
 | Review | What happens when the user corrects one exam? | "Steal, don't cascade" with a thresholded refill (§5) | `split_plan.py` |
 | Cleaning | Is a page blank? | Marks beyond a per-kind printed template, aligned tile by tile (§6) | `blank_pages.py` |
 | Review | Is an exam's length unusual? | Ratio to the median (§7) | `split_plan.py` |
+| Problems (asked for) | Which problem does each answer sheet hold? | Readings as evidence, a block model per exam, forward-backward (§8) | `problems.py` |
 
 **Notation.** Pages are 0-indexed; exams start only on even indices (odd
 physical pages, double-sided scans). $`\mathcal{P}`$ is the set of candidate
@@ -579,7 +580,91 @@ n \ge 2\tilde n \quad\text{or}\quad n \le \tilde n / 2
 
 ---
 
-## 8. Constants at a glance
+## 8. Which problem each answer sheet holds
+
+Only when splitting by problem is asked for. The candidates are the list's
+items $`\mathcal{I} = (i_1, \dots, i_n)`$ in their expected order (the
+user's «1-5, bonus», or $`1..N`$ with $`N`$ the largest number read in the
+box in at least two exams). Each answer-sheet front (an odd page after the
+statement) is read; its back follows it.
+
+### 8.1 The readings and their evidence
+
+Four readings per front, each a list item or nothing:
+
+- $`c`$, **the box from its own crop**: the handwriting right of the
+  printed «Problema:» (dark or coloured ink; the box's long printed lines
+  removed), cropped tight, recognised, and decoded over blank and the
+  digits only, each digit's class summing the characters a handwritten one
+  is read as ($`4 \leftarrow \{4, u, h, y, q, +\}`$...). Its confidence
+  $`\kappa`$ is the best frame's digit probability among the frames that
+  hold something, $`\max_t P(\text{digit}_t) / (1 - P(\text{blank}_t))`$;
+  it counts from $`\kappa \ge 0.5`$ (94 % right there, 98 % from 0.9).
+- $`f`$, **the box as the free OCR read it**: a list word (a token alike
+  at least 0.7 by sequence matching, whole or as its start or end) or a
+  digit in the label's line or right of it.
+- $`s`$, **the answer's first line as a marker**, from the left margin:
+  «Problema 3», «Ejercicio 2», «3)», «③», a list word; never «Tema N».
+  *Explicit* when a word or «Problema/Ejercicio N».
+- $`l`$, **the first three lines read loosely** (a leading digit or word).
+
+The log-evidence for item $`i`$ on front $`t`$:
+
+```math
+e_t(i) = 4\kappa\,[c = i] + 4\,[f = i] + 3.5\,[s = i] + 1.5\,[l = i]
+```
+
+(`problems.evidence`, `WEIGHTS`; fitted on the test stacks, each held out
+in turn.)
+
+### 8.2 The block model
+
+Students answer each problem on its own sheets, in any order. The hidden
+state at front $`t`$ is $`(a_t, S_t)`$: its problem and the problems seen
+so far in the exam. From one front to the next:
+
+```math
+P\big((a,S) \to (b,S')\big) = \begin{cases} 0.35 & b = a \text{ (it continues)} \\ 0.57 & b \notin S,\ b \text{ the next unseen item after } a \\ 0.06/(k-1) & b \notin S \text{ otherwise } (k \text{ unseen items}) \\ 0.02 & b \in S,\ b \ne a \text{ (one comes back)} \end{cases}
+```
+
+with $`S' = S \cup \{b\}`$; the first front starts on $`i_1`$ with 0.57,
+on any other with 0.06. Forward-backward over these states, with
+$`e_t`$ as the emission, gives each front's probability per item
+$`P(a_t = i \mid e_{1..T})`$ (states 12 nats under a front's best are
+dropped). A "continue" of 0.25 fitted better on two stacks but made the
+third's continuation sheets confidently wrong. (`problems.posteriors`,
+`CONTINUE`, `NEXT_NEW`, `OTHER_NEW`, `BACK`)
+
+### 8.3 Sure or a look
+
+A front's problem is $`\arg\max_i P(a_t = i)`$. It needs a look
+(`problems.doubt`) when nothing was read on it at all, however likely the
+guess; when the box ($`c`$, else $`f`$) and $`s`$ read different items
+(unless that's two problems, below); or when $`\max_i P(a_t = i) < 0.9`$
+(`SURE`). *Measured* (three stacks, 397 fronts labelled by eye): 283 sure,
+none wrong; 29 % to look at (23 % to 35 % by stack, depending mostly on
+whether the students fill the box).
+
+**Two problems on one sheet** (`problems.two_problems`): the box reads
+$`b`$ and an explicit $`s \ne b`$ -- the short one answered at the top of
+the other's sheet. The sheet goes to both; the next sheet continues the
+last.
+
+### 8.4 The statement's pages without the originals
+
+With $`(u_k^{(j)}, d_k^{(j)})`$ the whole-page looks (§1.2) of exam
+$`k`$'s $`j`$-th front, upright and turned: position $`j`$ is the
+statement's while at least 80 % of the exams still in line have
+
+```math
+\max\big(u_k^{(j)}\cdot m_j,\ d_k^{(j)}\cdot m_j\big) \ge 0.85, \qquad m_j = \frac{\mathrm{med}_k\, (\text{each front the way up nearer the first exam's}) - \overline{\mathrm{med}}}{\lVert\cdot\rVert}
+```
+
+An exam out of line at $`j`$ stops there. On the test stacks: exactly the
+pages the originals' print gives, wherever the statement is at the exam's
+start. (`problems.statement_fronts`)
+
+## 9. Constants at a glance
 
 | Constant | Value | Where | Role |
 |---|---|---|---|
@@ -591,6 +676,11 @@ n \ge 2\tilde n \quad\text{or}\quad n \le \tilde n / 2
 | `LOOK_DPI` | 50 | `boundary_detector` | the whole page rendered for its look |
 | `SAME_TEMPLATE` | 0.5 | `boundary_detector` | two originals' headers alike: both exam models |
 | `LOOSE_SHEET_SHARE` | 0.8 | `boundary_detector` | formula sheet among the originals |
+| `WEIGHTS` | 4, 4, 3.5, 1.5 | `problems` | evidence from the box crop (× confidence), the free box, the strict and the loose answer start |
+| `CROP_CONFIDENCE` | 0.5 | `problems` | a digit from the box crop counts |
+| `CONTINUE` / `NEXT_NEW` / `OTHER_NEW` / `BACK` | 0.35 / 0.57 / 0.06 / 0.02 | `problems` | how problems follow each other |
+| `SURE` | 0.9 | `problems` | a sheet's problem without a look |
+| `STATEMENT_SIMILARITY` / `STATEMENT_SHARE` | 0.85 / 0.8 | `problems` | the statement's pages by look |
 | `LABEL_SHARE` | 0.8 | `model_words` | a word on this share of covers is a label |
 | `SCREEN` / `COVERAGE` / `SAME_PRINT` | 0.4 / 0.6 / 0.01 | `originals` | page matching |
 | `TEMPLATE_SHARE` | 0.25 | `name_reader` | printed if in this share of exams |

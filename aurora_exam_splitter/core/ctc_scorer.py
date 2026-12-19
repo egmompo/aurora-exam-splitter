@@ -52,6 +52,7 @@ class CtcLineScorer:
         outputs = self._session.get_outputs()[0].shape[-1]
         # PaddleOCR CTC classes: blank first; some models add a space last.
         classes = ["<blank>", *characters] + [" "] * (outputs - len(characters) - 1)
+        self.classes = classes  # the recogniser's output classes, blank first (core/problems.py decodes digits)
         self._letters = np.zeros((len(LETTERS), len(classes)), dtype=np.float32)
         for k, c in enumerate(classes):
             base = unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode().lower()
@@ -74,6 +75,18 @@ class CtcLineScorer:
             result[i] = _spot(probs[k], self._letters, idx, lengths)
             k += 1
         return result
+
+    def band(self, page: int) -> np.ndarray:
+        """The page's header band, as detection read it."""
+        return self._page_image(page)
+
+    def crop(self, imagen, box) -> np.ndarray | None:
+        """A box (page fractions) of a band from `band()`, with a margin."""
+        return self._crop(imagen, box)
+
+    def probabilities(self, crops: list[np.ndarray]) -> list[np.ndarray]:
+        """Each crop's frames x classes probabilities (classes: `classes`)."""
+        return self._recognise(crops)
 
     def _crop(self, imagen, box):
         alto, ancho = imagen.shape[:2]

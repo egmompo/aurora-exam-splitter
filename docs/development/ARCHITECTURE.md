@@ -122,7 +122,8 @@ have the details.
 | `cover_look.py` | covers by look: whole-page ink grid vs. the reference covers (cosine: page 1's or the originals' lookalikes, then the covers' median) | page pixels | similarity per page, covers, `kind()` |
 | `model_words.py` | each exam's model from the words printed on its cover (label + next word, names, «Otro», built-in "Modelo X"); pages with a word | OCR lines per page, covers, words | `ModelReading` per cover, or `{}` with fewer than two models |
 | `boundary_detector.py` | where each exam starts: `cover_look` (with a reference look per original, and per model word whose pages look different); turns upside-down covers and swaps face-down statement sheets; keeps every page's OCR lines; builds the OCR engine (spinning off) | `PdfSource`, model words, originals (reference cover) | split pages, `page_lines`, `cover_scores`, `method`, `upside_down`, `face_down` |
-| `ctc_scorer.py` | scores name parts against a handwriting line with the recogniser's own probabilities | line crops, name parts | scores |
+| `ctc_scorer.py` | scores name parts against a handwriting line with the recogniser's own probabilities; a crop's per-character probabilities for `problems.py` | line crops, name parts | scores, probabilities |
+| `problems.py` | splitting by problem (not wired into the app yet): the problem list («1-5, bonus»), each answer sheet's readings (the «Problema:» box from its own crop and as OCR read it, the answer's first line), the block model per exam (forward-backward: a sheet continues its problem or starts one not seen yet), why a sheet needs a look (`doubt`), two problems on one sheet, the statement's pages by look | OCR lines per page, a `CtcLineScorer`, the list; whole-page looks | `FrontReading` per sheet, probabilities per problem |
 | `name_reader.py` | reads handwritten names: proposal (Hungarian), probabilities (Sinkhorn), doubtful picks, suggestions; with the course table's groups, the group written in the "Grupo" field as extra evidence | OCR lines, roster, a `CtcLineScorer`, optional groups | `Proposal`, probabilities |
 | `split_plan.py` | the plan: splits + who each exam belongs to; manual edits; warnings; page-count outliers; `NoReading`, the proposer with no names (no Moodle table) | splits, roster, Moodle map, a proposer | assignments, unassigned splits, warnings, stats |
 | `originals.py` | each scanned page matched to the page of the exam's originals it was printed from (cheap grid screen, then registration and coverage): each exam's model, unused originals | original pages' darkness, a page's darkness | `PageMatch`, models per exam |
@@ -291,6 +292,7 @@ flowchart LR
     core_name_zone["name_zone"]
     core_originals["originals"]
     core_pdf_source["pdf_source"]
+    core_problems["problems"]
     core_roster["roster"]
     core_split_plan["split_plan"]
     core_spreadsheet["spreadsheet"]
@@ -309,6 +311,8 @@ flowchart LR
   core_name_reader --> core_split_plan
   core_originals --> core_blank_pages
   core_pdf_source --> core_blank_pages
+  core_problems --> core_boundary_detector
+  core_problems --> core_ctc_scorer
   core_roster --> core_groups
   core_split_plan --> core_roster
   launcher --> medida_hilos
@@ -563,6 +567,7 @@ hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
 | how splits are found | `boundary_detector.py`, `cover_look.py`; a new criterion = a new `ExamBoundaryDetector` |
 | how names are read or scored | `name_reader.py`, `ctc_scorer.py`; the likelihood tables there were learned on real stacks |
 | how each exam's model is told | `model_words.py` (the words), `originals.py` (the originals), `web/modelos.py` (which wins, the choices) |
+| how each answer sheet's problem is read and decided | `problems.py`: the readings, `WEIGHTS`, the transitions, `SURE` (fitted on real stacks) |
 | what the Moodle tables make | `AppState.salida` (`web/state.py`), `/api/confirmar`, `exporter.py` |
 | what an edit to splits or students does | `split_plan.py` (no I/O: unit-test it directly) |
 | blank-page detection | `blank_pages.py` (its thresholds were measured on real stacks) |

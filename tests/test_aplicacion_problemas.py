@@ -100,6 +100,13 @@ def test_two_problems_on_one_sheet(state):
     assert problemas.decidir(state)["paginas"][6] == ["Enunciado"]
 
 
+def test_a_sheets_pills_all_removed_leave_it_without_a_problem(state):
+    datos = problemas.elegir(state, 2, [])
+    hoja = _hojas(datos, 0)[0]
+    assert hoja["problemas"] == [] and hoja["duda"] == "sin problema" and hoja["elegido"] is True
+    assert problemas.decidir(state)["paginas"][2] == []  # to «-otros.pdf» on export
+
+
 def test_only_answer_sheets_take_a_problem(state):
     for pagina in (0, 3, 99, "2", None):
         with pytest.raises(Rechazo):

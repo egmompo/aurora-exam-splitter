@@ -112,8 +112,11 @@ def decidir(state: AppState) -> dict:
                 propuestos = ()  # no guess: the likeliest still lead its «Asignar a…»
             else:
                 propuestos = (items[int(q.argmax())],)
+            elegido = p in state.problemas_elegidos  # the user's, even none (its pills all removed)
             elegidos = tuple(x for x in state.problemas_elegidos.get(p, ()) if x in destinos_validos)
-            if elegidos:
+            if elegido and not elegidos:
+                propuestos, duda = (), "sin problema"
+            elif elegidos:
                 duda = None
             elif p in state.problemas_confirmados and propuestos:
                 duda = None
@@ -126,7 +129,7 @@ def decidir(state: AppState) -> dict:
             hojas.append({
                 "pagina": p,
                 "problemas": list(elegidos or propuestos),
-                "elegido": bool(elegidos),
+                "elegido": elegido,
                 "duda": duda,
                 "sugeridos": [[items[i], round(float(q[i]) * 100)] for i in orden],
                 "con_reverso": p + 1 < fin,
@@ -180,15 +183,16 @@ def _hoja(state: AppState, pagina: object) -> int:
 
 
 def elegir(state: AppState, pagina: object, elegidos: object) -> dict:
-    """A sheet's problem(s), chosen in its «Asignar a…» box: one, or two
-    on one sheet (in the order written); «Enunciado» -- a statement page
-    without the originals, not recognised as one --; or «Otros» (a draft:
-    no problem's, to «-otros.pdf»)."""
+    """A sheet's problem(s), chosen in its «Asignar a…» box or by dragging a
+    pill onto it: one, or two on one sheet (in the order written);
+    «Enunciado» -- a statement page without the originals, not recognised
+    as one --; «Otros» (a draft: no problem's, to «-otros.pdf»); or none
+    (its pills removed: «Sin problema»)."""
     _con_problemas(state)
     with state.lock:
         p = _hoja(state, pagina)
         validos = {*lista(state), ENUNCIADO, OTROS}
-        if (not isinstance(elegidos, list) or not 1 <= len(elegidos) <= 2 or len(set(elegidos)) != len(elegidos)
+        if (not isinstance(elegidos, list) or len(elegidos) > 2 or len(set(elegidos)) != len(elegidos)
                 or any(x not in validos for x in elegidos)
                 or (len(elegidos) > 1 and ({ENUNCIADO, OTROS} & set(elegidos)))):
             raise Rechazo("Elige uno o dos problemas de la lista.")

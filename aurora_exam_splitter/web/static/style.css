@@ -3355,7 +3355,12 @@ body.flotantes-junto .btn-ayuda-flotante {
   font-size: var(--texto-pequeno);
 }
 
-/* Fewer exams than all have it: neutral, not a warning (a student may skip one). */
+/* Every exam has it: green, fine; fewer: neutral, not a warning (a
+   student may skip one). */
+.chip-problema.completo {
+  background: var(--color-exito-fondo);
+}
+
 .chip-problema.incompleto {
   background: var(--color-secundario-fondo);
 }
@@ -3441,15 +3446,66 @@ body.flotantes-junto .btn-ayuda-flotante {
 }
 
 /* The problem(s) the sheet goes to: blue pills inside the picture, bottom
-   left, like the splits screen's «Corte» -- blue even on an amber card. */
+   right, like the splits screen's «Corte» -- blue even on an amber card. */
 .pastillas-problema {
   position: absolute;
   bottom: 0.4rem;
-  left: 0.4rem;
+  right: 0.4rem;
   z-index: 2;
   display: flex;
   gap: 0.3rem;
   pointer-events: none;
+}
+
+/* A card's pill: a button whose × shows on hover or keyboard focus. */
+.pastilla-problema.quitable {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  border: none;
+  pointer-events: auto;
+  cursor: default;
+}
+
+.quitar-pastilla {
+  display: none;
+  width: 1rem;
+  height: 1rem;
+  cursor: pointer;
+}
+
+.quitar-pastilla svg {
+  width: 100%;
+  height: 100%;
+}
+
+.pastilla-problema.quitable:hover .quitar-pastilla,
+.pastilla-problema.quitable:focus-visible .quitar-pastilla {
+  display: inline-flex;
+}
+
+/* Each exam's row: every problem of the list, to drag onto a sheet --
+   found ones blue, missing ones outlined in red on white. */
+.pastillas-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.pastillas-fila .pastilla-problema {
+  cursor: grab;
+}
+
+.pastilla-problema.falta {
+  background: var(--color-superficie);
+  color: var(--color-error);
+  box-shadow: inset 0 0 0 1.5px var(--color-error);
+}
+
+/* A pill dragged over a sheet: where it will land. */
+.tarjeta-problema.arrastre-encima {
+  outline: 2px dashed var(--color-primario);
+  outline-offset: 2px;
 }
 
 .pastilla-problema {

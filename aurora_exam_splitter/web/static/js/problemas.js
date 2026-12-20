@@ -237,12 +237,32 @@ async function elegirProblemas(pagina, eleccion) {
   try {
     const respuesta = await pedir("/api/problemas/elegir", { pagina, problemas: eleccion });
     estado.problemas = respuesta;
-    mostrarDeshacer(`La ${referenciaPagina(pagina)}: ${texto(eleccion)}.`, respuesta.deshacer, recargar);
+    const que = eleccion.length ? `: ${texto(eleccion)}` : ", sin problema";
+    mostrarDeshacer(`${mayusculaInicial(referenciaPagina(pagina))}${que}.`, respuesta.deshacer, recargar);
   } catch (error) {
     avisar(error.message);
   }
   renderizarProblemas();
 }
+
+// The × on a sheet's pill: that problem off the sheet (none left: «Sin problema»).
+function quitarProblema(hoja, item) {
+  elegirProblemas(hoja.pagina, hoja.problemas.filter((x) => x !== item));
+}
+
+// A row's pill dropped on a sheet: that problem added (a sheet holds two at
+// most; «Enunciado», «Otras hojas» or nothing are replaced).
+function anadirProblema(hoja, item) {
+  const actuales = hoja.problemas.filter((x) => x !== ENUNCIADO && x !== OTROS);
+  if (actuales.includes(item)) return;
+  if (actuales.length >= 2) {
+    avisar("Una hoja tiene como mucho dos problemas: quita uno con su ×.");
+    return;
+  }
+  elegirProblemas(hoja.pagina, [...actuales, item]);
+}
+
+const TIPO_ARRASTRE = "application/x-aurora-problema";
 
 async function confirmarHoja(pagina, actuales) {
   try {
@@ -319,7 +339,7 @@ function pintarLista() {
   contenedor.replaceChildren(
     ...lista.map((item) => {
       const chip = document.createElement("span");
-      chip.className = "chip-problema" + (cuentas[item] < total ? " incompleto" : "");
+      chip.className = "chip-problema" + (cuentas[item] < total ? " incompleto" : " completo");
       chip.title = `${cuentas[item]} de ${total} exámenes lo tienen`;
       const nombre = document.createElement("strong");
       nombre.textContent = nombreProblema(item);
@@ -392,24 +412,37 @@ function actualizarFila(fila, inicio) {
   fila.dataset.inicio = inicio;
   fijarClases(fila, `fila-examen-problemas${examen.hojas.some((h) => h.duda) ? " con-aviso" : ""}`);
   const [cabecera, hojas] = fila.children;
-  fijarContenido(cabecera, JSON.stringify([examen.enunciado, examen.faltan, alumnoDe(inicio)]), () => {
+  fijarContenido(cabecera, JSON.stringify([examen.enunciado, examen.faltan, alumnoDe(inicio), estado.problemas.lista]), () => {
     const titulo = document.createElement("p");
     titulo.className = "titulo-examen-problemas";
     const alumno = alumnoDe(inicio);
     titulo.textContent = `${mayusculaInicial(referenciaPagina(inicio))}${alumno ? ` · ${alumno}` : ""}`;
-    const partes = [titulo];
+    // Every problem of the list: found ones blue, missing ones outlined in
+    // red; dragged onto a sheet, a pill adds its problem there.
+    const pastillas = document.createElement("div");
+    pastillas.className = "pastillas-fila";
+    pastillas.replaceChildren(
+      ...estado.problemas.lista.map((item) => {
+        const falta = examen.faltan.includes(item);
+        const p = document.createElement("span");
+        p.className = "pastilla-problema" + (falta ? " falta" : "");
+        p.textContent = nombreProblema(item);
+        p.draggable = true;
+        p.title = `${falta ? "Falta en este examen. " : ""}Arrástralo a una hoja para añadírselo`;
+        p.addEventListener("dragstart", (ev) => {
+          ev.dataTransfer.setData(TIPO_ARRASTRE, item);
+          ev.dataTransfer.effectAllowed = "copy";
+        });
+        return p;
+      }),
+    );
+    const partes = [titulo, pastillas];
     const porDestino = new Map();
     examen.enunciado.forEach((e) => porDestino.set(e.destino, (porDestino.get(e.destino) || 0) + 1));
     const resumen = document.createElement("p");
     resumen.className = "resumen-examen-problemas";
     resumen.textContent = [...porDestino].map(([d, n]) => `${d === ENUNCIADO ? "Enunciado" : nombreProblema(d)}: ${n} ${n === 1 ? "hoja" : "hojas"}`).join(" · ");
-    if (examen.faltan.length) {
-      const falta = document.createElement("span");
-      falta.className = "faltan-problemas";
-      falta.textContent = `${resumen.textContent ? " · " : ""}${examen.faltan.length === 1 ? "Falta" : "Faltan"}: ${examen.faltan.map(nombreProblema).join(", ")}`;
-      resumen.appendChild(falta);
-    }
-    partes.push(resumen);
+    if (resumen.textContent) partes.push(resumen);
     return partes;
   });
   reconciliar(hojas, examen.hojas.map((h) => String(h.pagina)), crearTarjeta, (tarjeta, clave) =>
@@ -424,12 +457,33 @@ function crearTarjeta() {
     el.className = parte;
     tarjeta.appendChild(el);
   }
+  // A row's pill dropped here. Both dragenter and dragover cancelled:
+  // Firefox only takes a drop where the drag was accepted on entering.
+  const acepta = (ev) => {
+    if (!ev.dataTransfer.types.includes(TIPO_ARRASTRE)) return;
+    ev.preventDefault();
+    ev.dataTransfer.dropEffect = "copy";
+    tarjeta.classList.add("arrastre-encima");
+  };
+  tarjeta.addEventListener("dragenter", acepta);
+  tarjeta.addEventListener("dragover", acepta);
+  tarjeta.addEventListener("dragleave", (ev) => {
+    if (!tarjeta.contains(ev.relatedTarget)) tarjeta.classList.remove("arrastre-encima");
+  });
+  tarjeta.addEventListener("drop", (ev) => {
+    tarjeta.classList.remove("arrastre-encima");
+    const item = ev.dataTransfer.getData(TIPO_ARRASTRE);
+    if (!item || !tarjeta._hoja) return;
+    ev.preventDefault();
+    anadirProblema(tarjeta._hoja, item);
+  });
   return tarjeta;
 }
 
 function actualizarTarjeta(tarjeta, inicio, hoja) {
   fijarClases(tarjeta, `miniatura tarjeta-problema${hoja.duda ? ` ${CLASE_DUDA[hoja.duda]}` : ""}`);
   tarjeta.dataset.pagina = hoja.pagina;
+  tarjeta._hoja = hoja; // its drop reads the sheet as it is now
   const [marco, cuerpo, hueco] = tarjeta.children;
   fijarContenido(marco, JSON.stringify([hoja.pagina, hoja.problemas, estado.generacion]), () => {
     const vista = document.createElement("div");
@@ -442,9 +496,28 @@ function actualizarTarjeta(tarjeta, inicio, hoja) {
     pastillas.className = "pastillas-problema";
     pastillas.replaceChildren(
       ...hoja.problemas.map((x) => {
-        const p = document.createElement("span");
-        p.className = "pastilla-problema";
-        p.textContent = nombreProblema(x);
+        // The problem, and a × on hover or keyboard focus that takes it off.
+        const p = document.createElement("button");
+        p.type = "button";
+        p.className = "pastilla-problema quitable";
+        p.setAttribute("aria-label", `Quitar ${nombreProblema(x)} de esta hoja`);
+        const nombre = document.createElement("span");
+        nombre.textContent = nombreProblema(x);
+        const quitar = document.createElement("span");
+        quitar.className = "quitar-pastilla";
+        quitar.innerHTML = icono("cerrar", "");
+        quitar.title = `Quitar ${nombreProblema(x)} de esta hoja`;
+        quitar.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          quitarProblema(tarjeta._hoja, x);
+        });
+        p.addEventListener("keydown", (ev) => {
+          if (ev.key === "Enter" || ev.key === " " || ev.key === "Delete" || ev.key === "Backspace") {
+            ev.preventDefault();
+            quitarProblema(tarjeta._hoja, x);
+          }
+        });
+        p.append(nombre, quitar);
         return p;
       }),
     );

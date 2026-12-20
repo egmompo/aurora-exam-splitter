@@ -593,13 +593,19 @@ statement) is read; its back follows it.
 Four readings per front, each a list item or nothing:
 
 - $`c`$, **the box from its own crop**: the handwriting right of the
-  printed «Problema:» (dark or coloured ink; the box's long printed lines
-  removed), cropped tight, recognised, and decoded over blank and the
-  digits only, each digit's class summing the characters a handwritten one
-  is read as ($`4 \leftarrow \{4, u, h, y, q, +\}`$...). Its confidence
-  $`\kappa`$ is the best frame's digit probability among the frames that
-  hold something, $`\max_t P(\text{digit}_t) / (1 - P(\text{blank}_t))`$;
-  it counts from $`\kappa \ge 0.5`$ (94 % right there, 98 % from 0.9).
+  printed «Problema:» (dark or coloured ink, marks at least 12 % of the
+  crop's height; the box's long printed lines removed), cropped tight and
+  recognised. Each frame's probabilities are regrouped into the symbols'
+  own space -- blank, each digit with the characters a handwritten one is
+  read as ($`4 \leftarrow \{4, u, h, y, q, +\}`$...), each letter with its
+  cases and accents, anything else -- and normalised. Then **each list
+  item is scored against the whole crop**, like a name against a line but
+  anchored: its best CTC path (blanks around and between its symbols,
+  nothing else) against the free best path, per symbol,
+  $`c_i = 100\, e^{(\log P_{\text{item } i} - \log P_{\text{free}})/|i|} \in [0, 100]`$.
+  Anchored, because spotting an item anywhere let one vertical stroke make
+  a «1». The crop counts as *read* when its best item scores at least 80
+  and 10 above the next.
 - $`f`$, **the box as the free OCR read it**: a list word (a token alike
   at least 0.7 by sequence matching, whole or as its start or end) or a
   digit in the label's line or right of it.
@@ -611,7 +617,7 @@ Four readings per front, each a list item or nothing:
 The log-evidence for item $`i`$ on front $`t`$:
 
 ```math
-e_t(i) = 4\kappa\,[c = i] + 4\,[f = i] + 3.5\,[s = i] + 1.5\,[l = i]
+e_t(i) = 4\,\frac{c_i - \max_j c_j}{100} + 4\,[f = i] + 3.5\,[s = i] + 1.5\,[l = i]
 ```
 
 (`problems.evidence`, `WEIGHTS`; fitted on the test stacks, each held out
@@ -637,13 +643,16 @@ third's continuation sheets confidently wrong. (`problems.posteriors`,
 
 ### 8.3 Sure or a look
 
-A front's problem is $`\arg\max_i P(a_t = i)`$. It needs a look
-(`problems.doubt`) when nothing was read on it at all, however likely the
-guess; when the box ($`c`$, else $`f`$) and $`s`$ read different items
-(unless that's two problems, below); or when $`\max_i P(a_t = i) < 0.9`$
-(`SURE`). *Measured* (three stacks, 397 fronts labelled by eye): 283 sure,
-none wrong; 29 % to look at (23 % to 35 % by stack, depending mostly on
-whether the students fill the box).
+A front's problem is $`\arg\max_i P(a_t = i)`$ (`problems.doubt`):
+- **no problem at all** («Sin problema»: its pages go to the `-otros` file)
+  when nothing was read on it (no ink in the box, nothing in the text) or
+  $`\max_i P(a_t = i) < 0.6`$ (`GUESS_MIN`): there, the guesses were right
+  36 % of the time (from 0.6, 72 %; with nothing read, 1 in 8);
+- a look when the box ($`c`$ read, else $`f`$) and $`s`$ read different
+  items (unless that's two problems, below), or under 0.9 (`SURE`);
+- sure otherwise. *Measured* (three stacks, 397 fronts labelled by eye):
+  297 sure, none wrong; 25 % to look at, depending mostly on whether the
+  students fill the box.
 
 **Two problems on one sheet** (`problems.two_problems`): the box reads
 $`b`$ and an explicit $`s \ne b`$ -- the short one answered at the top of
@@ -676,8 +685,10 @@ start. (`problems.statement_fronts`)
 | `LOOK_DPI` | 50 | `boundary_detector` | the whole page rendered for its look |
 | `SAME_TEMPLATE` | 0.5 | `boundary_detector` | two originals' headers alike: both exam models |
 | `LOOSE_SHEET_SHARE` | 0.8 | `boundary_detector` | formula sheet among the originals |
-| `WEIGHTS` | 4, 4, 3.5, 1.5 | `problems` | evidence from the box crop (× confidence), the free box, the strict and the loose answer start |
-| `CROP_CONFIDENCE` | 0.5 | `problems` | a digit from the box crop counts |
+| `WEIGHTS` | 4, 4, 3.5, 1.5 | `problems` | evidence from the box crop (each item's score against the best), the free box, the strict and the loose answer start |
+| `CROP_READ` / `CROP_MARGIN` | 80 / 10 | `problems` | the box crop counts as read |
+| `INK_MIN_HEIGHT` | 0.12 | `problems` | a mark in the box crop counts as handwriting |
+| `GUESS_MIN` | 0.6 | `problems` | under it, no problem proposed («Sin problema») |
 | `CONTINUE` / `NEXT_NEW` / `OTHER_NEW` / `BACK` | 0.35 / 0.57 / 0.06 / 0.02 | `problems` | how problems follow each other |
 | `SURE` | 0.9 | `problems` | a sheet's problem without a look |
 | `STATEMENT_SIMILARITY` / `STATEMENT_SHARE` | 0.85 / 0.8 | `problems` | the statement's pages by look |

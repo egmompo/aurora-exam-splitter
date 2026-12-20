@@ -197,6 +197,7 @@ def distribuir(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con
 
 
 ENUNCIADO = "Enunciado"  # the statement's own file, with splitting by problem
+OTROS = "Otros"  # sheets that are no problem's (drafts...), or still without one: «-otros.pdf», never lost
 
 
 def por_problemas(zip_: Zip, destinos: dict[int, tuple[str, ...]], orden: Sequence[str],
@@ -207,14 +208,14 @@ def por_problemas(zip_: Zip, destinos: dict[int, tuple[str, ...]], orden: Sequen
     folder, and Moodle's import, are unchanged (different names in one
     folder add up). `destinos`: each front page's problem(s)
     (web/aplicacion/problemas.decidir); its back goes with it, and a sheet
-    with two goes into both. In `orden` (the statement first, then the
-    list); a problem whose pages were all removed in the cleaning makes no
-    file."""
+    with two goes into both; a sheet with none goes to «-otros.pdf». In
+    `orden` (the statement first, then the list, then OTROS); a problem
+    whose pages were all removed in the cleaning makes no file."""
     archivos = []
     for a in zip_.archivos:
         frentes = range(a.inicio, a.fin, 2)
         for destino in orden:
-            paginas = tuple(p for f in frentes if destino in destinos.get(f, ())
+            paginas = tuple(p for f in frentes if destino in (destinos.get(f) or (OTROS,))
                             for p in (f, f + 1) if p < a.fin)
             if not any(p not in quitadas for p in paginas):
                 continue

@@ -8,7 +8,8 @@ import pytest
 from aurora_exam_splitter.core.boundary_detector import OcrLine
 from aurora_exam_splitter.core.problems import (
     SURE,
-    DigitDecoder,
+    SYMBOLS,
+    BoxReader,
     FrontReading,
     ProblemListError,
     doubt,
@@ -135,26 +136,44 @@ def test_ink_crop_keeps_the_handwriting_and_drops_the_printed_box():
     assert ink_crop(vacia) is None
 
 
-def test_the_digit_decoder_groups_look_alike_letters():
-    clases = ["<blank>", "u", "4", "1", "l", "x"]
-    decodificador = DigitDecoder(clases)
+def test_each_item_is_scored_against_the_whole_box():
+    """Like a name against a line: «4» with its look-alikes (a handwritten 4
+    read as «u»), «bonus» letter by letter -- and the whole box must read
+    as the item (one stroke isn't a «1»)."""
+    from aurora_exam_splitter.core.problems import item_scores
 
-    def marcos(*filas):
-        return np.array(filas, dtype=np.float32)
+    clases = ["<blank>", "u", "4", "1", "l", "b", "o", "n", "s", "x"]
+    lector = BoxReader(clases)
 
-    blanco = [0.97, 0, 0, 0, 0, 0.03]
-    u = [0.3, 0.6, 0.05, 0, 0, 0.05]  # unsure anything's there, sure it's a «u»: a 4
-    assert decodificador.decode(marcos(blanco, u, blanco)) == (["4"], pytest.approx(0.65 / 0.7, abs=0.01))
-    assert decodificador.decode(marcos(blanco, blanco))[0] == []
-    dos = decodificador.decode(marcos(u, blanco, [0.1, 0, 0, 0.5, 0.4, 0]))
-    assert dos[0] == ["4", "1"]
+    def marcos(*letras):
+        filas = []
+        for c in letras:
+            f = np.full(len(clases), 0.01, dtype=np.float32)
+            f[clases.index(c)] = 0.9
+            filas.append(f / f.sum())
+        return lector.symbols(np.array(filas))
+
+    items = ["1", "4", "bonus"]
+    cuatro = item_scores(marcos("<blank>", "u", "<blank>"), items)
+    assert cuatro[1] > 90 and cuatro[0] < 50 and cuatro[2] < 50
+    bonus = item_scores(marcos("<blank>", "b", "o", "n", "u", "s", "<blank>"), items)
+    assert bonus[2] > 90 and bonus[1] < 50 and bonus[0] < 50
+    # a «1» stroke beside a «4»: the whole box isn't a 1
+    assert item_scores(marcos("l", "<blank>", "4", "<blank>"), items)[0] < 50
+
+
+def _box(item, items=None, confianza=0.95):
+    """A box crop's scores as if `item` were written clearly: 100 for it,
+    100 x (1 - confianza) for the others."""
+    items = items or ITEMS
+    return tuple(100.0 if x == item else 100 * (1 - confianza) for x in items)
 
 
 # --- the model ---
 
 
 def _lectura(caja=None, estricto=None, explicito=False, suelto=None, confianza=0.95, libre=None):
-    return FrontReading(crop=caja, crop_confidence=confianza if caja else 0.0, free_box=libre,
+    return FrontReading(crop=caja, crop_scores=_box(caja, confianza=confianza) if caja else None, free_box=libre,
                         strict_start=estricto, explicit_start=explicito, loose_start=suelto)
 
 
@@ -181,10 +200,10 @@ def test_one_reading_alone_out_of_order_is_a_look():
     assert any(duda == "poco seguro" for _, _, duda in resultado)
 
 
-def test_a_front_with_nothing_read_is_never_sure_however_likely():
+def test_a_front_with_nothing_read_gets_no_problem_however_likely():
     resultado = _post(_lectura(caja="1", libre="1"), _lectura(), _lectura(caja="3", libre="3"))
     assert resultado[1][0] == "2"  # between 1 and 3: the next one, likeliest...
-    assert resultado[1][1] >= SURE and resultado[1][2] == "sin leer"  # ...however likely, a look
+    assert resultado[1][1] >= SURE and resultado[1][2] == "sin problema"  # ...yet no guess: right 1 in 8
     assert resultado[0][2] is None and resultado[2][2] is None
 
 
@@ -220,7 +239,7 @@ def test_many_problems_stay_fast():
     import time
 
     items = [str(i) for i in range(1, 13)]
-    lecturas = [evidence(_lectura(caja=str(d), libre=str(d)), items)
+    lecturas = [evidence(FrontReading(str(d), _box(str(d), items), str(d), None, False, None), items)
                 for d in (1, 2, 2, 3, 5, 4, 6, 7, 8, 9, 10, 11, 12)]
     inicio = time.perf_counter()
     resultado = posteriors(lecturas)
@@ -263,7 +282,16 @@ def test_a_front_is_read_again_for_another_list_without_its_crop():
     from aurora_exam_splitter.core.problems import read_front
 
     lineas = [_linea("Problema: LUDOBONUS", 0.79, 0.03, 0.99, 0.06)]
-    assert read_front(lineas, ("1", 0.9), ["1", "2"]).box == "1"  # without the word: the crop's misread
-    assert read_front(lineas, ("1", 0.9), ["1", "2", "ludobonus"]).free_box == "ludobonus"
-    assert read_front(lineas, ("7", 0.9), ["1", "2"]).crop is None  # not in the list
-    assert read_front(lineas, ("2", 0.3), ["1", "2"]).crop is None  # too unsure
+
+    def simbolos(*letras):
+        q = np.full((len(letras), len(SYMBOLS) + 2), 0.002, dtype=np.float32)
+        for k, c in enumerate(letras):
+            q[k, 0 if c == " " else SYMBOLS.index(c) + 1] = 0.9
+        return (q / q.sum(axis=1, keepdims=True)).astype(np.float16)
+
+    uno = simbolos(" ", "1", " ")
+    assert read_front(lineas, uno, ["1", "2"]).box == "1"  # without the word: the crop's 1
+    lectura = read_front(lineas, uno, ["1", "2", "ludobonus"])
+    assert lectura.free_box == "ludobonus" and lectura.crop == "1"
+    assert read_front(lineas, uno, ["2", "3"]).crop is None  # not in the list: nothing clear
+    assert read_front(lineas, None, ["1", "2"]).crop_scores is None  # no ink

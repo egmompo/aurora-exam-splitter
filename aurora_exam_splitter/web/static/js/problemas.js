@@ -31,14 +31,15 @@ import { filtrarSoloDudoso } from "./solo-dudoso.js";
 import { abrirVisor } from "./visor.js";
 
 const ENUNCIADO = "Enunciado";
+const OTROS = "Otros"; // drafts and anything that isn't a problem's: «-otros.pdf»
 
 // A flagged sheet: what the HUD counts and the review modes keep; an
 // exam's row with one (the review modes' skip looks at the rows).
-const MARCADA_PROBLEMAS = ".problema-sin-leer, .problema-distintos, .problema-poco-seguro, .problema-dos";
+const MARCADA_PROBLEMAS = ".problema-sin-asignar, .problema-distintos, .problema-poco-seguro, .problema-dos";
 export const MARCADA_FILA_PROBLEMAS = ".con-aviso";
 
 const CLASE_DUDA = {
-  "sin leer": "problema-sin-leer",
+  "sin problema": "problema-sin-asignar",
   distintos: "problema-distintos",
   "poco seguro": "problema-poco-seguro",
   "dos problemas": "problema-dos",
@@ -46,6 +47,7 @@ const CLASE_DUDA = {
 
 // How a problem reads on a pill and in the lists: «Problema 3», a word as typed.
 function nombreProblema(item) {
+  if (item === OTROS) return "Otras hojas";
   return /^\d+$/.test(item) ? `Problema ${item}` : item;
 }
 
@@ -151,12 +153,17 @@ function construirElector({ etiqueta, marcador, actuales, sugeridos = [], conEnu
       if (suyos.length && !anadiendo) filas.push(titulo("Sugeridos"), ...suyos.map((x) => opcion(nombreProblema(x), [x], `${porcentajes.get(x)} %`)));
       const resto = otros.filter((x) => (anadiendo ? !actuales.includes(x) : !suyos.includes(x)));
       if (resto.length) filas.push(titulo(anadiendo ? "Añadir" : "Otros"), ...resto.map((x) => opcion(nombreProblema(x), [x])));
-      if (conEnunciado && !anadiendo && !actuales.includes(ENUNCIADO)) filas.push(titulo("No es una respuesta"), opcion(ENUNCIADO, [ENUNCIADO]));
-      if (permiteDos && !anadiendo && actuales.length === 1 && actuales[0] !== ENUNCIADO) {
+      if (conEnunciado && !anadiendo) {
+        const otras = [];
+        if (!actuales.includes(ENUNCIADO)) otras.push(opcion(ENUNCIADO, [ENUNCIADO]));
+        if (permiteDos && !actuales.includes(OTROS)) otras.push(opcion("Otras hojas (borrador…)", [OTROS]));
+        if (otras.length) filas.push(titulo("No es una respuesta"), ...otras);
+      }
+      if (permiteDos && !anadiendo && actuales.length === 1 && actuales[0] !== ENUNCIADO && actuales[0] !== OTROS) {
         filas.push(titulo("Dos problemas"), opcion("Añadir otro problema a esta hoja", "anadir"));
       }
     } else {
-      const encontrados = [...lista_, ...(conEnunciado && !anadiendo ? [ENUNCIADO] : [])].filter(
+      const encontrados = [...lista_, ...(conEnunciado && !anadiendo ? [ENUNCIADO, ...(permiteDos ? [OTROS] : [])] : [])].filter(
         (x) => coincide(x) && !(anadiendo && actuales.includes(x)),
       );
       filas.push(...encontrados.map((x) => opcion(nombreProblema(x), [x], porcentajes.has(x) ? `${porcentajes.get(x)} %` : "")));
@@ -195,8 +202,9 @@ function construirElector({ etiqueta, marcador, actuales, sugeridos = [], conEnu
     } else if (ev.key === "Enter" && elegibles[activo]) {
       ev.preventDefault();
       const { eleccion } = elegibles[activo];
-      if (ev.shiftKey && permiteDos && Array.isArray(eleccion) && actuales.length === 1 && eleccion[0] !== ENUNCIADO
-          && actuales[0] !== ENUNCIADO && !actuales.includes(eleccion[0])) {
+      const sola = (x) => x === ENUNCIADO || x === OTROS; // never one of two
+      if (ev.shiftKey && permiteDos && Array.isArray(eleccion) && actuales.length === 1 && !sola(eleccion[0])
+          && !sola(actuales[0]) && !actuales.includes(eleccion[0])) {
         anadiendo = true;
       }
       elegir(eleccion);
@@ -436,7 +444,7 @@ function actualizarTarjeta(tarjeta, inicio, hoja) {
       ...hoja.problemas.map((x) => {
         const p = document.createElement("span");
         p.className = "pastilla-problema";
-        p.textContent = x === ENUNCIADO ? "Enunciado" : nombreProblema(x);
+        p.textContent = nombreProblema(x);
         return p;
       }),
     );
@@ -467,19 +475,24 @@ function actualizarTarjeta(tarjeta, inicio, hoja) {
       aviso.className = "stat atipico";
       const probabilidad = hoja.sugeridos?.[0]?.[1];
       const textoAviso = {
-        "sin leer": "Problema sin leer",
+        "sin problema": "Sin problema",
         distintos: "Números distintos",
         "poco seguro": probabilidad !== undefined ? `Problema poco seguro (${probabilidad} %)` : "Problema poco seguro",
         "dos problemas": "Dos problemas en la hoja",
       }[hoja.duda];
-      const nombreIcono = { "sin leer": "zonaVacia", distintos: "pagina", "poco seguro": "pagina", "dos problemas": "paginas" }[hoja.duda];
+      const nombreIcono = { "sin problema": "zonaVacia", distintos: "pagina", "poco seguro": "pagina", "dos problemas": "paginas" }[hoja.duda];
       textoConIcono(aviso, textoAviso, nombreIcono);
       // Its explanation is keyed like its card's class (one line, every key
       // written out: the explanations' check reads them here).
       const clase = CLASE_DUDA[hoja.duda];
-      conExplicacion(aviso, clase === "problema-sin-leer" ? "problema-sin-leer" : clase === "problema-distintos" ? "problema-distintos" : clase === "problema-dos" ? "problema-dos" : "problema-poco-seguro");
-      const confirmar = botonConfirmar(`Es ${texto(hoja.problemas)}: quitar el aviso`, () => confirmarHoja(hoja.pagina, hoja.problemas));
-      partes.push(filaConConfirmar(aviso, confirmar));
+      conExplicacion(aviso, clase === "problema-sin-asignar" ? "problema-sin-asignar" : clase === "problema-distintos" ? "problema-distintos" : clase === "problema-dos" ? "problema-dos" : "problema-poco-seguro");
+      // «Confirmar» accepts Aurora's proposal: without one there's nothing to accept.
+      if (hoja.problemas.length) {
+        const confirmar = botonConfirmar(`Es ${texto(hoja.problemas)}: quitar el aviso`, () => confirmarHoja(hoja.pagina, hoja.problemas));
+        partes.push(filaConConfirmar(aviso, confirmar));
+      } else {
+        partes.push(aviso);
+      }
     }
     return partes;
   });
@@ -520,8 +533,8 @@ function actualizarHudProblemas() {
   actualizarHud({
     contador: { compacto: `${total - conAviso} de ${total}`, texto: `Hojas sin aviso: ${total - conAviso} de ${total}`, coincide: null },
     filas: [
-      { tipo: "aviso", numero: contar(PROBLEMAS.sinLeer), texto: "sin leer", selector: PROBLEMAS.sinLeer,
-        titulo: "Hojas sin número de problema legible: Aurora lo supone por las de al lado." },
+      { tipo: "aviso", numero: contar(PROBLEMAS.sinProblema), texto: "sin problema", selector: PROBLEMAS.sinProblema,
+        titulo: "Hojas sin problema: no se leyó, o lo leído no basta para proponer uno. Elige uno, u «Otras hojas»." },
       { tipo: "aviso", numero: contar(PROBLEMAS.distintos), texto: "con números distintos", selector: PROBLEMAS.distintos,
         titulo: "La casilla y el principio de la respuesta dicen problemas distintos." },
       { tipo: "aviso", numero: contar(PROBLEMAS.pocoSeguro), texto: "poco seguras", selector: PROBLEMAS.pocoSeguro,

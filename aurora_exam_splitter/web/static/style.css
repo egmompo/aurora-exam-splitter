@@ -1364,7 +1364,7 @@ details[open] > summary::before {
 .miniatura.zona-vacia,
 .miniatura.nombre-dudoso,
 .miniatura.modelo-dudoso,
-.miniatura.problema-sin-leer,
+.miniatura.problema-sin-asignar,
 .miniatura.problema-distintos,
 .miniatura.problema-poco-seguro,
 .miniatura.problema-dos,

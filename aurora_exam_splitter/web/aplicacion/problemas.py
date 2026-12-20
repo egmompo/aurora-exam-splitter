@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from ...core import problems
 from ...core.blank_pages import original_kind
 from ...core.originals import model_files
-from ..exportacion import ENUNCIADO
+from ..exportacion import ENUNCIADO, OTROS
 from ..serializers import nombre_tipo
 from ..state import AppState
 from .comun import Rechazo, con_plan, guardar_deshacer, instantanea
@@ -24,7 +24,7 @@ from .comun import Rechazo, con_plan, guardar_deshacer, instantanea
 SUGERIDOS = 3
 """Problems offered first in a sheet's «Asignar a…» box, likeliest first."""
 
-_VACIA = problems.FrontReading(None, 0.0, None, None, False, None)
+_VACIA = problems.FrontReading(None, None, None, None, False, None)
 
 
 def activo(state: AppState) -> bool:
@@ -93,7 +93,7 @@ def decidir(state: AppState) -> dict:
     items = lista(state)
     lecturas = _lecturas(state, items)
     impresas = _impresas(state)
-    destinos_validos = {ENUNCIADO, *items}
+    destinos_validos = {ENUNCIADO, OTROS, *items}
     examenes = []
     paginas: dict[int, tuple[str, ...]] = {}
     for inicio, fin in _examenes(state):
@@ -105,16 +105,22 @@ def decidir(state: AppState) -> dict:
         for p, q in zip(respuestas, post, strict=True):
             lectura = lecturas.get(p, _VACIA)
             dos = problems.two_problems(lectura)
-            propuestos = dos if dos and all(x in items for x in dos) else (items[int(q.argmax())],)
+            duda_lectura = problems.doubt(lectura, q)
+            if dos and all(x in items for x in dos):
+                propuestos: tuple[str, ...] = dos
+            elif duda_lectura == "sin problema":
+                propuestos = ()  # no guess: the likeliest still lead its «Asignar a…»
+            else:
+                propuestos = (items[int(q.argmax())],)
             elegidos = tuple(x for x in state.problemas_elegidos.get(p, ()) if x in destinos_validos)
             if elegidos:
                 duda = None
-            elif p in state.problemas_confirmados:
+            elif p in state.problemas_confirmados and propuestos:
                 duda = None
             elif len(propuestos) == 2:
                 duda = "dos problemas"
             else:
-                duda = problems.doubt(lectura, q)
+                duda = duda_lectura
             orden = sorted(range(len(items)), key=lambda i: -q[i])[:SUGERIDOS]
             tiene.update(elegidos or propuestos)
             hojas.append({
@@ -175,14 +181,16 @@ def _hoja(state: AppState, pagina: object) -> int:
 
 def elegir(state: AppState, pagina: object, elegidos: object) -> dict:
     """A sheet's problem(s), chosen in its «Asignar a…» box: one, or two
-    on one sheet (in the order written); or «Enunciado» -- a statement page
-    without the originals, not recognised as one."""
+    on one sheet (in the order written); «Enunciado» -- a statement page
+    without the originals, not recognised as one --; or «Otros» (a draft:
+    no problem's, to «-otros.pdf»)."""
     _con_problemas(state)
     with state.lock:
         p = _hoja(state, pagina)
-        validos = {*lista(state), ENUNCIADO}
+        validos = {*lista(state), ENUNCIADO, OTROS}
         if (not isinstance(elegidos, list) or not 1 <= len(elegidos) <= 2 or len(set(elegidos)) != len(elegidos)
-                or any(x not in validos for x in elegidos) or (ENUNCIADO in elegidos and len(elegidos) > 1)):
+                or any(x not in validos for x in elegidos)
+                or (len(elegidos) > 1 and ({ENUNCIADO, OTROS} & set(elegidos)))):
             raise Rechazo("Elige uno o dos problemas de la lista.")
         antes = instantanea(state)
         state.problemas_elegidos[p] = tuple(elegidos)
@@ -191,10 +199,14 @@ def elegir(state: AppState, pagina: object, elegidos: object) -> dict:
 
 
 def confirmar(state: AppState, pagina: object) -> dict:
-    """A sheet's proposal accepted as it is («Confirmar»)."""
+    """A sheet's proposal accepted as it is («Confirmar»); a sheet without
+    one has nothing to accept (it's given one, or «Otros»)."""
     _con_problemas(state)
     with state.lock:
         p = _hoja(state, pagina)
+        hoja = next(h for e in decidir(state)["examenes"] for h in e["hojas"] if h["pagina"] == p)
+        if not hoja["problemas"]:
+            raise Rechazo("Esta hoja no tiene problema: elige uno, u «Otras hojas».")
         antes = instantanea(state)
         state.problemas_confirmados.add(p)
         return {**vista(state), "deshacer": guardar_deshacer(state, antes)}

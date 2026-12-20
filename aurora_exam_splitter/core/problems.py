@@ -10,8 +10,9 @@ readings out), but ProblemReader, which renders the box crops:
   words in the expected order -- «1-5, bonus», «cuestión, 1-3».
 - **Readings per answer-sheet front** (odd pages after the statement):
   the box from its own tight crop (the handwriting found by colour or
-  darkness, the printed lines removed, decoded over the digits and the
-  letters a handwritten digit is read as); the box as the free OCR read it
+  darkness, the printed lines removed), each list item scored against it
+  like a name against a line (a digit with the letters a handwritten one
+  is read as, a word letter by letter); the box as the free OCR read it
   (a digit written against the label, a list word); the answer's first
   line as a strict marker («Problema 3», «Ejercicio 2», «3)», «③», a list
   word; never «Tema N», a part's title); the first lines read loosely.
@@ -20,15 +21,16 @@ readings out), but ProblemReader, which renders the box crops:
   the list likeliest), a problem coming back is rare -- so problems handed
   in out of order raise nothing when they're read. Forward-backward over
   (problem, problems seen) gives each front's probability per problem;
-  under SURE it's shown amber.
+  under SURE it's shown amber; under GUESS_MIN, or with nothing read, no
+  problem is proposed at all («Sin problema»: to the «-otros» file).
 - **Two problems on one sheet** (`two_problems`): the box and an explicit
   marker in the answer read different problems (the short «Cuestión»
   answered at the top of problem 1's sheet).
 - **The statement's pages without the originals** (`statement_fronts`):
   the fronts at each exam's start that look alike in nearly every exam.
 
-Measured on three test stacks (397 fronts labelled by eye): 283 fronts
-sure and none wrong; 23-35% to look at (`doubt`), depending mostly on
+Measured on three test stacks (397 fronts labelled by eye): 297 fronts
+sure and none wrong; 25% to look at (`doubt`), depending mostly on
 whether the students fill the box. Weights and transitions fitted with
 each stack held out in turn. The maths: docs/development/MATHEMATICAL_MODEL.md §8.
 """
@@ -247,6 +249,12 @@ def loose_start(lines: Sequence["OcrLine"], items: Sequence[str]) -> str | None:
 
 # --- reading the box from its own crop -------------------------------------------------
 
+INK_MIN_HEIGHT = 0.12
+"""A mark counts as handwriting from this share of the crop's height (specks
+go by area): at 0.2 small digits (18-21 px) were dropped -- on one test
+stack, ink found in 137 boxes instead of 125."""
+
+
 def ink_crop(crop: np.ndarray) -> np.ndarray | None:
     """The handwriting in a box crop (RGB), cropped tight with a margin on a
     white background: the printed box's lines (long rows and columns of
@@ -261,7 +269,7 @@ def ink_crop(crop: np.ndarray) -> np.ndarray | None:
     tinta[:, tinta.mean(axis=0) > 0.5] = False
     n, etiquetas, stats, _ = cv2.connectedComponentsWithStats(tinta.astype(np.uint8), connectivity=8)
     trazos = [i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] >= 25
-              and stats[i, cv2.CC_STAT_HEIGHT] >= 0.2 * crop.shape[0]
+              and stats[i, cv2.CC_STAT_HEIGHT] >= INK_MIN_HEIGHT * crop.shape[0]
               and stats[i, cv2.CC_STAT_WIDTH] < 0.9 * crop.shape[1]]
     if not trazos:
         return None
@@ -277,42 +285,86 @@ def ink_crop(crop: np.ndarray) -> np.ndarray | None:
     return cv2.copyMakeBorder(trozo, m, m, m * 2, m * 2, cv2.BORDER_CONSTANT, value=(255, 255, 255))
 
 
-# Each digit with the characters a handwritten one is often recognised as.
-_LOOKALIKES_CROP = {1: "1lI|i!/]AtT^", 2: "2zZ", 3: "3", 4: "4uhyq+", 5: "5Ss", 6: "6b", 7: "7", 8: "8B", 9: "9g"}
+# Each digit with the characters a handwritten one is often recognised as
+# (the recogniser isn't told it's a number: like a letter's case and accents
+# for a name).
+_LOOKALIKES = {1: "1lI|i!/]AtT^", 2: "2zZ", 3: "3", 4: "4uhyq+", 5: "5Ss", 6: "6b", 7: "7", 8: "8B", 9: "9g"}
+SYMBOLS = [str(d) for d in range(1, 10)] + list("abcdefghijklmnopqrstuvwxyz")
 
-CROP_CONFIDENCE = 0.5
-"""A digit read from the box crop counts from this confidence (its share
-of the frames that hold something): 94% right from here, 98% from 0.9."""
 
-
-class DigitDecoder:
-    """Decodes a box crop's frames over blank + the digits 1-9 only, each
-    with its look-alike characters."""
+class BoxReader:
+    """A box crop's recogniser output turned into the symbols' own space:
+    per frame, blank, each digit (with its look-alikes), each letter (any
+    case or accent) and anything else, normalised. Kept per page; each list
+    item is scored from it in moments (`item_scores`)."""
 
     def __init__(self, classes: Sequence[str]):
-        self._grupos = np.zeros((len(classes), 10), dtype=np.float32)
-        self._grupos[0, 0] = 1
-        for d, letras in _LOOKALIKES_CROP.items():
-            for c in letras + chr(0x2460 + d - 1):
-                if c in classes:
-                    self._grupos[list(classes).index(c), d] = 1
+        clases = list(classes)
+        self._matriz = np.zeros((len(SYMBOLS), len(clases)), dtype=np.float32)
+        for k, c in enumerate(clases):
+            for d, letras in _LOOKALIKES.items():
+                if c in letras or c == chr(0x2460 + d - 1):
+                    self._matriz[d - 1, k] = 1
+            base = _plain(c)
+            if len(c) == 1 and len(base) == 1 and base.isalpha():
+                self._matriz[SYMBOLS.index(base), k] = 1
+        self._alguno = (self._matriz.sum(axis=0) > 0).astype(np.float32)
 
-    def decode(self, probs: np.ndarray) -> tuple[list[str], float]:
-        """(digits read, confidence): the confidence is the best frame's
-        digit share among the frames that hold something -- the recogniser
-        is often unsure a lone digit is there at all, yet sure which one."""
-        sub = probs @ self._grupos[: probs.shape[1]]
-        otro = 1 - sub.sum(axis=1, keepdims=True)
-        sub = np.concatenate([sub[:, :1] + otro, sub[:, 1:]], axis=1)
-        leidos, previo = [], 0
-        for k in sub.argmax(axis=1):
-            if k and k != previo:
-                leidos.append(str(int(k)))
-            previo = k
-        if not leidos:
-            return [], 0.0
-        escrito = 1 - probs[:, 0:1]
-        return leidos, float((sub[:, 1:] / np.maximum(escrito, 1e-6)).max())
+    def symbols(self, probs: np.ndarray) -> np.ndarray:
+        """frames x (blank, SYMBOLS..., other), rows summing to 1 (float16: kept per page)."""
+        en_simbolo = probs @ self._matriz.T
+        blanco = probs[:, 0]
+        otro = np.clip(1 - blanco - probs @ self._alguno, 0, None)
+        q = np.concatenate([blanco[:, None], en_simbolo, otro[:, None]], axis=1)
+        return (q / q.sum(axis=1, keepdims=True)).astype(np.float16)
+
+
+def _sequence(item: str) -> list[int]:
+    texto = item if item.isdigit() else "".join(c for c in _plain(item) if c.isalpha())
+    return [SYMBOLS.index(c) + 1 for c in texto if c in SYMBOLS]
+
+
+def _whole_crop_score(q: np.ndarray, etiquetas: list[int]) -> float:
+    """How well the WHOLE crop reads as this sequence (blanks around and
+    between, nothing else): its best CTC path against the free best path,
+    per symbol, 0..100. Anchored: spotting an item anywhere let one
+    vertical stroke make a «1»."""
+    if not etiquetas:
+        return 0.0
+    log_q = np.log(np.clip(q.astype(np.float32), 1e-12, 1))
+    estados = [0]
+    for e in etiquetas:
+        estados += [e, 0]
+    n = len(estados)
+    menos = -1e9
+    v = np.full(n, menos)
+    v[0] = log_q[0, 0]
+    v[1] = log_q[0, estados[1]]
+    for t in range(1, len(log_q)):
+        nuevo = np.full(n, menos)
+        for k in range(n):
+            mejor = v[k]
+            if k >= 1:
+                mejor = max(mejor, v[k - 1])
+            if k >= 2 and estados[k] != 0 and estados[k] != estados[k - 2]:
+                mejor = max(mejor, v[k - 2])
+            nuevo[k] = mejor + log_q[t, estados[k]]
+        v = nuevo
+    final = max(v[-1], v[-2])
+    libre = float(log_q.max(axis=1).sum())
+    return float(100 * np.exp(min(0.0, (final - libre) / len(etiquetas))))
+
+
+def item_scores(q: np.ndarray, items: Sequence[str]) -> np.ndarray:
+    """Each list item's score (0..100) in a box crop: «4» with its
+    look-alikes, «ludobonus» letter by letter -- like a name against a line."""
+    return np.array([_whole_crop_score(q, _sequence(it)) for it in items])
+
+
+CROP_READ, CROP_MARGIN = 80.0, 10.0
+"""The box crop counts as READ (for «Números distintos», two problems,
+nothing read) when its best item scores this much, this far above the next;
+as evidence every item's score counts."""
 
 
 # --- the readings together ---------------------------------------------------------
@@ -321,8 +373,8 @@ class DigitDecoder:
 class FrontReading:
     """What was read on one answer-sheet front."""
 
-    crop: str | None  # the box crop's first digit, from CROP_CONFIDENCE
-    crop_confidence: float
+    crop: str | None  # the box crop's item, when it clearly stands out (CROP_READ, CROP_MARGIN)
+    crop_scores: tuple[float, ...] | None  # every list item's score in the box crop (None: no ink)
     free_box: str | None
     strict_start: str | None
     explicit_start: bool  # strict_start is a word or «Problema N», not a bare «N)»
@@ -343,27 +395,33 @@ class FrontReading:
 
 
 WEIGHTS = (4.0, 4.0, 3.5, 1.5)
-"""Evidence for a problem (log-odds) from the box crop (times its
-confidence), the free OCR's box, the strict answer start and the loose
-one: fitted on the test stacks, each held out in turn."""
-
+"""Evidence for a problem (log-odds) from the box crop (4 x each item's
+score minus the best one's, /100), the free OCR's box, the strict answer
+start and the loose one: fitted on the test stacks, each held out in turn."""
 
 DIGITS = [str(d) for d in range(1, 10)]
-"""What a box crop is read over: every digit, whatever the list (changing
-the list never means reading again)."""
+"""The list Aurora finds the numbers over when none is given."""
 
-Crop = tuple[str | None, float]
-"""A box crop's raw reading: its first digit (None: nothing) and confidence."""
+Crop = np.ndarray | None
+"""A box crop kept per page: its symbols' probabilities (BoxReader.symbols),
+None when the box holds no ink."""
 
 
 def read_front(lines: Sequence["OcrLine"], crop: Crop, items: Sequence[str]) -> FrontReading:
-    """One front's readings for a list: its OCR lines (cheap, read again
-    whenever the list changes) and its box crop (read once)."""
-    digito, confianza = crop
+    """One front's readings for a list: its OCR lines and its box crop's
+    symbols (read once), both scored again in moments whenever the list
+    changes."""
+    puntos = item_scores(crop, items) if crop is not None and len(items) else None
+    leido = None
+    if puntos is not None:
+        orden = np.argsort(-puntos)
+        segundo = puntos[orden[1]] if len(puntos) > 1 else 0.0
+        if puntos[orden[0]] >= CROP_READ and puntos[orden[0]] - segundo >= CROP_MARGIN:
+            leido = items[int(orden[0])]
     estricto = strict_start(lines, items)
     return FrontReading(
-        crop=digito if digito in items and confianza >= CROP_CONFIDENCE else None,
-        crop_confidence=confianza,
+        crop=leido,
+        crop_scores=tuple(float(x) for x in puntos) if puntos is not None else None,
         free_box=free_box(lines, items),
         strict_start=estricto[0] if estricto else None,
         explicit_start=bool(estricto and estricto[1]),
@@ -374,7 +432,10 @@ def read_front(lines: Sequence["OcrLine"], crop: Crop, items: Sequence[str]) -> 
 def evidence(reading: FrontReading, items: Sequence[str]) -> np.ndarray:
     """Log-evidence for each list item, up to a constant; nothing read: zeros."""
     v = np.zeros(len(items))
-    for valor, peso in ((reading.crop, WEIGHTS[0] * reading.crop_confidence), (reading.free_box, WEIGHTS[1]),
+    if reading.crop_scores is not None:
+        puntos = np.array(reading.crop_scores)
+        v += WEIGHTS[0] * (puntos - puntos.max()) / 100
+    for valor, peso in ((reading.free_box, WEIGHTS[1]),
                         (reading.strict_start, WEIGHTS[2]), (reading.loose_start, WEIGHTS[3])):
         if valor is not None and valor in items:
             v[list(items).index(valor)] += peso
@@ -401,18 +462,26 @@ confidently wrong."""
 SURE = 0.9
 """A front's problem is shown as read from this probability; under it, amber."""
 
+GUESS_MIN = 0.6
+"""Under this, no guess: the sheet is left «Sin problema» (on the test
+stacks amber guesses under 0.6 were right 36% of the time, from 0.6 72%;
+with nothing read at all, 1 in 8)."""
+
 _PRUNE = 12.0  # states this many nats under the best at a front are dropped (e^-12: nothing to a posterior)
 
 
 def doubt(reading: FrontReading, probabilities: np.ndarray) -> str | None:
     """Why a front's problem needs a look, or None when it's sure: nothing
-    read is always a guess («sin leer», however likely), a box and answer
-    reading different problems always a look («distintos»), else under
+    read (no ink in the box, nothing in the text) or under GUESS_MIN, no
+    guess at all («sin problema»), unless a box and answer read different
+    problems clearly («distintos»: the guess is one of them); else under
     SURE («poco seguro»)."""
-    if reading.nothing_read:
-        return "sin leer"
     if reading.disagreeing and two_problems(reading) is None:
-        return "distintos"
+        return "distintos"  # both readings clear: the guess is one of them
+    if (reading.nothing_read and reading.crop_scores is None) or float(probabilities.max()) < GUESS_MIN:
+        return "sin problema"
+    if reading.nothing_read:
+        return "poco seguro"  # ink in the box, nothing clear: a guess from it and the neighbours
     return None if float(probabilities.max()) >= SURE else "poco seguro"
 
 
@@ -532,7 +601,7 @@ class ProblemReader:
     def __init__(self, scorer: "CtcLineScorer", lines_by_page: Mapping[int, Sequence["OcrLine"]]):
         self._scorer = scorer
         self._lines = lines_by_page
-        self._decoder = DigitDecoder(scorer.classes)
+        self._box = BoxReader(scorer.classes)
         self._label = template_label(lines_by_page)
 
     def read_crops(self, fronts: Sequence[int],
@@ -550,9 +619,9 @@ class ProblemReader:
         return {p: read_front(self._lines.get(p, []), cajas[p], items) for p in fronts}
 
     def _crop(self, page: int, lines: Sequence["OcrLine"]) -> Crop:
-        """The box's first digit from its own crop, and its confidence."""
+        """The box's symbols from its own crop (None: no ink)."""
         if self._label is None:
-            return None, 0.0
+            return None
         propia = _own_label(lines)
         _, y0, _, y1 = propia.box if propia is not None else self._label
         alto = y1 - y0
@@ -560,6 +629,5 @@ class ProblemReader:
         recorte = self._scorer.crop(self._scorer.band(page), fila)
         tinta = ink_crop(recorte) if recorte is not None else None
         if tinta is None:
-            return None, 0.0
-        digitos, confianza = self._decoder.decode(self._scorer.probabilities([tinta])[0])
-        return (digitos[0] if digitos else None), confianza
+            return None
+        return self._box.symbols(self._scorer.probabilities([tinta])[0])

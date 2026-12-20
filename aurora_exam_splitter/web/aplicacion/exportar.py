@@ -5,7 +5,16 @@ from pathlib import Path
 
 from ...core.exporter import write_exam_pdfs, zip_output
 from ...core.problems import file_suffix
-from ..exportacion import ENUNCIADO, casos_especiales, distribuir, estructura, niveles, por_problemas, vista_previa
+from ..exportacion import (
+    ENUNCIADO,
+    OTROS,
+    casos_especiales,
+    distribuir,
+    estructura,
+    niveles,
+    por_problemas,
+    vista_previa,
+)
 from ..informe import escribir_xlsx, informe, nombre_de_pagina
 from ..modelos import modelos_por_examen
 from ..state import AppState
@@ -36,7 +45,7 @@ def _disposicion(state: AppState, pedida: dict | None, quitadas: set[int]):
     if problemas.activo(state):
         decision = problemas.decidir(state)
         destinos = {p: tuple(v) for p, v in decision["paginas"].items()}
-        orden = [ENUNCIADO, *decision["lista"]]
+        orden = [ENUNCIADO, *decision["lista"], OTROS]
         zips = [por_problemas(z, destinos, orden, quitadas) for z in zips]
         if especiales is not None:
             especiales = por_problemas(especiales, destinos, orden, quitadas)
@@ -115,9 +124,10 @@ def confirmar(state: AppState, pedida: dict | None = None) -> dict:
                 state.zip_casos_especiales_path = None
             columnas = None
             if decision is not None:
-                sin_revisar = {e["inicio"]: [x for h in e["hojas"] if h["duda"] for x in h["problemas"]]
+                sin_revisar = {e["inicio"]: [x for h in e["hojas"] if h["duda"]
+                                             for x in (h["problemas"] or ["Sin problema"])]
                                for e in decision["examenes"]}
-                columnas = ([ENUNCIADO, *decision["lista"]], por_problema, sin_revisar)
+                columnas = ([ENUNCIADO, *decision["lista"], OTROS], por_problema, sin_revisar)
             state.informe = informe(plan, state.escaneos, quitadas, modelos_examen, destinos,
                                     con_nombres=salida != "numerados", problemas=columnas)
         except OSError as exc:

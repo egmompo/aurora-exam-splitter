@@ -23,7 +23,7 @@ export const MODELOS = {
 
 // Each sheet counts in one row: a card has one doubt at most.
 export const PROBLEMAS = {
-  sinLeer: "#problemas-examenes .tarjeta-problema.problema-sin-leer",
+  sinProblema: "#problemas-examenes .tarjeta-problema.problema-sin-asignar",
   distintos: "#problemas-examenes .tarjeta-problema.problema-distintos",
   pocoSeguro: "#problemas-examenes .tarjeta-problema.problema-poco-seguro",
   dos: "#problemas-examenes .tarjeta-problema.problema-dos",

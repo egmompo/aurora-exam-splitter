@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from aurora_exam_splitter.core.boundary_detector import OcrLine
+from aurora_exam_splitter.core.problems import SYMBOLS
 from aurora_exam_splitter.core.split_plan import NoReading, SplitPlan
 from aurora_exam_splitter.web.aplicacion import deshacer, problemas
 from aurora_exam_splitter.web.aplicacion.comun import Rechazo
@@ -25,6 +26,14 @@ def _aspecto(rng, base=None):
     return v, v[::-1].copy()
 
 
+def _caja(digito):
+    """A box crop's symbols as if `digito` were written clearly in it."""
+    q = np.full((3, len(SYMBOLS) + 2), 0.002, dtype=np.float32)
+    q[0, 0] = q[2, 0] = 0.9
+    q[1, SYMBOLS.index(digito) + 1] = 0.9
+    return (q / q.sum(axis=1, keepdims=True)).astype(np.float16)
+
+
 @pytest.fixture
 def state():
     s = AppState()
@@ -37,10 +46,10 @@ def state():
         for k, p in enumerate(range(inicio + 2, inicio + 8, 2), start=1):
             s.huellas_portada[p], s.huellas_giradas[p] = _aspecto(rng)
             s.lineas_paginas[p] = [OcrLine("Problema:", ETIQUETA)]
-            s.cajas_problema[p] = (str(k), 0.97)  # every box clear: 1, 2, 3
-        s.cajas_problema[inicio] = (None, 0.0)
-    # Exam 2's last sheet: nothing in the box, nothing at the answer's start
-    s.cajas_problema[22] = (None, 0.0)
+            s.cajas_problema[p] = _caja(str(k))  # every box clear: 1, 2, 3
+        s.cajas_problema[inicio] = None
+    # The third exam's last sheet: nothing in the box, nothing at the answer's start
+    s.cajas_problema[22] = None
     yield s
     s.cleanup()
 
@@ -57,9 +66,10 @@ def test_each_sheets_problem_and_the_statement(state):
     assert [(h["pagina"], h["problemas"], h["duda"]) for h in examen["hojas"]] == [
         (2, ["1"], None), (4, ["2"], None), (6, ["3"], None)]
     assert [(c["nombre"], c["num_examenes"]) for c in datos["paginas_enunciado"]] == [("Enunciado, página 1", 4)]
-    # Exam 2's last sheet, nothing read: the guess, always a look
-    assert _hojas(datos, 16)[2]["problemas"] == ["3"] and _hojas(datos, 16)[2]["duda"] == "sin leer"
-    assert datos["cuentas"] == {"1": 4, "2": 4, "3": 4}
+    # The third exam's last sheet, nothing read: no guess («Sin problema»)
+    assert _hojas(datos, 16)[2]["problemas"] == [] and _hojas(datos, 16)[2]["duda"] == "sin problema"
+    assert datos["cuentas"] == {"1": 4, "2": 4, "3": 3}
+    assert next(e for e in datos["examenes"] if e["inicio"] == 16)["faltan"] == ["3"]
 
 
 def test_choosing_confirming_and_undoing(state):
@@ -69,8 +79,11 @@ def test_choosing_confirming_and_undoing(state):
     assert next(e for e in datos["examenes"] if e["inicio"] == 16)["faltan"] == ["3"]
     numero = datos["deshacer"]
     deshacer.deshacer(state, numero)
-    assert _hojas(problemas.vista(state), 16)[2]["duda"] == "sin leer"
-    assert _hojas(problemas.confirmar(state, 22), 16)[2]["duda"] is None
+    assert _hojas(problemas.vista(state), 16)[2]["duda"] == "sin problema"
+    with pytest.raises(Rechazo, match="no tiene problema"):  # nothing to accept
+        problemas.confirmar(state, 22)
+    otros = problemas.elegir(state, 22, ["Otros"])  # a draft: to «-otros.pdf»
+    assert _hojas(otros, 16)[2]["problemas"] == ["Otros"] and _hojas(otros, 16)[2]["duda"] is None
 
 
 def test_two_problems_on_one_sheet(state):
@@ -174,7 +187,8 @@ def test_the_export_makes_a_pdf_per_problem(state, tmp_path):
     fila = datos.examenes[0]
     assert fila[i("Enunciado")] == "1–2" and fila[i("Problema 3")] == "5–8" and fila[i("Problema 1")] == "3–4"
     sin_revisar = {f[0]: f[i("Sin revisar")] for f in datos.examenes}
-    assert sin_revisar == {1: "", 2: "", 3: "Problema 3", 4: ""}  # the third exam's unread sheet, exported amber
+    assert sin_revisar == {1: "", 2: "", 3: "Sin problema", 4: ""}  # the third exam's unread sheet, left amber
+    assert datos.examenes[2][i("Otros")] == "23–24"  # ...its pages in «-otros.pdf», never lost
     assert fila[i("Archivo en el ZIP")] == "0001-*.pdf"
 
 

@@ -195,10 +195,10 @@ class UploadState(ReviewState):
     huellas_giradas: dict[int, Any] = field(default_factory=dict)
     # Splitting by problem (upload option): the list as given -- None: not
     # asked for; []: Aurora finds the numbers --, and each candidate page's
-    # «Problema» box read from its own crop (digit, confidence), once:
+    # «Problema» box read from its own crop (its symbols' probabilities), once:
     # whatever the list, the rest of a page's reading is its OCR lines.
     problemas: list[str] | None = None
-    cajas_problema: dict[int, tuple[str | None, float]] = field(default_factory=dict)
+    cajas_problema: dict[int, Any] = field(default_factory=dict)  # page -> its box's symbols (None: no ink)
     # Every page's problem readings for one list (web/aplicacion/problemas.py):
     # every response of the problems screen needs them.
     cache_problemas: tuple[tuple, dict] | None = None

@@ -250,8 +250,8 @@ export const AYUDA = {
     elementos: [
       { muestra: "pagina", texto: "La lista de problemas y cuántos exámenes tienen cada uno; «Cambiar» la corrige y Aurora vuelve a proponer", resaltar: ".barra-problemas" },
       { muestra: "portada", texto: "Las páginas del enunciado: a dónde va cada una en todos los exámenes («Enunciado», o un problema: un test impreso)", resaltar: "#plegable-enunciado-problemas", mostrarSi: "#paginas-enunciado-problemas .tarjeta-enunciado" },
-      { muestra: "aviso", texto: "Ámbar: el problema no se ha leído, la casilla y la respuesta no coinciden, no es seguro o la hoja parece tener dos", nombre: "las hojas en ámbar", selector: PROBLEMAS.sinLeer + ", " + PROBLEMAS.distintos + ", " + PROBLEMAS.pocoSeguro + ", " + PROBLEMAS.dos },
-      { muestra: "examen", texto: "«Asignar a…»: los sugeridos primero, con su probabilidad; «Añadir otro problema a esta hoja» si tiene dos; «Enunciado» si no es una respuesta", resaltar: "#problemas-examenes .buscar-en-tarjeta" },
+      { muestra: "aviso", texto: "Ámbar: la hoja no tiene problema (no se leyó, o no basta para proponer uno), la casilla y la respuesta no coinciden, no es seguro o la hoja parece tener dos", nombre: "las hojas en ámbar", selector: PROBLEMAS.sinProblema + ", " + PROBLEMAS.distintos + ", " + PROBLEMAS.pocoSeguro + ", " + PROBLEMAS.dos },
+      { muestra: "examen", texto: "«Asignar a…»: los sugeridos primero, con su probabilidad; «Añadir otro problema a esta hoja» si tiene dos; «Enunciado» u «Otras hojas (borrador…)» si no es una respuesta (estas van a «-otros.pdf»)", resaltar: "#problemas-examenes .buscar-en-tarjeta" },
       { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente hoja de ese tipo", resaltar: "#hud" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
     ],
@@ -261,9 +261,9 @@ export const AYUDA = {
     ],
     problemas: [
       {
-        pregunta: "Muchas hojas «Problema sin leer»",
+        pregunta: "Muchas hojas «Sin problema»",
         respuesta:
-          "Los estudiantes no rellenaron la casilla, o las hojas no la tienen: Aurora busca el número al principio de cada respuesta y, si no lo encuentra, lo supone por las hojas de al lado. Compruébalas: suelen ser una por examen.",
+          "Los estudiantes no rellenaron la casilla, o las hojas no la tienen: Aurora busca el número al principio de cada respuesta y, si no lo encuentra, no se arriesga a suponerlo. Elige el problema en «Asignar a…» (los más probables salen primero); una hoja sin problema va a «-otros.pdf».",
       },
       {
         pregunta: "Faltan problemas en un examen",
@@ -398,12 +398,12 @@ export const EXPLICACIONES = {
     que: "Este estudiante no está en la tabla de la tarea: no se puede crear su carpeta para Moodle, así que va al ZIP de casos especiales.",
     hacer: ["Comprueba que es el estudiante correcto.", "Si lo es, súbelo a mano en Moodle, o revisa la tabla de la tarea."],
   },
-  "problema-sin-leer": {
-    titulo: "Problema sin leer",
-    que: "Ni la casilla «Problema» ni el principio de la respuesta dicen qué problema es: Aurora lo supone por las hojas de al lado (una hoja nueva suele ser el problema siguiente, pero puede ser la continuación del anterior).",
+  "problema-sin-asignar": {
+    titulo: "Sin problema",
+    que: "Aurora no ha podido leer qué problema es (ni en la casilla «Problema» ni al principio de la respuesta), o lo leído no basta para proponer uno: en las pruebas, sus suposiciones en estos casos acertaban menos de la mitad de las veces. Si la exportas así, la hoja va a «-otros.pdf»: no se pierde.",
     hacer: [
-      "Mira el principio de la respuesta (o amplía la página).",
-      "Si el problema propuesto es el suyo, pulsa «Confirmar»; si no, elige otro en «Asignar a…».",
+      "Mira la hoja (o amplíala) y elige su problema en «Asignar a…»: los más probables salen primero.",
+      "Si es una hoja en sucio o no es de ningún problema, elige «Otras hojas (borrador…)».",
     ],
   },
   "problema-distintos": {

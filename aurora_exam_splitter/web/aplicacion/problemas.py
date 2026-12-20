@@ -135,6 +135,7 @@ def decidir(state: AppState) -> dict:
                 "con_reverso": p + 1 < fin,
             })
             paginas[p] = elegidos or propuestos
+        separadas = state.paginas_separadas
         enunciado = []
         for p in frentes:
             if p in impresas:
@@ -142,7 +143,8 @@ def decidir(state: AppState) -> dict:
                 propio = [x for x in state.problemas_elegidos.get(p, ()) if x in destinos_validos]
                 destino = propio[0] if propio else state.destinos_enunciado.get(impresas[p], ENUNCIADO)
                 destino = destino if destino in destinos_validos else ENUNCIADO
-                enunciado.append({"pagina": p, "clase": impresas[p], "destino": destino, "propio": bool(propio)})
+                enunciado.append({"pagina": p, "clase": impresas[p], "destino": destino, "propio": bool(propio),
+                                  "separada": p in separadas or bool(propio)})
                 paginas[p] = (destino,)
                 tiene.add(destino)
         # Each back follows its front, unless given its own problem (the
@@ -156,13 +158,12 @@ def decidir(state: AppState) -> dict:
             if propios:
                 paginas[b] = propios
                 tiene.update(propios)
-            reversos.append({"pagina": b, "frente": f, "problemas": list(propios or paginas.get(f, ())),
-                             "propio": bool(propios)})
+            if propios or b in separadas:  # shown only once separated (from the magnifier)
+                reversos.append({"pagina": b, "frente": f, "problemas": list(propios or paginas.get(f, ())),
+                                 "propio": bool(propios)})
         faltan = [x for x in items if x not in tiene]
-        # Backs are shown only where something is missing (or one has its own).
-        mostrar = bool(faltan) or any(r["propio"] for r in reversos)
         examenes.append({"inicio": inicio, "enunciado": enunciado, "hojas": hojas, "faltan": faltan,
-                         "reversos": reversos if mostrar else []})
+                         "reversos": reversos})
     clases: dict[str, dict] = {}
     for p, clase in sorted(impresas.items()):
         c = clases.setdefault(clase, {"clase": clase, "nombre": _nombre_clase(state, clase), "pagina_ejemplo": p,
@@ -263,6 +264,24 @@ def destino_enunciado(state: AppState, clase: object, destino: object) -> dict:
             raise Rechazo("Ese destino no está en la lista.")
         antes = instantanea(state)
         state.destinos_enunciado[str(clase)] = str(destino)
+        return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
+
+
+def separar(state: AppState, pagina: object, separar: object) -> dict:
+    """A back or a statement sheet shown as a card of its own («Separar esta
+    página», from the magnifier), to give it its own problem; joined again
+    («Juntar con su hoja») it's hidden -- unless it has its own problem."""
+    _con_problemas(state)
+    with state.lock:
+        clase = _clase_de_pagina(state, pagina)
+        if clase not in ("reverso", "enunciado"):
+            raise Rechazo("Solo se separan los reversos y las hojas del enunciado.")
+        p = int(pagina)  # type: ignore[call-overload]  # checked: an int
+        antes = instantanea(state)
+        if separar:
+            state.paginas_separadas.add(p)
+        else:
+            state.paginas_separadas.discard(p)
         return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
 
 

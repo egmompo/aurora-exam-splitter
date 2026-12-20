@@ -90,6 +90,7 @@ in-memory `AppState` (`web/state.py`).
 | problems | Continuar on the cleaning (or the screen before it) | `main.js` -> `problemas.js` | `GET /api/problemas` | `aplicacion/problemas.decidir`: the statement's fronts (`coincidencias`, else `statement_fronts`), each answer sheet's readings (`read_front`, cached per list), `posteriors`, `doubt`, `two_problems`, the choices | none (`cache_problemas`) |
 | problems | a sheet's «Asignar a…» box, a pill dragged onto it or its ×, a back's or a statement sheet's own (none: back to its front, or the panel's) / «Confirmar» | `problemas.js` | `POST /api/problemas/elegir` / `POST /api/problemas/confirmar` | the same | `problemas_elegidos` (any page: a front, a back, a statement sheet), `problemas_confirmados` (undoable) |
 | problems | where a statement page kind goes («Enunciado» or a list item: a test) | `problemas.js` | `POST /api/problemas/enunciado` | the same | `destinos_enunciado` (undoable) |
+| problems | «Separar esta página» / «Juntar con su hoja» on a back or statement sheet (magnifier, its card) | `problemas.js` | `POST /api/problemas/separar` | the same | `paginas_separadas` (undoable) |
 | problems | the list changed («Cambiar») | `problemas.js` | `POST /api/problemas/lista` | `parse_problem_list`; proposed again from the same readings | `problemas` |
 | students | draw the name zone | `zona-nombre.js` | `GET /api/encabezado/<p>`, `GET /api/zonas-vacias` | `PdfSource.region_image`, `NameZone`, `PdfSource.ink_fraction` | none (the zone lives in the browser) |
 | students | pick a student in "Asignar a…" / "Confirmar" | `asignacion.js` | `POST /api/plan/reasignar` | `SplitPlan.set_assignment` (steals; refills the robbed exam with its best free reading) | `plan` |
@@ -190,7 +191,7 @@ What the app does lives in `web/aplicacion/`, one module per screen, with no Fla
 | `revision.js` | splits | split cards (outlier counts by direction, «Confirmar» on amber ones), second opinion, splits HUD, enlarged page |
 | `zona-nombre.js` | students | name zone drawing, header crops, empty-zone check |
 | `modelos.js` | models | the models step: a grid of cards, each the line its model was read from (framed, cropped from the cover's top; the whole top when nothing was read), one joined control with the models and "Sin modelo", HUD |
-| `problemas.js` | problems (splitting by problem) | the list and each problem's count («Cambiar»), the statement's pages and where each goes, a row per exam with every problem as a pill (found blue, missing outlined in red) dragged onto a sheet to add it, a card per answer sheet (the top of its page, its problems as pills, bottom right, each with a ×), each card's «Asignar a…» box (one problem, two on one sheet, «Enunciado», «Otras hojas»), «Confirmar»; in rows with something missing each back and the statement sheets too (their own problem, or a destination for that exam), the magnifier's «Este reverso va a…» (`visor.js`'s header part); the HUD |
+| `problemas.js` | problems (splitting by problem) | the list and each problem's count («Cambiar»), the statement's pages and where each goes, a row per exam with every problem as a pill (found blue, missing outlined in red) dragged onto a sheet to add it, a card per answer sheet (the top of its page, its problems as pills, bottom right, each with a ×), each card's «Asignar a…» box (one problem, two on one sheet, «Enunciado», «Otras hojas»), «Confirmar»; backs and statement sheets hidden until «Separar esta página» in the magnifier (`visor.js`'s header part), then cards beside their sheet taking their own problem (or a destination for that exam), «Juntar con su hoja»; the exam's header sticky while its sheets scroll; the HUD |
 | `asignacion.js` | students | assignment cards (the student and group, the page in its file, ‹ › through the exam's pages, where the name was read, the "Asignar a…" box; the student's icon before the name), assign HUD with its count |
 | `deshacer.js` | splits, models, students, cleaning | undo history (the server's change numbers), notice, round button, ⌘Z / Ctrl+Z |
 | `visor.js` | splits, students, cleaning, help | the enlarged page with ‹ › and ← →: a page's neighbours (splits, cleaning, contrast-stretched there) or a whole exam (students); or one picture alone, a Moodle guide's screenshot (`abrirImagen`) |
@@ -253,6 +254,7 @@ What each one takes and returns: the docstring of the action it calls in `web/ap
 | POST | `/api/problemas/elegir` | `problemas.elegir_problemas` | `problemas.js` |
 | POST | `/api/problemas/confirmar` | `problemas.confirmar_problemas` | `problemas.js` |
 | POST | `/api/problemas/enunciado` | `problemas.destino_enunciado` | `problemas.js` |
+| POST | `/api/problemas/separar` | `problemas.separar_pagina` | `problemas.js` |
 | POST | `/api/problemas/lista` | `problemas.cambiar_lista` | `problemas.js` |
 <!-- /generated:api-routes -->
 

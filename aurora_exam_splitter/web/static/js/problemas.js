@@ -82,7 +82,7 @@ function alumnoDe(inicio) {
 // Mayús+Intro) adds a second one; a sheet with two starts with «Dejar solo …».
 // ---------------------------------------------------------------------------
 
-function construirElector({ etiqueta, marcador, actuales, sugeridos = [], conEnunciado, permiteDos, alElegir, extras = [] }) {
+function construirElector({ etiqueta, marcador, actuales, sugeridos = [], conEnunciado, permiteDos, alElegir, extras = [], alJuntar = null }) {
   const caja = document.createElement("div");
   caja.className = "buscar-en-tarjeta";
   const entrada = document.createElement("input");
@@ -126,6 +126,10 @@ function construirElector({ etiqueta, marcador, actuales, sugeridos = [], conEnu
   const elegir = (eleccion) => {
     entrada.value = "";
     cerrar();
+    if (eleccion === "juntar") {
+      alJuntar?.();
+      return;
+    }
     if (eleccion === "anadir") {
       anadiendo = true;
       entrada.placeholder = "Añadir otro problema…";
@@ -300,6 +304,25 @@ async function destinoEnunciado(clase, nombre, destino) {
   renderizarProblemas();
 }
 
+// «Separar esta página» (from the magnifier): a back or a statement sheet
+// shown as a card of its own, to give it a problem; «Juntar con su hoja»
+// hides it again (its own problem, if any, dropped first).
+async function separarPagina(pagina, separar) {
+  try {
+    const examen = estado.problemas.examenes.find((e) => [...e.reversos, ...e.enunciado].some((x) => x.pagina === pagina));
+    const propio = examen && [...examen.reversos, ...examen.enunciado].find((x) => x.pagina === pagina)?.propio;
+    if (!separar && propio) await pedir("/api/problemas/elegir", { pagina, problemas: [] });
+    const respuesta = await pedir("/api/problemas/separar", { pagina, separar });
+    estado.problemas = respuesta;
+    const que = separar ? "separada: ya puedes asignarle un problema" : "junto a su hoja otra vez";
+    mostrarDeshacer(`${mayusculaInicial(referenciaPagina(pagina))} ${que}.`, respuesta.deshacer, recargar);
+  } catch (error) {
+    avisar(error.message);
+  }
+  renderizarProblemas();
+  repintarVisor();
+}
+
 // After an undo: the server's state back, drawn again.
 async function recargar() {
   await cargarProblemas();
@@ -399,8 +422,8 @@ function pintarEnunciado() {
     });
     fijarContenido(hueco, JSON.stringify([clase.destino, estado.problemas.lista]), () => [
       construirElector({
-        etiqueta: `Dónde va «${clase.nombre}»`,
-        marcador: "Enviar a…",
+        etiqueta: `A qué se asigna «${clase.nombre}»`,
+        marcador: "Asignar a…",
         actuales: [clase.destino],
         conEnunciado: true,
         permiteDos: false,
@@ -459,17 +482,14 @@ function actualizarFila(fila, inicio) {
     if (resumen.textContent) partes.push(resumen);
     return partes;
   });
-  // With something missing (or a back given its own), the statement
-  // sheets and every back show too, each beside its front: «e»/«h» fronts,
-  // «r» backs.
+  // The backs and statement sheets the user separated (from the
+  // magnifier) show too, each beside its front: «e»/«h» fronts, «r» backs.
   const reversos = new Map(examen.reversos.map((r) => [r.frente, r]));
   const claves = [];
-  if (reversos.size) {
-    examen.enunciado.forEach((e) => {
-      claves.push(`e${e.pagina}`);
-      if (reversos.has(e.pagina)) claves.push(`r${e.pagina + 1}`);
-    });
-  }
+  examen.enunciado.forEach((e) => {
+    if (e.separada) claves.push(`e${e.pagina}`);
+    if (reversos.has(e.pagina)) claves.push(`r${e.pagina + 1}`);
+  });
   examen.hojas.forEach((h) => {
     claves.push(`h${h.pagina}`);
     if (reversos.has(h.pagina)) claves.push(`r${h.pagina + 1}`);
@@ -559,7 +579,7 @@ function actualizarTarjeta(tarjeta, inicio, hoja) {
     const partes = [];
     const datos = document.createElement("p");
     datos.className = "datos-examen";
-    datos.textContent = mayusculaInicial(referenciaPagina(hoja.pagina)) + (hoja.con_reverso ? " · y su reverso" : "");
+    datos.textContent = mayusculaInicial(referenciaPagina(hoja.pagina));
     partes.push(datos);
     if (hoja.duda) {
       const aviso = document.createElement("p");
@@ -643,26 +663,41 @@ function abrirExamen(inicio, pagina) {
     paginas: paginasDe(inicio),
     pagina,
     sufijo: (k, todas) => `(${k + 1} de ${todas.length} del examen)`,
+    // On a back or a statement sheet: «Separar esta página» to give it a
+    // problem of its own (its card then shows beside its sheet), or, once
+    // separated, where it goes and «Juntar con su hoja».
     pie: (p) => {
-      if ((p - inicio) % 2 === 0) return null;
       const examen = estado.problemas.examenes.find((e) => e.inicio === inicio);
-      const frente = [...examen.hojas, ...examen.enunciado].find((x) => x.pagina === p - 1);
-      if (!frente) return null;
-      const propio = examen.reversos.find((r) => r.pagina === p);
-      const actuales = propio?.propio ? propio.problemas : [];
+      const esReverso = (p - inicio) % 2 === 1;
+      const delEnunciado = examen.enunciado.find((x) => x.pagina === p);
+      if (!esReverso && !delEnunciado) return null;
+      const reverso = examen.reversos.find((r) => r.pagina === p);
+      const separada = esReverso ? Boolean(reverso) : delEnunciado.separada;
       const caja = document.createElement("div");
       caja.className = "reverso-en-visor";
-      const etiqueta = document.createElement("span");
-      etiqueta.textContent = actuales.length ? `Este reverso va a: ${texto(actuales)}` : "Este reverso va con su hoja.";
-      caja.append(etiqueta, construirElector({
-        etiqueta: "Este reverso va a…",
-        marcador: "Este reverso va a…",
-        actuales,
-        conEnunciado: false,
-        permiteDos: true,
-        alElegir: (eleccion) => elegirProblemas(p, eleccion),
-        extras: actuales.length ? [{ texto: "Con su hoja", eleccion: [] }] : [],
-      }));
+      const boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "btn-secundario btn-pequeno";
+      boton.textContent = separada ? "Juntar con su hoja" : "Separar esta página";
+      boton.title = separada
+        ? "Que vuelva a ir con su hoja (o, en el enunciado, adonde dice el panel)"
+        : "Para asignarle un problema distinto del de su hoja: aparecerá junto a ella";
+      boton.addEventListener("click", () => separarPagina(p, !separada));
+      if (separada && esReverso) {
+        const actuales = reverso.propio ? reverso.problemas : [];
+        const etiqueta = document.createElement("span");
+        etiqueta.textContent = actuales.length ? `Asignado a: ${texto(actuales)}` : "Va con su hoja.";
+        caja.append(etiqueta, construirElector({
+          etiqueta: "Asignar este reverso a…",
+          marcador: "Asignar este reverso a…",
+          actuales,
+          conEnunciado: false,
+          permiteDos: true,
+          alElegir: (eleccion) => elegirProblemas(p, eleccion),
+          extras: actuales.length ? [{ texto: "Con su hoja", eleccion: [] }] : [],
+        }));
+      }
+      caja.append(boton);
       return caja;
     },
   });
@@ -677,7 +712,7 @@ function actualizarReverso(tarjeta, inicio, reverso) {
   tarjeta._soltar = (item) => anadirAReverso(tarjeta._reverso, item);
   const [marco, cuerpo, hueco] = tarjeta.children;
   fijarContenido(marco, JSON.stringify([reverso, estado.generacion]), () => {
-    const vista = imagenConLupa(inicio, reverso.pagina, `Reverso de la ${referenciaPagina(reverso.frente)}`);
+    const vista = imagenConLupa(inicio, reverso.pagina, `${mayusculaInicial(referenciaPagina(reverso.pagina))}, reverso`);
     const pastillas = vista.querySelector(".pastillas-problema");
     pastillas.replaceChildren(
       ...(reverso.propio
@@ -694,18 +729,22 @@ function actualizarReverso(tarjeta, inicio, reverso) {
   fijarContenido(cuerpo, JSON.stringify([reverso.pagina, reverso.frente]), () => {
     const datos = document.createElement("p");
     datos.className = "datos-examen";
-    datos.textContent = `Reverso de la ${referenciaPagina(reverso.frente)}`;
+    datos.textContent = `${mayusculaInicial(referenciaPagina(reverso.pagina))} · reverso`;
     return [datos];
   });
   fijarContenido(hueco, JSON.stringify([reverso, estado.problemas.lista]), () => [
     construirElector({
-      etiqueta: `Problema del reverso de la ${referenciaPagina(reverso.frente)}`,
-      marcador: "Este reverso va a…",
+      etiqueta: `Problema de la ${referenciaPagina(reverso.pagina)} (reverso)`,
+      marcador: "Asignar este reverso a…",
       actuales: reverso.propio ? reverso.problemas : [],
       conEnunciado: false,
       permiteDos: true,
       alElegir: (eleccion) => elegirProblemas(reverso.pagina, eleccion),
-      extras: reverso.propio ? [{ texto: "Con su hoja", eleccion: [] }] : [],
+      alJuntar: () => separarPagina(reverso.pagina, false),
+      extras: [
+        ...(reverso.propio ? [{ texto: "Con su hoja", eleccion: [] }] : []),
+        { texto: "Juntar con su hoja (ocultar)", eleccion: "juntar" },
+      ],
     }),
   ]);
 }
@@ -734,13 +773,17 @@ function actualizarEnunciadoDelExamen(tarjeta, inicio, hoja) {
   });
   fijarContenido(hueco, JSON.stringify([hoja, estado.problemas.lista]), () => [
     construirElector({
-      etiqueta: `Dónde va la ${referenciaPagina(hoja.pagina)} (enunciado) en este examen`,
-      marcador: "En este examen va a…",
+      etiqueta: `A qué se asigna la ${referenciaPagina(hoja.pagina)} (enunciado) en este examen`,
+      marcador: "En este examen se asigna a…",
       actuales: [hoja.destino],
       conEnunciado: true,
       permiteDos: false,
       alElegir: ([destino]) => elegirProblemas(hoja.pagina, [destino]),
-      extras: hoja.propio ? [{ texto: "Como en los demás exámenes", eleccion: [] }] : [],
+      alJuntar: () => separarPagina(hoja.pagina, false),
+      extras: [
+        ...(hoja.propio ? [{ texto: "Como en los demás exámenes", eleccion: [] }] : []),
+        { texto: "Juntar con su hoja (ocultar)", eleccion: "juntar" },
+      ],
     }),
   ]);
 }

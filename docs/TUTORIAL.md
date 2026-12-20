@@ -441,15 +441,18 @@ Después de la limpieza (las páginas que quitas no van a ningún problema):
   un segundo, «Dejar solo …» para quitar uno. Si la hoja es en realidad
   del enunciado, «Enunciado»; si es una **hoja en sucio** o no es de
   ningún problema, **«Otras hojas (borrador…)»**: va a `…-otros.pdf`.
-- **Los reversos** van con su hoja. En los exámenes a los que les falta
-  algo, se ven también (en gris, «Con su hoja»), cada uno a la derecha de
-  su hoja, y las hojas del enunciado: si un problema empieza en un reverso
-  (un bonus detrás del problema 5, o en el reverso de la portada),
-  **arrastra su pastilla al reverso** y solo ese reverso irá a ese
-  problema; su × lo devuelve con su hoja. Con la lupa sobre un reverso,
-  arriba, **«Este reverso va a…»** hace lo mismo sin arrastrar. Una hoja
-  del enunciado puede ir, solo en ese examen, a otro sitio que el que dice
-  el panel.
+- **Los reversos** van con su hoja y no se ven. Si un problema empieza en
+  un reverso (un bonus detrás del problema 5, o en el reverso de la
+  portada), abre la hoja con la lupa, pasa a su reverso con ›, y pulsa
+  **«Separar esta página»**: el reverso aparece junto a su hoja (en gris,
+  «Con su hoja»). **Arrastra la pastilla al reverso** y solo ese reverso
+  irá a ese problema; su × lo devuelve con su hoja, y «Juntar con su
+  hoja» lo vuelve a ocultar. En la lupa, **«Asignar este reverso a…»** hace
+  lo mismo sin arrastrar. Una hoja del enunciado, separada igual, puede
+  asignarse solo en ese examen a otro sitio que el que dice el panel.
+- **Mientras bajas por un examen, su cabecera** (el nombre y las
+  pastillas) **se queda arriba**: las pastillas siempre están a mano para
+  arrastrarlas.
 - **En ámbar**, con su ⓘ: **«Sin problema»** (no se ha leído qué problema
   es, o lo leído no basta para proponer uno: Aurora no se arriesga a
   suponerlo; si la exportas así, va a `…-otros.pdf` y no se pierde),
@@ -629,4 +632,4 @@ Para quien quiera el detalle técnico (en inglés): cada fase paso a paso en
 | Exámenes «Sin modelo» | no se leyó la palabra del modelo | elígelo en «Revisar los modelos», o añade las palabras clave de los modelos (en «Más opciones») |
 | Un examen con el doble de páginas | falta un corte: dos exámenes juntos | añade el corte en la portada que falta |
 | Muchas hojas «Sin problema» | los estudiantes no rellenaron la casilla «Problema», o las hojas no la tienen | arrastra a cada una la pastilla de su problema; la próxima vez, pide que rellenen la casilla |
-| A un examen le faltan problemas (borde rojo) | no los entregó, o está en un reverso o en otra hoja | en su fila se ven los reversos: arrastra la pastilla a donde esté |
+| A un examen le faltan problemas (borde rojo) | no los entregó, o está en un reverso o en otra hoja | arrastra la pastilla a su hoja; si está en un reverso, sepáralo con la lupa y arrástrala ahí |

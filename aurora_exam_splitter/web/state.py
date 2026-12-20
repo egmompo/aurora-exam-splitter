@@ -106,6 +106,9 @@ class ReviewState:
     # the statement), for every exam.
     problemas_elegidos: dict[int, tuple[str, ...]] = field(default_factory=dict)
     problemas_confirmados: set[int] = field(default_factory=set)
+    # Backs and statement sheets the user separated (from the magnifier) to
+    # give them their own problem: shown as cards beside their sheet.
+    paginas_separadas: set[int] = field(default_factory=set)
     destinos_enunciado: dict[str, str] = field(default_factory=dict)
 
     def review_snapshot(self) -> dict:

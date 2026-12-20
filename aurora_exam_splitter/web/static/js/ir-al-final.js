@@ -4,7 +4,7 @@
 import { comportamientoDesplazamiento } from "./estado.js";
 import { icono } from "./iconos.js";
 
-const PASOS_CON_LISTA = ["paso-revision", "paso-modelos", "paso-asignacion", "paso-blancas"];
+const PASOS_CON_LISTA = ["paso-revision", "paso-modelos", "paso-asignacion", "paso-blancas", "paso-problemas"];
 const MARGEN_FINAL = 200; // px from the bottom at which it counts as "already at the end"
 
 // Shown only on a review screen and only while there's still a fair bit of

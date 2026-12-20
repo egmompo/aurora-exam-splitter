@@ -115,12 +115,16 @@ def test_only_pages_of_an_exam_take_a_problem(state):
         problemas.confirmar(state, 3)  # a back: nothing to confirm
 
 
-def test_a_back_takes_its_own_problem_where_one_is_missing(state):
+def test_a_back_separated_from_the_magnifier_takes_its_own_problem(state):
     datos = problemas.vista(state)
     tercero = next(e for e in datos["examenes"] if e["inicio"] == 16)
     assert tercero["faltan"] == ["3"]
-    assert [r["pagina"] for r in tercero["reversos"]] == [17, 19, 21, 23]  # shown: something's missing
-    assert next(e for e in datos["examenes"] if e["inicio"] == 0)["reversos"] == []  # nothing missing: hidden
+    assert tercero["reversos"] == []  # hidden until separated
+    datos = problemas.separar(state, 21, True)
+    tercero = next(e for e in datos["examenes"] if e["inicio"] == 16)
+    assert [r["pagina"] for r in tercero["reversos"]] == [21]
+    with pytest.raises(Rechazo, match="Solo se separan"):
+        problemas.separar(state, 20, True)  # an answer sheet's front: always shown
     datos = problemas.elegir(state, 21, ["3"])  # problem 3 on the back of problem 2's sheet
     tercero = next(e for e in datos["examenes"] if e["inicio"] == 16)
     assert tercero["faltan"] == []
@@ -132,12 +136,15 @@ def test_a_back_takes_its_own_problem_where_one_is_missing(state):
     datos = problemas.elegir(state, 21, [])  # its pills removed: it follows its front again
     assert next(e for e in datos["examenes"] if e["inicio"] == 16)["faltan"] == ["3"]
     assert 21 not in problemas.decidir(state)["paginas"]
+    datos = problemas.separar(state, 21, False)  # «Juntar con su hoja»: hidden again
+    assert next(e for e in datos["examenes"] if e["inicio"] == 16)["reversos"] == []
 
 
 def test_a_statement_sheet_takes_its_own_destination_in_one_exam(state):
     datos = problemas.elegir(state, 8, ["1"])  # the second exam's cover: a test, here only
     examenes = {e["inicio"]: e for e in datos["examenes"]}
-    assert examenes[8]["enunciado"][0] | {"clase": None} == {"pagina": 8, "clase": None, "destino": "1", "propio": True}
+    assert examenes[8]["enunciado"][0] | {"clase": None} == {"pagina": 8, "clase": None, "destino": "1", "propio": True,
+                                                             "separada": True}
     assert examenes[0]["enunciado"][0]["destino"] == "Enunciado"  # the others as the panel says
     with pytest.raises(Rechazo):
         problemas.elegir(state, 8, ["1", "2"])  # one destination per statement sheet

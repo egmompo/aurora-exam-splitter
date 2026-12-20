@@ -3359,7 +3359,8 @@ body.flotantes-junto .btn-ayuda-flotante {
 /* Every exam has it: green, fine; fewer: neutral, not a warning (a
    student may skip one). */
 .chip-problema.completo {
-  background: var(--color-exito-fondo);
+  background: var(--color-exito);
+  color: var(--color-texto-inverso);
 }
 
 .chip-problema.incompleto {
@@ -3411,7 +3412,14 @@ body.flotantes-junto .btn-ayuda-flotante {
   margin: 1.25rem 0;
 }
 
+/* An exam's header (its name and problem pills, to drag) stays at the top
+   of the window while its sheets scroll by. */
 .cabecera-examen-problemas {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 0.4rem 0;
+  background: var(--color-superficie);
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;

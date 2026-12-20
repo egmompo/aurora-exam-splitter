@@ -31,6 +31,12 @@ def destino_enunciado():
     return ok(accion.destino_enunciado(estado(), datos.get("clase"), datos.get("destino")))
 
 
+@bp.post("/api/problemas/separar")
+def separar_pagina():
+    datos = request.get_json(silent=True) or {}
+    return ok(accion.separar(estado(), datos.get("pagina"), bool(datos.get("separar", True))))
+
+
 @bp.post("/api/problemas/lista")
 def cambiar_lista():
     datos = request.get_json(silent=True) or {}

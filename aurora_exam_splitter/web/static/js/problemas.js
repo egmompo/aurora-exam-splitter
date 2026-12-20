@@ -64,9 +64,11 @@ export async function cargarProblemas() {
 }
 
 // The exam's pages, for the magnifier's ‹ ›.
+// The exam's pages in the magnifier, without those the cleaning removes.
 function paginasDe(inicio) {
   const n = estado.plan.cortes?.[inicio]?.num_paginas ?? 1;
-  return Array.from({ length: n }, (_, i) => inicio + i);
+  const quitadas = new Set(estado.problemas?.examenes.find((e) => e.inicio === inicio)?.quitadas ?? []);
+  return Array.from({ length: n }, (_, i) => inicio + i).filter((p) => !quitadas.has(p));
 }
 
 function alumnoDe(inicio) {
@@ -575,11 +577,12 @@ function actualizarTarjeta(tarjeta, inicio, hoja) {
     vista.append(img, pastillas, lupa);
     return [vista];
   });
-  fijarContenido(cuerpo, JSON.stringify([hoja.pagina, hoja.duda, hoja.problemas, hoja.con_reverso, hoja.sugeridos]), () => {
+  fijarContenido(cuerpo, JSON.stringify([hoja.pagina, hoja.duda, hoja.problemas, hoja.con_reverso, hoja.sugeridos, hoja.reverso]), () => {
     const partes = [];
     const datos = document.createElement("p");
     datos.className = "datos-examen";
-    datos.textContent = mayusculaInicial(referenciaPagina(hoja.pagina));
+    // A back standing in for its front, which the cleaning removed
+    datos.textContent = `${mayusculaInicial(referenciaPagina(hoja.pagina))}${hoja.reverso ? " · reverso" : ""}`;
     partes.push(datos);
     if (hoja.duda) {
       const aviso = document.createElement("p");
@@ -670,7 +673,8 @@ function abrirExamen(inicio, pagina) {
       const examen = estado.problemas.examenes.find((e) => e.inicio === inicio);
       const esReverso = (p - inicio) % 2 === 1;
       const delEnunciado = examen.enunciado.find((x) => x.pagina === p);
-      if (!esReverso && !delEnunciado) return null;
+      // (a back standing in for its removed front is a sheet: its card has the box)
+      if ((!esReverso && !delEnunciado) || examen.hojas.some((h) => h.pagina === p)) return null;
       const reverso = examen.reversos.find((r) => r.pagina === p);
       const separada = esReverso ? Boolean(reverso) : delEnunciado.separada;
       const caja = document.createElement("div");

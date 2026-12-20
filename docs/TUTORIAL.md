@@ -450,6 +450,10 @@ Después de la limpieza (las páginas que quitas no van a ningún problema):
   hoja» lo vuelve a ocultar. En la lupa, **«Asignar este reverso a…»** hace
   lo mismo sin arrastrar. Una hoja del enunciado, separada igual, puede
   asignarse solo en ese examen a otro sitio que el que dice el panel.
+- **Las páginas que quita la limpieza no salen** aquí, ni en la lupa. Si
+  la limpieza quitó la cara de una hoja y su reverso tiene algo (una hoja
+  escaneada al revés), el reverso ocupa su lugar: sale como una hoja más,
+  «Sin problema», hasta que le des uno.
 - **Mientras bajas por un examen, su cabecera** (el nombre y las
   pastillas) **se queda arriba**: las pastillas siempre están a mano para
   arrastrarlas.

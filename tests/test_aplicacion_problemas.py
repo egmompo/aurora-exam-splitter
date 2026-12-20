@@ -257,3 +257,49 @@ def test_a_problem_whose_pages_were_all_removed_makes_no_file(state, tmp_path):
     hecho = por_problemas(zip_, destinos, ["Enunciado", "1", "2", "3"], quitadas={2, 3})
     assert [(a.ruta.as_posix(), a.paginas) for a in hecho.archivos] == [
         ("Ana/0001-enunciado.pdf", (0, 1)), ("Ana/0001-p2.pdf", (4, 5, 6, 7))]
+
+
+class _Limpieza:
+    """The cleaning's review as the problems screen reads it."""
+
+    def __init__(self, quitadas):
+        self.boundaries = list(CORTES)
+        self._quitadas = set(quitadas)
+
+    def removed_pages(self):
+        return set(self._quitadas)
+
+
+def test_pages_the_cleaning_removes_are_not_shown(state):
+    """Removed pages leave the screen: a removed sheet is no card (nor a
+    page of the magnifier: `quitadas`), a removed statement page no panel
+    entry; an answer sheet's back whose front was removed (scanned the other
+    way up) stands in for it, «Sin problema» until given one."""
+    state.quitar_hojas = True
+    state.paginas_blanco = _Limpieza({0, 8, 16, 24, 4, 7, 10})
+    datos = problemas.vista(state)
+    primero = next(e for e in datos["examenes"] if e["inicio"] == 0)
+    assert primero["enunciado"] == [] and datos["paginas_enunciado"] == []
+    assert primero["quitadas"] == [0, 4, 7]
+    assert [(h["pagina"], h["problemas"], h.get("reverso", False)) for h in primero["hojas"]] == [
+        (2, ["1"], False), (5, [], True), (6, ["3"], False)]
+    assert primero["hojas"][1]["duda"] == "sin problema"
+    assert next(h for h in primero["hojas"] if h["pagina"] == 6)["con_reverso"] is False
+    assert "2" in primero["faltan"]
+    # The stand-in back takes a problem like a sheet, which the export follows
+    problemas.elegir(state, 5, ["2"])
+    assert problemas.decidir(state)["paginas"][5] == ["2"]
+    assert _hojas(problemas.vista(state), 0)[1]["duda"] is None
+    # A removed page takes nothing; an exam's own statement sheet stays out
+    with pytest.raises(Rechazo):
+        problemas.elegir(state, 4, ["1"])
+    with pytest.raises(Rechazo):
+        problemas.separar(state, 10, True)
+
+
+def test_cleaning_for_other_splits_removes_nothing_here(state):
+    state.quitar_hojas = True
+    limpieza = _Limpieza({4})
+    limpieza.boundaries = [0, 16]
+    state.paginas_blanco = limpieza
+    assert [h["pagina"] for h in _hojas(problemas.vista(state), 0)] == [2, 4, 6]

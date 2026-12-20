@@ -19,7 +19,7 @@ from ...core.originals import model_files
 from ..exportacion import ENUNCIADO, OTROS
 from ..serializers import nombre_tipo
 from ..state import AppState
-from .comun import Rechazo, con_plan, guardar_deshacer, instantanea
+from .comun import Rechazo, con_plan, guardar_deshacer, instantanea, revision_paginas_blanco
 
 SUGERIDOS = 3
 """Problems offered first in a sheet's «Asignar a…» box, likeliest first."""
@@ -53,6 +53,15 @@ def _lecturas(state: AppState, items: Sequence[str]) -> dict[int, problems.Front
                 for p, caja in state.cajas_problema.items()}
     state.cache_problemas = (clave, lecturas)
     return lecturas
+
+
+def _quitadas(state: AppState) -> set[int]:
+    """The pages the cleaning removes (none without it): never shown here.
+    Read as built (abrir builds it): the actions run under the state's lock."""
+    revision, plan = state.paginas_blanco, state.plan
+    if revision is None or plan is None or not state.quitar_paginas or revision.boundaries != plan.boundaries:
+        return set()
+    return revision.removed_pages()
 
 
 def lista(state: AppState) -> list[str]:
@@ -96,9 +105,10 @@ def decidir(state: AppState) -> dict:
     destinos_validos = {ENUNCIADO, OTROS, *items}
     examenes = []
     paginas: dict[int, tuple[str, ...]] = {}
+    quitadas = _quitadas(state)
     for inicio, fin in _examenes(state):
         frentes = list(range(inicio, fin, 2))
-        respuestas = [p for p in frentes if p not in impresas]
+        respuestas = [p for p in frentes if p not in impresas and p not in quitadas]
         post = problems.posteriors([problems.evidence(lecturas.get(p, _VACIA), items) for p in respuestas])
         hojas: list[dict] = []
         tiene: set[str] = set()
@@ -132,13 +142,26 @@ def decidir(state: AppState) -> dict:
                 "elegido": elegido,
                 "duda": duda,
                 "sugeridos": [[items[i], round(float(q[i]) * 100)] for i in orden],
-                "con_reverso": p + 1 < fin,
+                "con_reverso": p + 1 < fin and p + 1 not in quitadas,
             })
             paginas[p] = elegidos or propuestos
+        # An answer sheet's back whose front the cleaning removed (a sheet
+        # scanned the other way up) takes its place: a sheet of its own,
+        # «Sin problema» until given one (backs aren't read).
+        for f in frentes:
+            b = f + 1
+            if f in quitadas and f not in impresas and b < fin and b not in quitadas:
+                elegidos = tuple(x for x in state.problemas_elegidos.get(b, ()) if x in destinos_validos)
+                tiene.update(elegidos)
+                hojas.append({"pagina": b, "problemas": list(elegidos), "elegido": b in state.problemas_elegidos,
+                              "duda": None if elegidos else "sin problema", "sugeridos": [],
+                              "con_reverso": False, "reverso": True})
+                paginas[b] = elegidos
+        hojas.sort(key=lambda h: h["pagina"])
         separadas = state.paginas_separadas
         enunciado = []
         for p in frentes:
-            if p in impresas:
+            if p in impresas and p not in quitadas:
                 # the panel's destination for its kind, unless this exam's own (one sheet)
                 propio = [x for x in state.problemas_elegidos.get(p, ()) if x in destinos_validos]
                 destino = propio[0] if propio else state.destinos_enunciado.get(impresas[p], ENUNCIADO)
@@ -152,7 +175,7 @@ def decidir(state: AppState) -> dict:
         reversos = []
         for f in frentes:
             b = f + 1
-            if b >= fin:
+            if b >= fin or b in quitadas or (f in quitadas and f not in impresas):
                 continue
             propios = tuple(x for x in state.problemas_elegidos.get(b, ()) if x in destinos_validos)
             if propios:
@@ -163,14 +186,16 @@ def decidir(state: AppState) -> dict:
                                  "propio": bool(propios)})
         faltan = [x for x in items if x not in tiene]
         examenes.append({"inicio": inicio, "enunciado": enunciado, "hojas": hojas, "faltan": faltan,
-                         "reversos": reversos})
+                         "reversos": reversos, "quitadas": sorted(p for p in quitadas if inicio <= p < fin)})
     clases: dict[str, dict] = {}
     for p, clase in sorted(impresas.items()):
+        if p in quitadas:
+            continue
         c = clases.setdefault(clase, {"clase": clase, "nombre": _nombre_clase(state, clase), "pagina_ejemplo": p,
                                       "num_examenes": 0,
                                       "destino": state.destinos_enunciado.get(clase, ENUNCIADO)})
         c["num_examenes"] += 1
-    cuentas = {x: sum(x in {y for p in range(inicio, fin) for y in paginas.get(p, ())}
+    cuentas = {x: sum(x in {y for p in range(inicio, fin) if p not in quitadas for y in paginas.get(p, ())}
                       for inicio, fin in _examenes(state)) for x in items}
     return {
         "lista": items,
@@ -180,6 +205,14 @@ def decidir(state: AppState) -> dict:
         "examenes": examenes,
         "paginas": {p: list(v) for p, v in paginas.items()},
     }
+
+
+def abrir(state: AppState) -> dict:
+    """The screen on arriving (GET /api/problemas): the cleaning's review
+    for the current splits built first, so its removed pages are left out."""
+    _con_problemas(state)
+    revision_paginas_blanco(state)
+    return vista(state)
 
 
 def vista(state: AppState) -> dict:
@@ -203,10 +236,14 @@ def _clase_de_pagina(state: AppState, pagina: object) -> str | None:
     («reverso»); None outside every exam."""
     if not isinstance(pagina, int) or isinstance(pagina, bool):
         raise Rechazo("Falta la página.")
+    quitadas = _quitadas(state)
+    if pagina in quitadas:
+        raise Rechazo("Esa página se quita en la limpieza.")
     for inicio, fin in _examenes(state):
         if inicio <= pagina < fin:
             if (pagina - inicio) % 2:
-                return "reverso"
+                delante = pagina - 1
+                return "hoja" if delante in quitadas and delante not in _impresas(state) else "reverso"
             return "enunciado" if pagina in _impresas(state) else "hoja"
     return None
 

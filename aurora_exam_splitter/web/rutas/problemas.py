@@ -10,7 +10,7 @@ bp = Blueprint("problemas", __name__)
 
 @bp.get("/api/problemas")
 def obtener_problemas():
-    return ok(accion.vista(estado()))
+    return ok(accion.abrir(estado()))
 
 
 @bp.post("/api/problemas/elegir")

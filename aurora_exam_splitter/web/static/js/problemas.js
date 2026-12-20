@@ -28,7 +28,7 @@ import { conExplicacion } from "./explicaciones.js";
 import { icono, textoConIcono } from "./iconos.js";
 import { PROBLEMAS } from "./selectores.js";
 import { filtrarSoloDudoso } from "./solo-dudoso.js";
-import { abrirVisor } from "./visor.js";
+import { abrirVisor, repintarVisor } from "./visor.js";
 
 const ENUNCIADO = "Enunciado";
 const OTROS = "Otros"; // drafts and anything that isn't a problem's: «-otros.pdf»
@@ -82,7 +82,7 @@ function alumnoDe(inicio) {
 // Mayús+Intro) adds a second one; a sheet with two starts with «Dejar solo …».
 // ---------------------------------------------------------------------------
 
-function construirElector({ etiqueta, marcador, actuales, sugeridos = [], conEnunciado, permiteDos, alElegir }) {
+function construirElector({ etiqueta, marcador, actuales, sugeridos = [], conEnunciado, permiteDos, alElegir, extras = [] }) {
   const caja = document.createElement("div");
   caja.className = "buscar-en-tarjeta";
   const entrada = document.createElement("input");
@@ -162,6 +162,7 @@ function construirElector({ etiqueta, marcador, actuales, sugeridos = [], conEnu
       if (permiteDos && !anadiendo && actuales.length === 1 && actuales[0] !== ENUNCIADO && actuales[0] !== OTROS) {
         filas.push(titulo("Dos problemas"), opcion("Añadir otro problema a esta hoja", "anadir"));
       }
+      if (extras.length && !anadiendo) filas.push(titulo("Volver"), ...extras.map((x) => opcion(x.texto, x.eleccion)));
     } else {
       const encontrados = [...lista_, ...(conEnunciado && !anadiendo ? [ENUNCIADO, ...(permiteDos ? [OTROS] : [])] : [])].filter(
         (x) => coincide(x) && !(anadiendo && actuales.includes(x)),
@@ -237,12 +238,13 @@ async function elegirProblemas(pagina, eleccion) {
   try {
     const respuesta = await pedir("/api/problemas/elegir", { pagina, problemas: eleccion });
     estado.problemas = respuesta;
-    const que = eleccion.length ? `: ${texto(eleccion)}` : ", sin problema";
+    const que = eleccion.length ? `: ${texto(eleccion)}` : pagina % 2 ? ", con su hoja" : ", sin problema";
     mostrarDeshacer(`${mayusculaInicial(referenciaPagina(pagina))}${que}.`, respuesta.deshacer, recargar);
   } catch (error) {
     avisar(error.message);
   }
   renderizarProblemas();
+  repintarVisor();
 }
 
 // The × on a sheet's pill: that problem off the sheet (none left: «Sin problema»).
@@ -260,6 +262,18 @@ function anadirProblema(hoja, item) {
     return;
   }
   elegirProblemas(hoja.pagina, [...actuales, item]);
+}
+
+// A back: its own problem(s), dropped or chosen (two at most); none: it
+// follows its front again.
+function anadirAReverso(reverso, item) {
+  const actuales = reverso.propio ? reverso.problemas.filter((x) => x !== OTROS) : [];
+  if (actuales.includes(item)) return;
+  if (actuales.length >= 2) {
+    avisar("Un reverso tiene como mucho dos problemas: quita uno con su ×.");
+    return;
+  }
+  elegirProblemas(reverso.pagina, [...actuales, item]);
 }
 
 const TIPO_ARRASTRE = "application/x-aurora-problema";
@@ -445,9 +459,27 @@ function actualizarFila(fila, inicio) {
     if (resumen.textContent) partes.push(resumen);
     return partes;
   });
-  reconciliar(hojas, examen.hojas.map((h) => String(h.pagina)), crearTarjeta, (tarjeta, clave) =>
-    actualizarTarjeta(tarjeta, inicio, examen.hojas.find((h) => String(h.pagina) === clave)),
-  );
+  // With something missing (or a back given its own), the statement
+  // sheets and every back show too, each beside its front: «e»/«h» fronts,
+  // «r» backs.
+  const reversos = new Map(examen.reversos.map((r) => [r.frente, r]));
+  const claves = [];
+  if (reversos.size) {
+    examen.enunciado.forEach((e) => {
+      claves.push(`e${e.pagina}`);
+      if (reversos.has(e.pagina)) claves.push(`r${e.pagina + 1}`);
+    });
+  }
+  examen.hojas.forEach((h) => {
+    claves.push(`h${h.pagina}`);
+    if (reversos.has(h.pagina)) claves.push(`r${h.pagina + 1}`);
+  });
+  reconciliar(hojas, claves, crearTarjeta, (tarjeta, clave) => {
+    const pagina = Number(clave.slice(1));
+    if (clave[0] === "h") actualizarTarjeta(tarjeta, inicio, examen.hojas.find((h) => h.pagina === pagina));
+    else if (clave[0] === "r") actualizarReverso(tarjeta, inicio, examen.reversos.find((r) => r.pagina === pagina));
+    else actualizarEnunciadoDelExamen(tarjeta, inicio, examen.enunciado.find((e) => e.pagina === pagina));
+  });
 }
 
 function crearTarjeta() {
@@ -473,9 +505,9 @@ function crearTarjeta() {
   tarjeta.addEventListener("drop", (ev) => {
     tarjeta.classList.remove("arrastre-encima");
     const item = ev.dataTransfer.getData(TIPO_ARRASTRE);
-    if (!item || !tarjeta._hoja) return;
+    if (!item || !tarjeta._soltar) return;
     ev.preventDefault();
-    anadirProblema(tarjeta._hoja, item);
+    tarjeta._soltar(item);
   });
   return tarjeta;
 }
@@ -483,7 +515,8 @@ function crearTarjeta() {
 function actualizarTarjeta(tarjeta, inicio, hoja) {
   fijarClases(tarjeta, `miniatura tarjeta-problema${hoja.duda ? ` ${CLASE_DUDA[hoja.duda]}` : ""}`);
   tarjeta.dataset.pagina = hoja.pagina;
-  tarjeta._hoja = hoja; // its drop reads the sheet as it is now
+  tarjeta._hoja = hoja; // its drop and ×s read the sheet as it is now
+  tarjeta._soltar = (item) => anadirProblema(tarjeta._hoja, item);
   const [marco, cuerpo, hueco] = tarjeta.children;
   fijarContenido(marco, JSON.stringify([hoja.pagina, hoja.problemas, estado.generacion]), () => {
     const vista = document.createElement("div");
@@ -492,6 +525,7 @@ function actualizarTarjeta(tarjeta, inicio, hoja) {
     img.loading = "lazy";
     img.alt = `Cabecera de la ${referenciaPagina(hoja.pagina)}`;
     img.src = `/api/encabezado/${hoja.pagina}?alto=0.25&v=${estado.generacion}`;
+    reservarAlto(img);
     const pastillas = document.createElement("div");
     pastillas.className = "pastillas-problema";
     pastillas.replaceChildren(
@@ -507,18 +541,8 @@ function actualizarTarjeta(tarjeta, inicio, hoja) {
         quitar.className = "quitar-pastilla";
         quitar.innerHTML = icono("cerrar", "");
         quitar.title = `Quitar ${nombreProblema(x)} de esta hoja`;
-        quitar.addEventListener("click", (ev) => {
-          ev.stopPropagation();
-          quitarProblema(tarjeta._hoja, x);
-        });
-        p.addEventListener("keydown", (ev) => {
-          if (ev.key === "Enter" || ev.key === " " || ev.key === "Delete" || ev.key === "Backspace") {
-            ev.preventDefault();
-            quitarProblema(tarjeta._hoja, x);
-          }
-        });
         p.append(nombre, quitar);
-        return p;
+        return pastillaQuitable(p, quitar, () => quitarProblema(tarjeta._hoja, x));
       }),
     );
     const lupa = document.createElement("button");
@@ -527,13 +551,7 @@ function actualizarTarjeta(tarjeta, inicio, hoja) {
     lupa.innerHTML = icono("zoomMas", "");
     lupa.title = `Ver la ${referenciaPagina(hoja.pagina)} ampliada`;
     lupa.setAttribute("aria-label", lupa.title);
-    lupa.addEventListener("click", () =>
-      abrirVisor({
-        paginas: paginasDe(inicio),
-        pagina: hoja.pagina,
-        sufijo: (k, todas) => `(${k + 1} de ${todas.length} del examen)`,
-      }),
-    );
+    lupa.addEventListener("click", () => abrirExamen(inicio, hoja.pagina));
     vista.append(img, pastillas, lupa);
     return [vista];
   });
@@ -580,6 +598,180 @@ function actualizarTarjeta(tarjeta, inicio, hoja) {
       alElegir: (eleccion) => elegirProblemas(hoja.pagina, eleccion),
     }),
   ]);
+}
+
+// The × on a removable pill (on hover or keyboard focus), and the pill as a
+// button: Intro, Espacio, Suprimir take it off too.
+function pastillaQuitable(boton, quitar, accion) {
+  quitar.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    accion();
+  });
+  boton.addEventListener("keydown", (ev) => {
+    if (["Enter", " ", "Delete", "Backspace"].includes(ev.key)) {
+      ev.preventDefault();
+      accion();
+    }
+  });
+  return boton;
+}
+
+function pastilla(texto, { quitable = false, alQuitar = null, heredada = false } = {}) {
+  if (!quitable) {
+    const p = document.createElement("span");
+    p.className = "pastilla-problema" + (heredada ? " heredada" : "");
+    p.textContent = texto;
+    return p;
+  }
+  const p = document.createElement("button");
+  p.type = "button";
+  p.className = "pastilla-problema quitable";
+  p.setAttribute("aria-label", `Quitar ${texto}`);
+  const nombre = document.createElement("span");
+  nombre.textContent = texto;
+  const quitar = document.createElement("span");
+  quitar.className = "quitar-pastilla";
+  quitar.innerHTML = icono("cerrar", "");
+  quitar.title = `Quitar ${texto}`;
+  p.append(nombre, quitar);
+  return pastillaQuitable(p, quitar, alQuitar);
+}
+
+// The magnifier over the whole exam; under a back's picture, where it goes.
+function abrirExamen(inicio, pagina) {
+  abrirVisor({
+    paginas: paginasDe(inicio),
+    pagina,
+    sufijo: (k, todas) => `(${k + 1} de ${todas.length} del examen)`,
+    pie: (p) => {
+      if ((p - inicio) % 2 === 0) return null;
+      const examen = estado.problemas.examenes.find((e) => e.inicio === inicio);
+      const frente = [...examen.hojas, ...examen.enunciado].find((x) => x.pagina === p - 1);
+      if (!frente) return null;
+      const propio = examen.reversos.find((r) => r.pagina === p);
+      const actuales = propio?.propio ? propio.problemas : [];
+      const caja = document.createElement("div");
+      caja.className = "reverso-en-visor";
+      const etiqueta = document.createElement("span");
+      etiqueta.textContent = actuales.length ? `Este reverso va a: ${texto(actuales)}` : "Este reverso va con su hoja.";
+      caja.append(etiqueta, construirElector({
+        etiqueta: "Este reverso va a…",
+        marcador: "Este reverso va a…",
+        actuales,
+        conEnunciado: false,
+        permiteDos: true,
+        alElegir: (eleccion) => elegirProblemas(p, eleccion),
+        extras: actuales.length ? [{ texto: "Con su hoja", eleccion: [] }] : [],
+      }));
+      return caja;
+    },
+  });
+}
+
+// A back's card (rows with something missing): the top of the page, «Con
+// su hoja» in grey until it's given its own problem.
+function actualizarReverso(tarjeta, inicio, reverso) {
+  fijarClases(tarjeta, "miniatura tarjeta-reverso");
+  tarjeta.dataset.pagina = reverso.pagina;
+  tarjeta._reverso = reverso;
+  tarjeta._soltar = (item) => anadirAReverso(tarjeta._reverso, item);
+  const [marco, cuerpo, hueco] = tarjeta.children;
+  fijarContenido(marco, JSON.stringify([reverso, estado.generacion]), () => {
+    const vista = imagenConLupa(inicio, reverso.pagina, `Reverso de la ${referenciaPagina(reverso.frente)}`);
+    const pastillas = vista.querySelector(".pastillas-problema");
+    pastillas.replaceChildren(
+      ...(reverso.propio
+        ? reverso.problemas.map((x) =>
+            pastilla(nombreProblema(x), {
+              quitable: true,
+              alQuitar: () => elegirProblemas(reverso.pagina, tarjeta._reverso.problemas.filter((y) => y !== x)),
+            }),
+          )
+        : [pastilla("Con su hoja", { heredada: true })]),
+    );
+    return [vista];
+  });
+  fijarContenido(cuerpo, JSON.stringify([reverso.pagina, reverso.frente]), () => {
+    const datos = document.createElement("p");
+    datos.className = "datos-examen";
+    datos.textContent = `Reverso de la ${referenciaPagina(reverso.frente)}`;
+    return [datos];
+  });
+  fijarContenido(hueco, JSON.stringify([reverso, estado.problemas.lista]), () => [
+    construirElector({
+      etiqueta: `Problema del reverso de la ${referenciaPagina(reverso.frente)}`,
+      marcador: "Este reverso va a…",
+      actuales: reverso.propio ? reverso.problemas : [],
+      conEnunciado: false,
+      permiteDos: true,
+      alElegir: (eleccion) => elegirProblemas(reverso.pagina, eleccion),
+      extras: reverso.propio ? [{ texto: "Con su hoja", eleccion: [] }] : [],
+    }),
+  ]);
+}
+
+// A statement sheet's card in its exam's row: the panel's destination
+// (grey), or this exam's own.
+function actualizarEnunciadoDelExamen(tarjeta, inicio, hoja) {
+  fijarClases(tarjeta, "miniatura tarjeta-enunciado-examen");
+  tarjeta.dataset.pagina = hoja.pagina;
+  tarjeta._soltar = (item) => elegirProblemas(hoja.pagina, [item]);
+  const [marco, cuerpo, hueco] = tarjeta.children;
+  fijarContenido(marco, JSON.stringify([hoja, estado.generacion]), () => {
+    const vista = imagenConLupa(inicio, hoja.pagina, `Enunciado, ${referenciaPagina(hoja.pagina)}`);
+    vista.querySelector(".pastillas-problema").replaceChildren(
+      hoja.propio
+        ? pastilla(nombreProblema(hoja.destino), { quitable: true, alQuitar: () => elegirProblemas(hoja.pagina, []) })
+        : pastilla(hoja.destino === ENUNCIADO ? "Enunciado" : nombreProblema(hoja.destino), { heredada: true }),
+    );
+    return [vista];
+  });
+  fijarContenido(cuerpo, JSON.stringify([hoja.pagina, hoja.propio]), () => {
+    const datos = document.createElement("p");
+    datos.className = "datos-examen";
+    datos.textContent = `Enunciado: ${referenciaPagina(hoja.pagina)}${hoja.propio ? " (solo en este examen)" : ""}`;
+    return [datos];
+  });
+  fijarContenido(hueco, JSON.stringify([hoja, estado.problemas.lista]), () => [
+    construirElector({
+      etiqueta: `Dónde va la ${referenciaPagina(hoja.pagina)} (enunciado) en este examen`,
+      marcador: "En este examen va a…",
+      actuales: [hoja.destino],
+      conEnunciado: true,
+      permiteDos: false,
+      alElegir: ([destino]) => elegirProblemas(hoja.pagina, [destino]),
+      extras: hoja.propio ? [{ texto: "Como en los demás exámenes", eleccion: [] }] : [],
+    }),
+  ]);
+}
+
+// The top quarter of a page keeps its place before it loads: rows don't
+// jump while scrolling (nor under a drag).
+function reservarAlto(img) {
+  if (estado.tamanoPagina) img.style.aspectRatio = `${estado.tamanoPagina[0]} / ${estado.tamanoPagina[1] * 0.25}`;
+}
+
+// The top of a page with its pills' place (bottom right) and the magnifier
+// (top left) over the whole exam.
+function imagenConLupa(inicio, pagina, alt) {
+  const vista = document.createElement("div");
+  vista.className = "marco-miniatura marco-problema";
+  const img = document.createElement("img");
+  img.loading = "lazy";
+  img.alt = alt;
+  img.src = `/api/encabezado/${pagina}?alto=0.25&v=${estado.generacion}`;
+  reservarAlto(img);
+  const pastillas = document.createElement("div");
+  pastillas.className = "pastillas-problema";
+  const lupa = document.createElement("button");
+  lupa.type = "button";
+  lupa.className = "btn-vista ver-hoja";
+  lupa.innerHTML = icono("zoomMas", "");
+  lupa.title = `Ver la ${referenciaPagina(pagina)} ampliada`;
+  lupa.setAttribute("aria-label", lupa.title);
+  lupa.addEventListener("click", () => abrirExamen(inicio, pagina));
+  vista.append(img, pastillas, lupa);
+  return vista;
 }
 
 export function renderizarProblemas() {

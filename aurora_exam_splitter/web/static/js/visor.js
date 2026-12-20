@@ -6,10 +6,10 @@
 import { estado, mayusculaInicial, referenciaPagina } from "./estado.js";
 import { icono } from "./iconos.js";
 
-let actual = null; // {paginas, indice, url, sufijo}
+let actual = null; // {paginas, indice, url, sufijo, pie}
 
 function pintar() {
-  const { paginas, indice, url, sufijo } = actual;
+  const { paginas, indice, url, sufijo, pie } = actual;
   const pagina = paginas[indice];
   document.getElementById("titulo-dialogo-pagina").textContent =
     mayusculaInicial(referenciaPagina(pagina)) + (sufijo ? ` ${sufijo(indice, paginas)}` : "");
@@ -18,6 +18,17 @@ function pintar() {
   img.alt = mayusculaInicial(referenciaPagina(pagina));
   document.getElementById("btn-pagina-anterior").disabled = indice === 0;
   document.getElementById("btn-pagina-siguiente").disabled = indice === paginas.length - 1;
+  // In the header, what the opener puts there for this page (the
+  // problems step: a back's «Este reverso va a…»), or nothing.
+  const parte = pie ? pie(pagina) : null;
+  const hueco = document.getElementById("pie-dialogo-pagina");
+  hueco.replaceChildren(...(parte ? [parte] : []));
+  hueco.classList.toggle("oculto", !parte);
+}
+
+// Drawn again (its footer) after a change made from it, while it's open.
+export function repintarVisor() {
+  if (actual && document.getElementById("dialogo-pagina").open) pintar();
 }
 
 function mover(paso) {
@@ -31,11 +42,11 @@ function mover(paso) {
 // `paginas`: the pages to step through, `pagina` the one to open;
 // `contraste`: the cleaning screen's contrast-stretched render; `sufijo`
 // (optional): extra title text, e.g. "(3 de 10 del examen)".
-export function abrirVisor({ paginas, pagina, contraste = false, sufijo = null }) {
+export function abrirVisor({ paginas, pagina, contraste = false, sufijo = null, pie = null }) {
   const url = contraste
     ? (p) => `/api/pagina-contraste/${p}?dpi=110&v=${estado.generacion}`
     : (p) => `/api/pagina/${p}?v=${estado.generacion}`;
-  actual = { paginas, indice: Math.max(0, paginas.indexOf(pagina)), url, sufijo };
+  actual = { paginas, indice: Math.max(0, paginas.indexOf(pagina)), url, sufijo, pie };
   pasos(true);
   pintar();
   document.getElementById("dialogo-pagina").showModal();
@@ -44,6 +55,7 @@ export function abrirVisor({ paginas, pagina, contraste = false, sufijo = null }
 // One picture at its own size (`src` drawn at double resolution, for
 // sharp screens), with a title and no previous / next.
 export function abrirImagen({ src, titulo }) {
+  document.getElementById("pie-dialogo-pagina").classList.add("oculto");
   actual = null;
   pasos(false);
   document.getElementById("titulo-dialogo-pagina").textContent = titulo;

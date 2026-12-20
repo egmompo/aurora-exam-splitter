@@ -107,10 +107,42 @@ def test_a_sheets_pills_all_removed_leave_it_without_a_problem(state):
     assert problemas.decidir(state)["paginas"][2] == []  # to «-otros.pdf» on export
 
 
-def test_only_answer_sheets_take_a_problem(state):
-    for pagina in (0, 3, 99, "2", None):
+def test_only_pages_of_an_exam_take_a_problem(state):
+    for pagina in (99, "2", None):
         with pytest.raises(Rechazo):
             problemas.elegir(state, pagina, ["1"])
+    with pytest.raises(Rechazo, match="no tiene problema|hoja de respuestas"):
+        problemas.confirmar(state, 3)  # a back: nothing to confirm
+
+
+def test_a_back_takes_its_own_problem_where_one_is_missing(state):
+    datos = problemas.vista(state)
+    tercero = next(e for e in datos["examenes"] if e["inicio"] == 16)
+    assert tercero["faltan"] == ["3"]
+    assert [r["pagina"] for r in tercero["reversos"]] == [17, 19, 21, 23]  # shown: something's missing
+    assert next(e for e in datos["examenes"] if e["inicio"] == 0)["reversos"] == []  # nothing missing: hidden
+    datos = problemas.elegir(state, 21, ["3"])  # problem 3 on the back of problem 2's sheet
+    tercero = next(e for e in datos["examenes"] if e["inicio"] == 16)
+    assert tercero["faltan"] == []
+    assert next(r for r in tercero["reversos"] if r["pagina"] == 21) == {
+        "pagina": 21, "frente": 20, "problemas": ["3"], "propio": True}
+    assert tercero["reversos"]  # still shown: one has its own
+    paginas = problemas.decidir(state)["paginas"]
+    assert paginas[21] == ["3"] and paginas[20] == ["2"]
+    datos = problemas.elegir(state, 21, [])  # its pills removed: it follows its front again
+    assert next(e for e in datos["examenes"] if e["inicio"] == 16)["faltan"] == ["3"]
+    assert 21 not in problemas.decidir(state)["paginas"]
+
+
+def test_a_statement_sheet_takes_its_own_destination_in_one_exam(state):
+    datos = problemas.elegir(state, 8, ["1"])  # the second exam's cover: a test, here only
+    examenes = {e["inicio"]: e for e in datos["examenes"]}
+    assert examenes[8]["enunciado"][0] | {"clase": None} == {"pagina": 8, "clase": None, "destino": "1", "propio": True}
+    assert examenes[0]["enunciado"][0]["destino"] == "Enunciado"  # the others as the panel says
+    with pytest.raises(Rechazo):
+        problemas.elegir(state, 8, ["1", "2"])  # one destination per statement sheet
+    datos = problemas.elegir(state, 8, [])
+    assert next(e for e in datos["examenes"] if e["inicio"] == 8)["enunciado"][0]["propio"] is False
 
 
 def test_a_statement_page_sent_to_a_problem(state):
@@ -197,6 +229,17 @@ def test_the_export_makes_a_pdf_per_problem(state, tmp_path):
     assert sin_revisar == {1: "", 2: "", 3: "Sin problema", 4: ""}  # the third exam's unread sheet, left amber
     assert datos.examenes[2][i("Otros")] == "23–24"  # ...its pages in «-otros.pdf», never lost
     assert fila[i("Archivo en el ZIP")] == "0001-*.pdf"
+
+
+def test_a_back_with_its_own_problem_goes_to_its_file():
+    from aurora_exam_splitter.web.exportacion import Archivo, Zip, por_problemas
+
+    zip_ = Zip("z.zip", [Archivo(0, 8, PurePosixPath("Ana/0001.pdf"))])
+    destinos = {0: ("Enunciado",), 2: ("1",), 4: ("5",), 5: ("bonus",), 6: ()}
+    hecho = por_problemas(zip_, destinos, ["Enunciado", "1", "5", "bonus", "Otros"])
+    assert [(a.ruta.name, a.paginas) for a in hecho.archivos] == [
+        ("0001-enunciado.pdf", (0, 1)), ("0001-p1.pdf", (2, 3)), ("0001-p5.pdf", (4,)),
+        ("0001-bonus.pdf", (5,)), ("0001-otros.pdf", (6, 7))]
 
 
 def test_a_problem_whose_pages_were_all_removed_makes_no_file(state, tmp_path):

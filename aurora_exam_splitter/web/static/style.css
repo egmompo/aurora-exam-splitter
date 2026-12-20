@@ -2009,6 +2009,7 @@ details[open] > summary::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 1rem;
   margin-bottom: 0.5rem;
 }
@@ -3521,4 +3522,39 @@ body.flotantes-junto .btn-ayuda-flotante {
 .marco-problema .btn-vista.ver-hoja {
   right: auto;
   left: 0.4rem;
+}
+
+/* Rows with something missing: each back and the statement sheets beside
+   the answer sheets, muted -- they follow their front, or the statement
+   panel, until given their own (then their pills turn blue). */
+.miniatura.tarjeta-reverso,
+.miniatura.tarjeta-enunciado-examen {
+  background: var(--color-fondo);
+}
+
+.miniatura.tarjeta-reverso img,
+.miniatura.tarjeta-enunciado-examen img {
+  opacity: 0.85;
+}
+
+.pastilla-problema.heredada {
+  background: var(--color-secundario-fondo);
+  color: var(--color-texto-tenue);
+}
+
+/* The magnifier's own part for a page, in its header (in view whatever
+   the page's height): a back's «Este reverso va a…». */
+.pie-dialogo-pagina {
+  flex: 1 1 18rem;
+}
+
+.reverso-en-visor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.reverso-en-visor .buscar-en-tarjeta {
+  flex: 1 1 16rem;
 }

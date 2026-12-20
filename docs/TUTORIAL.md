@@ -424,27 +424,38 @@ Después de la limpieza (las páginas que quitas no van a ningún problema):
   (pon «test» en la lista y envía ahí sus páginas). Sin el examen
   original, Aurora reconoce el enunciado porque esas páginas se parecen
   en casi todos los exámenes.
-- **Una fila por examen** (su página, su estudiante, y en gris lo que va al
-  enunciado y los problemas que **faltan**: un estudiante puede no
-  entregar alguno) y **una tarjeta por hoja de respuesta**: la parte de
-  arriba de la hoja (la casilla «Problema» y cómo empieza la respuesta),
-  con el problema al que irá **en azul, abajo a la izquierda**. Cada
-  reverso va con su hoja. La lupa, arriba a la izquierda, amplía la hoja;
-  con ‹ › recorres el examen.
-- **Para cambiar el problema de una hoja**, usa **«Asignar a…»** debajo de
-  su tarjeta, como en la pantalla de los estudiantes: primero los
-  sugeridos, con su probabilidad; también puedes escribir para buscar.
-  Si una hoja tiene **dos problemas** (por ejemplo, una cuestión corta
-  arriba y el problema 1 debajo), elige «Añadir otro problema a esta
-  hoja» (o Mayús+Intro): irá a los dos archivos, para que quien corrija
-  cada uno la vea entera; «Dejar solo …» la deja con uno. Si una hoja es
-  en realidad del enunciado, elige «Enunciado».
-- **En ámbar**, con su ⓘ: **«Problema sin leer»** (ni la casilla ni la
-  respuesta dicen el número: Aurora lo supone por las hojas de al lado, y
-  nunca da por bueno un supuesto), **«Números distintos»** (la casilla y
-  la respuesta no coinciden; a veces la casilla está tachada), **«Problema
-  poco seguro»** y **«Dos problemas en la hoja»**. Si está bien, pulsa
-  **«Confirmar»**.
+- **Una fila por examen**: su página, su estudiante y, junto al nombre,
+  **todos los problemas como pastillas**: en azul los que tiene, con
+  **borde rojo los que faltan** (un estudiante puede no entregar alguno).
+  Debajo, **una tarjeta por hoja de respuesta**: la parte de arriba de la
+  hoja (la casilla «Problema» y cómo empieza la respuesta), con el
+  problema al que irá **en azul, abajo a la derecha**. La lupa, arriba a
+  la izquierda, amplía la hoja; con ‹ › recorres el examen.
+- **Para dar un problema a una hoja, arrastra su pastilla** desde la fila
+  hasta la tarjeta: se añade (si la hoja ya tiene uno, queda con los dos:
+  irá a los dos archivos, para que quien corrija cada uno la vea entera).
+  **La × de una pastilla** (al pasar el ratón por encima) se lo quita.
+  También puedes usar **«Asignar a…»** debajo de cada tarjeta, como en la
+  pantalla de los estudiantes: primero los sugeridos, con su
+  probabilidad; «Añadir otro problema a esta hoja» (o Mayús+Intro) para
+  un segundo, «Dejar solo …» para quitar uno. Si la hoja es en realidad
+  del enunciado, «Enunciado»; si es una **hoja en sucio** o no es de
+  ningún problema, **«Otras hojas (borrador…)»**: va a `…-otros.pdf`.
+- **Los reversos** van con su hoja. En los exámenes a los que les falta
+  algo, se ven también (en gris, «Con su hoja»), cada uno a la derecha de
+  su hoja, y las hojas del enunciado: si un problema empieza en un reverso
+  (un bonus detrás del problema 5, o en el reverso de la portada),
+  **arrastra su pastilla al reverso** y solo ese reverso irá a ese
+  problema; su × lo devuelve con su hoja. Con la lupa sobre un reverso,
+  arriba, **«Este reverso va a…»** hace lo mismo sin arrastrar. Una hoja
+  del enunciado puede ir, solo en ese examen, a otro sitio que el que dice
+  el panel.
+- **En ámbar**, con su ⓘ: **«Sin problema»** (no se ha leído qué problema
+  es, o lo leído no basta para proponer uno: Aurora no se arriesga a
+  suponerlo; si la exportas así, va a `…-otros.pdf` y no se pierde),
+  **«Números distintos»** (la casilla y la respuesta no coinciden; a veces
+  la casilla está tachada), **«Problema poco seguro»** y **«Dos problemas
+  en la hoja»**. Si lo propuesto está bien, pulsa **«Confirmar»**.
 - Los problemas pueden venir en cualquier orden (3, 1, 4, 2…): cada uno va
   a su archivo con sus hojas en el orden del escaneo. Un salto atrás (un
   1 después de un 3) puede salir en ámbar aunque esté bien leído.
@@ -485,9 +496,10 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   `0001.pdf`, `0002.pdf`… sin tablas de Moodle. Si separas por
   problemas, cada examen sale en varios PDF, en la misma carpeta, con el
   problema al final del nombre: `202699007-MC-enunciado.pdf`,
-  `202699007-MC-p1.pdf`, `202699007-MC-bonus.pdf`… (los problemas nunca
-  son una carpeta: Moodle los suma como archivos de retroalimentación del
-  mismo estudiante).
+  `202699007-MC-p1.pdf`, `202699007-MC-bonus.pdf`… y, si hay hojas en
+  sucio o sin problema, `…-otros.pdf` (los problemas nunca son una
+  carpeta: Moodle los suma como archivos de retroalimentación del mismo
+  estudiante).
 - **Dos avisos** debajo: si la estructura es válida para la
   retroalimentación de Moodle (necesita la ficha «Estudiante»: cada examen
   en la carpeta de su estudiante; si
@@ -616,5 +628,5 @@ Para quien quiera el detalle técnico (en inglés): cada fase paso a paso en
 | Muchos nombres poco seguros | letra difícil, o una tabla de Moodle con muchos más estudiantes que exámenes | usa una tabla solo con los que se presentaron (o pocos más) |
 | Exámenes «Sin modelo» | no se leyó la palabra del modelo | elígelo en «Revisar los modelos», o añade las palabras clave de los modelos (en «Más opciones») |
 | Un examen con el doble de páginas | falta un corte: dos exámenes juntos | añade el corte en la portada que falta |
-| Muchas hojas «Problema sin leer» | los estudiantes no rellenaron la casilla «Problema», o las hojas no la tienen | revísalas: suele ser una por examen; la próxima vez, pide que rellenen la casilla |
-| A un examen le faltan problemas | no los entregó, o una hoja quedó en otro problema | busca la hoja en su fila y elige el problema en «Asignar a…» |
+| Muchas hojas «Sin problema» | los estudiantes no rellenaron la casilla «Problema», o las hojas no la tienen | arrastra a cada una la pastilla de su problema; la próxima vez, pide que rellenen la casilla |
+| A un examen le faltan problemas (borde rojo) | no los entregó, o está en un reverso o en otra hoja | en su fila se ven los reversos: arrastra la pastilla a donde esté |

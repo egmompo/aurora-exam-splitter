@@ -207,16 +207,24 @@ def por_problemas(zip_: Zip, destinos: dict[int, tuple[str, ...]], orden: Sequen
     «-enunciado.pdf»), at the same path otherwise -- so the student's
     folder, and Moodle's import, are unchanged (different names in one
     folder add up). `destinos`: each front page's problem(s)
-    (web/aplicacion/problemas.decidir); its back goes with it, and a sheet
-    with two goes into both; a sheet with none goes to «-otros.pdf». In
+    (web/aplicacion/problemas.decidir); a back goes with its front unless
+    it has its own, and a sheet with two goes into both; a sheet with none
+    goes to «-otros.pdf». In
     `orden` (the statement first, then the list, then OTROS); a problem
     whose pages were all removed in the cleaning makes no file."""
+    def de(pagina: int) -> tuple[str, ...]:
+        """A page's destinations: its own; a back without, its front's."""
+        if pagina in destinos:
+            return destinos[pagina] or (OTROS,)
+        if (pagina - zip_inicio[pagina]) % 2:
+            return de(pagina - 1)
+        return (OTROS,)
+
+    zip_inicio = {p: a.inicio for a in zip_.archivos for p in range(a.inicio, a.fin)}
     archivos = []
     for a in zip_.archivos:
-        frentes = range(a.inicio, a.fin, 2)
         for destino in orden:
-            paginas = tuple(p for f in frentes if destino in (destinos.get(f) or (OTROS,))
-                            for p in (f, f + 1) if p < a.fin)
+            paginas = tuple(p for p in range(a.inicio, a.fin) if destino in de(p))
             if not any(p not in quitadas for p in paginas):
                 continue
             nombre = f"{a.ruta.stem}-{file_suffix(destino)}{a.ruta.suffix}"

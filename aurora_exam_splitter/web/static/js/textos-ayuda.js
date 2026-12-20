@@ -241,17 +241,20 @@ export const AYUDA = {
   },
   "paso-problemas": {
     puntos: [
-      "Cada tarjeta enseña la parte de arriba de una hoja de respuesta: la casilla «Problema» y cómo empieza la respuesta. Abajo a la izquierda, en azul, el problema al que irá.",
-      "Para cambiarlo, usa «Asignar a…» debajo de la tarjeta; si está bien pero en ámbar, «Confirmar».",
-      "Cada reverso va con su hoja. Una hoja con dos problemas va a los dos archivos.",
+      "Cada tarjeta enseña la parte de arriba de una hoja de respuesta: la casilla «Problema» y cómo empieza la respuesta. Abajo a la derecha, en azul, el problema al que irá.",
+      "Junto al nombre de cada examen están todos sus problemas: en azul los que tiene, con borde rojo los que faltan. Arrastra uno a una hoja para añadírselo; la × de una pastilla lo quita.",
+      "También sirven «Asignar a…», debajo de cada tarjeta, y «Confirmar» si está bien pero en ámbar.",
+      "Cada reverso va con su hoja. En los exámenes a los que les falta algo se ven también los reversos: si un problema empieza en un reverso, arrastra su pastilla ahí.",
     ],
     queHacer:
       "Que cada hoja quede con su problema. Arriba, la lista de problemas y cuántos exámenes tienen cada uno; las páginas del enunciado van al enunciado, o a un problema si son un test.",
     elementos: [
       { muestra: "pagina", texto: "La lista de problemas y cuántos exámenes tienen cada uno; «Cambiar» la corrige y Aurora vuelve a proponer", resaltar: ".barra-problemas" },
       { muestra: "portada", texto: "Las páginas del enunciado: a dónde va cada una en todos los exámenes («Enunciado», o un problema: un test impreso)", resaltar: "#plegable-enunciado-problemas", mostrarSi: "#paginas-enunciado-problemas .tarjeta-enunciado" },
+      { muestra: "pagina", texto: "Los problemas de cada examen, junto a su nombre: en azul los que tiene, con borde rojo los que faltan; arrastra uno a una hoja (o a un reverso) para dárselo", resaltar: "#problemas-examenes .pastillas-fila" },
       { muestra: "aviso", texto: "Ámbar: la hoja no tiene problema (no se leyó, o no basta para proponer uno), la casilla y la respuesta no coinciden, no es seguro o la hoja parece tener dos", nombre: "las hojas en ámbar", selector: PROBLEMAS.sinProblema + ", " + PROBLEMAS.distintos + ", " + PROBLEMAS.pocoSeguro + ", " + PROBLEMAS.dos },
       { muestra: "examen", texto: "«Asignar a…»: los sugeridos primero, con su probabilidad; «Añadir otro problema a esta hoja» si tiene dos; «Enunciado» u «Otras hojas (borrador…)» si no es una respuesta (estas van a «-otros.pdf»)", resaltar: "#problemas-examenes .buscar-en-tarjeta" },
+      { muestra: "paginas", texto: "Los reversos, en los exámenes a los que les falta algo: van con su hoja («Con su hoja») salvo que les des un problema; con la lupa, «Este reverso va a…»", resaltar: "#problemas-examenes .tarjeta-reverso", mostrarSi: "#problemas-examenes .tarjeta-reverso" },
       { muestra: "siguiente", texto: "El recuadro de avisos: pulsa una fila para ir a la siguiente hoja de ese tipo", resaltar: "#hud" },
       { muestra: "deshacer", texto: "Deshacer: tantas veces como quieras", resaltar: "#btn-historial-deshacer" },
     ],
@@ -267,7 +270,7 @@ export const AYUDA = {
       },
       {
         pregunta: "Faltan problemas en un examen",
-        respuesta: "Puede que el estudiante no lo entregara. Si sí está, búscalo en las hojas de ese examen y elígelo en su «Asignar a…».",
+        respuesta: "Salen con borde rojo junto a su nombre. Puede que el estudiante no lo entregara. Si sí está (a menudo en un reverso, que en ese examen se ve), arrastra su pastilla a la hoja o al reverso donde está.",
       },
     ],
   },

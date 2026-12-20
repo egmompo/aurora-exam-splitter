@@ -138,13 +138,31 @@ def decidir(state: AppState) -> dict:
         enunciado = []
         for p in frentes:
             if p in impresas:
-                destino = state.destinos_enunciado.get(impresas[p], ENUNCIADO)
+                # the panel's destination for its kind, unless this exam's own (one sheet)
+                propio = [x for x in state.problemas_elegidos.get(p, ()) if x in destinos_validos]
+                destino = propio[0] if propio else state.destinos_enunciado.get(impresas[p], ENUNCIADO)
                 destino = destino if destino in destinos_validos else ENUNCIADO
-                enunciado.append({"pagina": p, "clase": impresas[p], "destino": destino})
+                enunciado.append({"pagina": p, "clase": impresas[p], "destino": destino, "propio": bool(propio)})
                 paginas[p] = (destino,)
                 tiene.add(destino)
-        examenes.append({"inicio": inicio, "enunciado": enunciado, "hojas": hojas,
-                         "faltan": [x for x in items if x not in tiene]})
+        # Each back follows its front, unless given its own problem (the
+        # bonus on the back of problem 5's sheet, or of the cover).
+        reversos = []
+        for f in frentes:
+            b = f + 1
+            if b >= fin:
+                continue
+            propios = tuple(x for x in state.problemas_elegidos.get(b, ()) if x in destinos_validos)
+            if propios:
+                paginas[b] = propios
+                tiene.update(propios)
+            reversos.append({"pagina": b, "frente": f, "problemas": list(propios or paginas.get(f, ())),
+                             "propio": bool(propios)})
+        faltan = [x for x in items if x not in tiene]
+        # Backs are shown only where something is missing (or one has its own).
+        mostrar = bool(faltan) or any(r["propio"] for r in reversos)
+        examenes.append({"inicio": inicio, "enunciado": enunciado, "hojas": hojas, "faltan": faltan,
+                         "reversos": reversos if mostrar else []})
     clases: dict[str, dict] = {}
     for p, clase in sorted(impresas.items()):
         c = clases.setdefault(clase, {"clase": clase, "nombre": _nombre_clase(state, clase), "pagina_ejemplo": p,
@@ -173,13 +191,23 @@ def vista(state: AppState) -> dict:
 
 def _hoja(state: AppState, pagina: object) -> int:
     """`pagina` as an answer sheet's front of the current splits."""
+    if _clase_de_pagina(state, pagina) != "hoja":
+        raise Rechazo("Esa página no es una hoja de respuestas.")
+    return pagina  # type: ignore[return-value]  # checked: an int
+
+
+def _clase_de_pagina(state: AppState, pagina: object) -> str | None:
+    """What a page of the current splits is here: an answer sheet's front
+    («hoja»), a statement sheet's front («enunciado»), any sheet's back
+    («reverso»); None outside every exam."""
     if not isinstance(pagina, int) or isinstance(pagina, bool):
         raise Rechazo("Falta la página.")
-    impresas = _impresas(state)
-    if not any(inicio <= pagina < fin and (pagina - inicio) % 2 == 0 and pagina not in impresas
-               for inicio, fin in _examenes(state)):
-        raise Rechazo("Esa página no es una hoja de respuestas.")
-    return pagina
+    for inicio, fin in _examenes(state):
+        if inicio <= pagina < fin:
+            if (pagina - inicio) % 2:
+                return "reverso"
+            return "enunciado" if pagina in _impresas(state) else "hoja"
+    return None
 
 
 def elegir(state: AppState, pagina: object, elegidos: object) -> dict:
@@ -190,14 +218,22 @@ def elegir(state: AppState, pagina: object, elegidos: object) -> dict:
     (its pills removed: «Sin problema»)."""
     _con_problemas(state)
     with state.lock:
-        p = _hoja(state, pagina)
+        clase = _clase_de_pagina(state, pagina)
+        if clase is None:
+            raise Rechazo("Esa página no es de ningún examen.")
+        p = int(pagina)  # type: ignore[call-overload]  # checked: an int
         validos = {*lista(state), ENUNCIADO, OTROS}
-        if (not isinstance(elegidos, list) or len(elegidos) > 2 or len(set(elegidos)) != len(elegidos)
+        if (not isinstance(elegidos, list) or len(elegidos) > (1 if clase == "enunciado" else 2)
+                or len(set(elegidos)) != len(elegidos)
                 or any(x not in validos for x in elegidos)
                 or (len(elegidos) > 1 and ({ENUNCIADO, OTROS} & set(elegidos)))):
             raise Rechazo("Elige uno o dos problemas de la lista.")
         antes = instantanea(state)
-        state.problemas_elegidos[p] = tuple(elegidos)
+        if not elegidos and clase != "hoja":
+            # a back follows its front again, a statement sheet its kind's destination
+            state.problemas_elegidos.pop(p, None)
+        else:
+            state.problemas_elegidos[p] = tuple(elegidos)
         state.problemas_confirmados.discard(p)
         return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
 

@@ -232,9 +232,12 @@ a note «Como en el PDF anterior»; the cover's removal is asked every time.
 ## Revisar los problemas (splitting by problem asked for)
 
 **The user:** checks each answer sheet's problem (blue pills on the top of
-the page), changes it in the card's «Asignar a…» box (one problem, two on
-one sheet, «Enunciado»), confirms the amber ones, sends statement pages to
-a problem (a test printed in the statement) and can change the list.
+the page), drags a problem's pill from the exam's row onto a sheet to add
+it (a × takes one off), or uses the card's «Asignar a…» box (one problem,
+two on one sheet, «Enunciado», «Otras hojas»), confirms the amber ones,
+sends statement pages to a problem (a test printed in the statement) and
+can change the list. In exams with a problem missing, the backs show too:
+one can take its own problem (the bonus on a back).
 
 **Underneath:** for the current splits, each exam's fronts (odd pages from
 its cover) are the statement's -- printed: matched to an original in 2c,
@@ -243,9 +246,11 @@ whole-page look of 2a -- or answer sheets. Each answer sheet's readings
 (the box crop of 2b', the box and the answer's first lines in 2a's text)
 are evidence for each problem of the list, and a model of how problems
 follow each other per exam (a sheet continues its problem or starts one
-not seen yet) gives each sheet's probability per problem. Nothing read,
-box and answer disagreeing, or under 90%: amber. Choices are kept per
-page, across split edits. Nothing is read again, even when the list changes.
+not seen yet) gives each sheet's probability per problem. Nothing read or
+under 60%: no problem («Sin problema», to `-otros`); box and answer
+disagreeing, or under 90%: amber. Choices are kept per page (fronts, backs,
+statement sheets), across split edits. Nothing is read again, even when
+the list changes.
 
 ## Exportar (the confirm step)
 
@@ -263,8 +268,9 @@ gives the report, as a separate download.
   student's Moodle folder when «Estudiante» is used. Splitting by problem,
   each one is then cut into a PDF per problem as the problems step left
   it, the problem at the end of the name (`-p3`, `-cuestion`,
-  `-enunciado`), in the same folder; a sheet's back goes with it, a sheet
-  with two problems into both.
+  `-enunciado`, `-otros` for sheets without one or drafts), in the same
+  folder; a sheet's back goes with it unless given its own, a sheet with
+  two problems into both.
 - Only now is anything written: each exam's pages are copied from the
   (joined) PDF, without the removed pages and with the turned ones upright,
   to its path; then each ZIP is zipped.

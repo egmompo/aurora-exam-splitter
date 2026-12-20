@@ -26,11 +26,13 @@ looks at, what is read with OCR and what is only the pages' **look** or
 | 1. Cargar archivos | none (each file opened and counted) | no | page counts, the tables' columns |
 | 2. Buscar las portadas | every odd page; a few even pages | **yes**, the top 30% of odd pages | the look of the whole page; the band's text, kept |
 | 2. Leer los nombres escritos | the odd pages' handwriting lines | the recogniser only, on those lines | the text found in the first stage |
+| 2. Leer los problemas (splitting by problem) | each odd page's «Problema» box | the recogniser only, on the box's crop | the text found in the first stage, the label's place |
 | 2. Comparar con los originales / Buscar las páginas en blanco | every page | no | darkness at 60 dpi |
 | 3. Revisar los cortes | thumbnails of the odd pages | no | the looks, again on each edit |
 | Revisar los modelos | the covers | no | the text already read; the originals' matches |
 | Asignar estudiantes | the covers' tops, on demand | no | the scores already computed |
 | Limpieza de los PDF | the pages offered | no | the darkness already measured |
+| Revisar los problemas | the answer sheets' tops, on demand | no | the box readings and lines already read; the looks (statement pages) |
 | Exportar | every page of every exam | no | the PDF itself, copied page by page |
 
 ## 1. Cargar archivos
@@ -125,6 +127,20 @@ pages on the test machine (one OCR per odd page).
 
 *Time:* about 2 minutes for 3,700 pages.
 
+### 2b'. "Leer los problemas" (splitting by problem asked for)
+
+- Where the answer sheets print «Problema:» is learned from the lines kept
+  in 2a (the label read alone, its median place).
+- For **every odd page** -- which are answer sheets is only decided later,
+  for the splits as they are then -- the box right of the label is cropped
+  from the band, its handwriting found by colour or darkness (the printed
+  lines removed), and **only the recogniser** runs on it, decoded over the
+  digits and the letters a handwritten digit is read as. One digit and a
+  confidence per page are kept: whatever the problem list is, the rest of
+  a page's reading comes from the lines kept in 2a, again in moments.
+
+*Time:* a few per cent of 2a.
+
 ### 2c. "Comparar con los originales" / "Buscar las páginas en blanco"
 
 Only with the originals or a cleaning option. **Every page**, odd and even,
@@ -213,6 +229,24 @@ the session: the next upload's statement pages of the same kind (the same
 original page, or the cover's back without originals) start from them, with
 a note «Como en el PDF anterior»; the cover's removal is asked every time.
 
+## Revisar los problemas (splitting by problem asked for)
+
+**The user:** checks each answer sheet's problem (blue pills on the top of
+the page), changes it in the card's «Asignar a…» box (one problem, two on
+one sheet, «Enunciado»), confirms the amber ones, sends statement pages to
+a problem (a test printed in the statement) and can change the list.
+
+**Underneath:** for the current splits, each exam's fronts (odd pages from
+its cover) are the statement's -- printed: matched to an original in 2c,
+or without the originals alike across nearly every exam's start by the
+whole-page look of 2a -- or answer sheets. Each answer sheet's readings
+(the box crop of 2b', the box and the answer's first lines in 2a's text)
+are evidence for each problem of the list, and a model of how problems
+follow each other per exam (a sheet continues its problem or starts one
+not seen yet) gives each sheet's probability per problem. Nothing read,
+box and answer disagreeing, or under 90%: amber. Choices are kept per
+page, across split edits. Nothing is read again, even when the list changes.
+
 ## Exportar (the confirm step)
 
 **The user:** arranges the download -- the levels (group, model, student)
@@ -226,7 +260,11 @@ gives the report, as a separate download.
   the very function that lays the export out (each exam's ZIP and path):
   it can't differ from what is made. Each ZIP keeps the whole path from the
   top. Files are `<ID>-<initials>.pdf` (numbered without names), in the
-  student's Moodle folder when «Estudiante» is used.
+  student's Moodle folder when «Estudiante» is used. Splitting by problem,
+  each one is then cut into a PDF per problem as the problems step left
+  it, the problem at the end of the name (`-p3`, `-cuestion`,
+  `-enunciado`), in the same folder; a sheet's back goes with it, a sheet
+  with two problems into both.
 - Only now is anything written: each exam's pages are copied from the
   (joined) PDF, without the removed pages and with the turned ones upright,
   to its path; then each ZIP is zipped.
@@ -241,7 +279,8 @@ gives the report, as a separate download.
   row per exam (its number in the pile, the student, its pages in each
   scanned file, the pages removed, the model, how the student was assigned
   -- read, confirmed, still doubtful or chosen by hand --, and its ZIP and
-  file) and the students without an exam. The spreadsheet itself is only
+  file; splitting by problem, a column per problem with its pages and
+  «Sin revisar») and the students without an exam. The spreadsheet itself is only
   written when its link is pressed, and goes with the ZIPs.
 - "Volver" or "Volver a la pantalla principal" delete what was generated.
   "Volver a la pantalla principal" is for the next group of the same exam:

@@ -2,7 +2,8 @@
 
 Aurora separa un PDF con todos los exámenes escaneados en un PDF por
 estudiante y los prepara en un ZIP: para Moodle, con un PDF por estudiante
-o, sin tablas de Moodle, numerados. Esta guía explica qué
+o, sin tablas de Moodle, numerados. Si quieres, también separa cada examen
+en un PDF por problema. Esta guía explica qué
 preparar, qué hace cada pantalla y cómo funciona por dentro, sin entrar en
 fórmulas.
 
@@ -207,7 +208,7 @@ obtener.
 Las dos últimas son arriesgadas: lo que Aurora da por bueno no lo verás.
 
 **Más opciones** (plegado, al final): el examen original, otras hojas impresas, las
-palabras de los modelos y la limpieza de los PDF. Su título resume lo que
+palabras de los modelos, la limpieza de los PDF y separar por problemas. Su título resume lo que
 has puesto dentro («· 2 originales · limpiar el enunciado»), y se abre solo
 si hay algo puesto.
 
@@ -230,8 +231,30 @@ salvo que haya dos originales de modelo o más, que mandan):
 enunciado (las páginas impresas, salvo la portada) y las caras en blanco de
 las hojas de respuesta. Antes de generar el ZIP verás qué se quitaría.
 
+**Separar por problemas**: cada examen se separa en un PDF por problema
+(además del enunciado), para corregir o repartir los problemas por
+separado. Aurora lee en cada hoja de respuesta la casilla «Problema» y el
+principio de la respuesta («Problema 3», «Ejercicio 2», «3)»…), y lo
+revisarás en su propia pantalla antes de exportar.
+
+- **«Problemas del examen»** (opcional): la lista de problemas en el orden
+  del examen, separados por comas, como al imprimir páginas: «1-5, bonus»
+  son los problemas del 1 al 5 y después uno llamado «bonus»; «cuestión,
+  1-3» empieza por una cuestión. Las palabras sirven para lo que no lleva
+  número (un bonus, una cuestión, un test). Si la dejas vacía, Aurora
+  busca los números por su cuenta. Si la lista no sirve (un problema
+  repetido, «5-1»…), lo dice en rojo debajo y no deja analizar hasta que
+  la corrijas.
+- Al activarlo, Aurora echa un vistazo a unas cuantas hojas del PDF (unos
+  segundos). Si no ve una casilla «Problema» (hojas en blanco o
+  cuadriculadas sin ella), avisa: tendrá que fiarse del principio de cada
+  respuesta y habrá más hojas que revisar.
+- La lista es de este examen: se conserva al volver para el siguiente
+  grupo y se vacía con «Quitar los archivos cargados». La casilla
+  «Separar por problemas» es una opción más, como la limpieza.
+
 Al final de «Más opciones», **«Restablecer la configuración»** vuelve el
-modo de revisión, la limpieza y el orden de la
+modo de revisión, la limpieza, separar por problemas y el orden de la
 limpieza a como vienen de fábrica (no quita archivos). Está en gris si ya
 están así. Aurora empieza así cada vez que la abres.
 
@@ -239,8 +262,8 @@ Pulsa **«Analizar los exámenes»**. Mientras está en gris, al lado dice
 qué falta (por ejemplo, «Carga el PDF escaneado para empezar»).
 
 **«Quitar los archivos cargados»** (abajo a la izquierda, en rojo) quita
-todos los archivos, las palabras de los modelos y la zona del nombre, para
-empezar con otro examen. Siempre pregunta antes (y avisa si se perdería
+todos los archivos, las palabras de los modelos, la lista de problemas y la
+zona del nombre, para empezar con otro examen. Siempre pregunta antes (y avisa si se perdería
 una revisión hecha), por si se pulsa sin querer.
 
 Si vuelves aquí desde la revisión de los cortes sin cambiar nada,
@@ -259,6 +282,8 @@ velocidad de tu equipo en los primeros segundos):
   páginas).
 - **Leer los nombres escritos** (con alguna tabla de Moodle): un par de
   minutos más.
+- **Leer los problemas** (si pediste separar por problemas): la casilla
+  «Problema» de cada hoja; poco más.
 - **Comparar con los originales** y/o **Buscar las páginas en blanco**
   (con los originales o alguna opción de limpieza).
 
@@ -384,6 +409,50 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
 Quitar una página con una respuesta la pierde; mantener una en blanco no
 cuesta nada. Por eso, ante la duda, Aurora mantiene.
 
+### Revisar los problemas (si pediste separar por problemas)
+
+Después de la limpieza (las páginas que quitas no van a ningún problema):
+
+- **Arriba, la lista de problemas** y cuántos exámenes tienen cada uno
+  («Problema 4 · 4 de 6»): uno que tienen pocos salta a la vista.
+  **«Cambiar»** la corrige ahí mismo (por ejemplo, si olvidaste un bonus);
+  Aurora vuelve a proponer sin leer nada de nuevo.
+- **«Páginas del enunciado»**: cada página impresa del enunciado, una vez
+  para todos los exámenes, con a dónde va: al **enunciado**
+  (`…-enunciado.pdf`) o, si es un **test** que se contesta en el propio
+  enunciado (aunque empiece en la portada), a su problema de la lista
+  (pon «test» en la lista y envía ahí sus páginas). Sin el examen
+  original, Aurora reconoce el enunciado porque esas páginas se parecen
+  en casi todos los exámenes.
+- **Una fila por examen** (su página, su estudiante, y en gris lo que va al
+  enunciado y los problemas que **faltan**: un estudiante puede no
+  entregar alguno) y **una tarjeta por hoja de respuesta**: la parte de
+  arriba de la hoja (la casilla «Problema» y cómo empieza la respuesta),
+  con el problema al que irá **en azul, abajo a la izquierda**. Cada
+  reverso va con su hoja. La lupa, arriba a la izquierda, amplía la hoja;
+  con ‹ › recorres el examen.
+- **Para cambiar el problema de una hoja**, usa **«Asignar a…»** debajo de
+  su tarjeta, como en la pantalla de los estudiantes: primero los
+  sugeridos, con su probabilidad; también puedes escribir para buscar.
+  Si una hoja tiene **dos problemas** (por ejemplo, una cuestión corta
+  arriba y el problema 1 debajo), elige «Añadir otro problema a esta
+  hoja» (o Mayús+Intro): irá a los dos archivos, para que quien corrija
+  cada uno la vea entera; «Dejar solo …» la deja con uno. Si una hoja es
+  en realidad del enunciado, elige «Enunciado».
+- **En ámbar**, con su ⓘ: **«Problema sin leer»** (ni la casilla ni la
+  respuesta dicen el número: Aurora lo supone por las hojas de al lado, y
+  nunca da por bueno un supuesto), **«Números distintos»** (la casilla y
+  la respuesta no coinciden; a veces la casilla está tachada), **«Problema
+  poco seguro»** y **«Dos problemas en la hoja»**. Si está bien, pulsa
+  **«Confirmar»**.
+- Los problemas pueden venir en cualquier orden (3, 1, 4, 2…): cada uno va
+  a su archivo con sus hojas en el orden del escaneo. Un salto atrás (un
+  1 después de un 3) puede salir en ámbar aunque esté bien leído.
+
+Cuántas hojas salen en ámbar depende sobre todo de si los estudiantes
+rellenan la casilla «Problema»: en las pruebas, entre una de cada cinco y
+una de cada tres.
+
 ### Exportar
 
 Arriba, lo que conviene saber antes: cuántos exámenes van aparte y por
@@ -413,7 +482,12 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   abierto como ejemplo; las carpetas se abren y cierran con su botón, y si
   un nivel tiene muchas, se ven tres y «··· y N más» enseña el resto. Cada PDF se llama `ID-iniciales.pdf`
   (`202699007-MC.pdf`; en las iniciales, «de», «del»… en minúscula), o
-  `0001.pdf`, `0002.pdf`… sin tablas de Moodle.
+  `0001.pdf`, `0002.pdf`… sin tablas de Moodle. Si separas por
+  problemas, cada examen sale en varios PDF, en la misma carpeta, con el
+  problema al final del nombre: `202699007-MC-enunciado.pdf`,
+  `202699007-MC-p1.pdf`, `202699007-MC-bonus.pdf`… (los problemas nunca
+  son una carpeta: Moodle los suma como archivos de retroalimentación del
+  mismo estudiante).
 - **Dos avisos** debajo: si la estructura es válida para la
   retroalimentación de Moodle (necesita la ficha «Estudiante»: cada examen
   en la carpeta de su estudiante; si
@@ -446,7 +520,10 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   quitaron del PDF, el modelo, cómo se asignó el
   estudiante —leído, confirmado, sin revisar o elegido a mano— y en qué ZIP
   y archivo está); en «Sin examen», los estudiantes de la tabla que no
-  tienen ninguno. Sirve, por ejemplo, para saber qué páginas llevó el PDF
+  tienen ninguno. Si separas por problemas, cada examen sigue siendo una
+  fila, con una columna por problema (y otra para el enunciado) con sus
+  páginas: una celda vacía es un problema que no entregó. «Sin revisar»
+  dice qué problemas se exportaron aún en ámbar. Sirve, por ejemplo, para saber qué páginas llevó el PDF
   de alguien. Se borra con los ZIP al volver.
 
 #### Subir los ZIP a Moodle
@@ -506,6 +583,11 @@ la configuración y la organización de la descarga. Si aún no has descargado a
 - **Corregir solo lo que está en ámbar suele bastar:** cuando un examen se queda con
   el estudiante de otro, al corregirlo ese otro examen pasa a ámbar, y así
   sale a la luz la cadena entera.
+- **Los problemas** (si separas por problemas) se leen en la casilla
+  «Problema» de cada hoja y al principio de la respuesta, y se deciden por
+  examen: una hoja sigue con el problema de la anterior o empieza uno que
+  aún no ha salido (lo más probable, el siguiente de la lista). Lo que no
+  está claro, o no se ha leído, sale en ámbar.
 - **Las páginas en blanco** se miden comparando cada página con la plantilla
   impresa de las de su tipo (la mediana de todas): lo que sobra es lo que
   escribió el estudiante.
@@ -534,3 +616,5 @@ Para quien quiera el detalle técnico (en inglés): cada fase paso a paso en
 | Muchos nombres poco seguros | letra difícil, o una tabla de Moodle con muchos más estudiantes que exámenes | usa una tabla solo con los que se presentaron (o pocos más) |
 | Exámenes «Sin modelo» | no se leyó la palabra del modelo | elígelo en «Revisar los modelos», o añade las palabras clave de los modelos (en «Más opciones») |
 | Un examen con el doble de páginas | falta un corte: dos exámenes juntos | añade el corte en la portada que falta |
+| Muchas hojas «Problema sin leer» | los estudiantes no rellenaron la casilla «Problema», o las hojas no la tienen | revísalas: suele ser una por examen; la próxima vez, pide que rellenen la casilla |
+| A un examen le faltan problemas | no los entregó, o una hoja quedó en otro problema | busca la hoja en su fila y elige el problema en «Asignar a…» |

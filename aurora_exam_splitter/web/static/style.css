@@ -3511,6 +3511,15 @@ body.flotantes-junto .btn-ayuda-flotante {
   box-shadow: inset 0 0 0 1.5px var(--color-error);
 }
 
+/* A missing one is clickable too: the magnifier where it likely starts. */
+.pastillas-fila .pastilla-problema.falta {
+  cursor: pointer;
+}
+
+.pastillas-fila .pastilla-problema.falta:hover {
+  background: var(--color-primario-fondo);
+}
+
 /* A pill dragged over a sheet: where it will land. */
 .tarjeta-problema.arrastre-encima {
   outline: 2px dashed var(--color-primario);

@@ -18,6 +18,7 @@ import {
   filaConConfirmar,
   fijarClases,
   fijarContenido,
+  hacerPulsable,
   llamarApi,
   mayusculaInicial,
   normalizar,
@@ -446,12 +447,41 @@ function crearFila() {
   return fila;
 }
 
+// Where a missing problem most likely starts: the back of the sheet just
+// before the next problem of the list this exam has (1 and 3 found, 2
+// missing: problem 1's back); none later (the bonus): the last sheet's
+// back. A back the cleaning removed: its front. Never a removed page.
+function dondeBuscar(examen, item) {
+  const lista = estado.problemas.lista;
+  const hojas = examen.hojas;
+  const inicios = lista
+    .slice(lista.indexOf(item) + 1)
+    .filter((x) => !examen.faltan.includes(x))
+    .map((x) => hojas.find((h) => h.problemas.includes(x))?.pagina)
+    .filter((p) => p !== undefined);
+  const siguiente = inicios.length ? Math.min(...inicios) : null;
+  const antes = siguiente === null ? hojas : hojas.filter((h) => h.pagina < siguiente);
+  const hoja = antes[antes.length - 1];
+  if (!hoja) {
+    // The next problem is on the first sheet: the cover's back, if kept
+    const reverso = examen.inicio + 1;
+    if (!examen.quitadas.includes(reverso)) return { pagina: reverso, texto: `el reverso de la portada (${referenciaPagina(reverso)})` };
+    return { pagina: examen.inicio, texto: referenciaPagina(examen.inicio) };
+  }
+  const deQue = hoja.problemas.length ? ` de la hoja de ${texto(hoja.problemas)}` : "";
+  if (hoja.con_reverso && !hoja.reverso) {
+    return { pagina: hoja.pagina + 1, texto: `el reverso${deQue} (${referenciaPagina(hoja.pagina + 1)})` };
+  }
+  return { pagina: hoja.pagina, texto: `la hoja${deQue} (${referenciaPagina(hoja.pagina)})` };
+}
+
 function actualizarFila(fila, inicio) {
   const examen = estado.problemas.examenes.find((e) => e.inicio === inicio);
   fila.dataset.inicio = inicio;
   fijarClases(fila, `fila-examen-problemas${examen.hojas.some((h) => h.duda) ? " con-aviso" : ""}`);
   const [cabecera, hojas] = fila.children;
-  fijarContenido(cabecera, JSON.stringify([examen.enunciado, examen.faltan, alumnoDe(inicio), estado.problemas.lista]), () => {
+  const dondeHojas = examen.hojas.map((h) => [h.pagina, h.problemas, h.con_reverso]);
+  fijarContenido(cabecera, JSON.stringify([examen.enunciado, examen.faltan, alumnoDe(inicio), estado.problemas.lista, dondeHojas]), () => {
     const titulo = document.createElement("p");
     titulo.className = "titulo-examen-problemas";
     const alumno = alumnoDe(inicio);
@@ -467,7 +497,14 @@ function actualizarFila(fila, inicio) {
         p.className = "pastilla-problema" + (falta ? " falta" : "");
         p.textContent = nombreProblema(item);
         p.draggable = true;
-        p.title = `${falta ? "Falta en este examen. " : ""}Arrástralo a una hoja para añadírselo`;
+        p.title = "Arrástralo a una hoja para añadírselo";
+        if (falta) {
+          // Clicked: the magnifier where it most likely starts
+          const donde = dondeBuscar(examen, item);
+          p.title = `¿Dónde está? Pulsa para ver ${donde.texto}; o arrástralo a una hoja para añadírselo`;
+          p.setAttribute("aria-label", `${nombreProblema(item)}, falta: ver ${donde.texto}`);
+          hacerPulsable(p, () => abrirExamen(inicio, dondeBuscar(estado.problemas.examenes.find((e) => e.inicio === inicio), item).pagina));
+        }
         p.addEventListener("dragstart", (ev) => {
           ev.dataTransfer.setData(TIPO_ARRASTRE, item);
           ev.dataTransfer.effectAllowed = "copy";

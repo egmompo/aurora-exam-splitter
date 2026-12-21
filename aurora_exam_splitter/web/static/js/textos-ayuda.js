@@ -242,7 +242,7 @@ export const AYUDA = {
   "paso-problemas": {
     puntos: [
       "Cada tarjeta enseña la parte de arriba de una hoja de respuesta: la casilla «Problema» y cómo empieza la respuesta. Abajo a la derecha, en azul, el problema al que irá.",
-      "Junto al nombre de cada examen están todos sus problemas: en azul los que tiene, con borde rojo los que faltan. Arrastra uno a una hoja para añadírselo; la × de una pastilla lo quita.",
+      "Junto al nombre de cada examen están todos sus problemas: en azul los que tiene, con borde rojo los que faltan. Arrastra uno a una hoja para añadírselo; la × de una pastilla lo quita. Pulsa uno rojo para ver con la lupa dónde es más probable que empiece (el reverso de la hoja anterior).",
       "También sirven «Asignar a…», debajo de cada tarjeta, y «Confirmar» si está bien pero en ámbar.",
       "Cada reverso va con su hoja. Si un problema empieza en un reverso (el bonus detrás del problema 5), ábrelo con la lupa, pulsa «Separar esta página» y arrastra la pastilla al reverso, que aparece junto a su hoja.",
       "Las páginas que quita la limpieza no salen. Si quitó la cara de una hoja y su reverso tiene algo, el reverso sale en su lugar, sin problema hasta que le des uno.",

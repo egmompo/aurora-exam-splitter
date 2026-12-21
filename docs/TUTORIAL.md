@@ -441,6 +441,11 @@ Después de la limpieza (las páginas que quitas no van a ningún problema):
   un segundo, «Dejar solo …» para quitar uno. Si la hoja es en realidad
   del enunciado, «Enunciado»; si es una **hoja en sucio** o no es de
   ningún problema, **«Otras hojas (borrador…)»**: va a `…-otros.pdf`.
+- **Una pastilla roja se puede pulsar:** abre la lupa donde ese problema
+  empieza con más probabilidad. Si un examen tiene el 1 y el 3 y le falta
+  el 2, abre el reverso de la hoja del problema 1; si falta el último (el
+  bonus), el reverso de la última hoja. Si está ahí, sepáralo y arrastra
+  la pastilla (abajo).
 - **Los reversos** van con su hoja y no se ven. Si un problema empieza en
   un reverso (un bonus detrás del problema 5, o en el reverso de la
   portada), abre la hoja con la lupa, pasa a su reverso con ›, y pulsa
@@ -636,4 +641,4 @@ Para quien quiera el detalle técnico (en inglés): cada fase paso a paso en
 | Exámenes «Sin modelo» | no se leyó la palabra del modelo | elígelo en «Revisar los modelos», o añade las palabras clave de los modelos (en «Más opciones») |
 | Un examen con el doble de páginas | falta un corte: dos exámenes juntos | añade el corte en la portada que falta |
 | Muchas hojas «Sin problema» | los estudiantes no rellenaron la casilla «Problema», o las hojas no la tienen | arrastra a cada una la pastilla de su problema; la próxima vez, pide que rellenen la casilla |
-| A un examen le faltan problemas (borde rojo) | no los entregó, o está en un reverso o en otra hoja | arrastra la pastilla a su hoja; si está en un reverso, sepáralo con la lupa y arrástrala ahí |
+| A un examen le faltan problemas (borde rojo) | no los entregó, o está en un reverso o en otra hoja | pulsa la pastilla roja: la lupa abre donde es más probable que esté; si está en un reverso, sepáralo y arrastra la pastilla ahí |

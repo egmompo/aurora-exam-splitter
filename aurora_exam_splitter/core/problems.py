@@ -6,8 +6,9 @@ nothing here runs otherwise.
 The pieces, all pure (OCR lines and the recogniser's probabilities in,
 readings out), but ProblemReader, which renders the box crops:
 
-- **The problem list** (`parse_problem_list`): printer-style ranges and
-  words in the expected order -- «1-5, bonus», «cuestión, 1-3».
+- **The problems** (`problem_set`, from the editor): each problem's
+  names in the expected order (any of them read counts: «bonus» or
+  «extra»), and the files they go to (several in one: «p3-p4»).
 - **Readings per answer-sheet front** (odd pages after the statement):
   the box from its own tight crop (the handwriting found by colour or
   darkness, the printed lines removed), each list item scored against it
@@ -65,36 +66,82 @@ def _plain(text: str) -> str:
     return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
 
 
-def parse_problem_list(text: str) -> list[str]:
-    """«1-5, bonus» -> ["1", "2", "3", "4", "5", "bonus"]: ranges of numbers
-    and words, comma-separated, in order. Words keep how they were typed
-    («Cuestión»); two items alike once case and accents are ignored are
-    the same one."""
-    items: list[str] = []
-    for part in (p.strip() for p in text.split(",")):
-        if not part:
-            continue
-        if m := re.fullmatch(r"(\d{1,2})\s*-\s*(\d{1,2})", part):
-            a, b = int(m.group(1)), int(m.group(2))
-            if a < 1 or b < a:
-                raise ProblemListError(f"«{part}» no es un intervalo válido: escríbelo de menor a mayor, como «1-5».")
-            items += [str(n) for n in range(a, b + 1)]
-        elif re.fullmatch(r"\d{1,2}", part):
-            if int(part) < 1:
-                raise ProblemListError("Los problemas se numeran desde el 1.")
-            items.append(str(int(part)))
-        elif re.fullmatch(r"[^\W\d_][\w ]*", part):
-            items.append(part)
-        else:
-            raise ProblemListError(f"«{part}» no es un problema: usa números, intervalos («1-5») o palabras.")
+_NAME = re.compile(r"\d{1,2}|[^\W\d_][\w ]*")
+
+
+@dataclass(frozen=True)
+class ProblemSet:
+    """The exam's problems as the editor gives them: each problem's names
+    in the exam's order (the first names it: its pill, its file; any of
+    them read in the box counts, «bonus» or «extra»), and the files they
+    go to (each file's problems, by first name: several in one file are
+    still read one by one, only the export joins them)."""
+
+    names: tuple[tuple[str, ...], ...]
+    files: tuple[tuple[str, ...], ...]
+
+    @property
+    def items(self) -> list[str]:
+        return [n[0] for n in self.names]
+
+    def names_of(self) -> dict[str, tuple[str, ...]]:
+        return {n[0]: n for n in self.names}
+
+    def file_of(self) -> dict[str, str]:
+        """Each problem's file, named by the file's first problem."""
+        return {item: f[0] for f in self.files for item in f}
+
+    def suffixes(self) -> dict[str, str]:
+        """Each file's ending: «p3», joined «p3-p4»."""
+        return {f[0]: "-".join(file_suffix(i) for i in f) for f in self.files}
+
+    def as_dict(self) -> dict:
+        return {"nombres": [list(n) for n in self.names], "archivos": [list(f) for f in self.files]}
+
+
+def one_file_each(items: Sequence[str]) -> ProblemSet:
+    return ProblemSet(tuple((i,) for i in items), tuple((i,) for i in items))
+
+
+def problem_set(names: object, files: object = None) -> ProblemSet:
+    """The editor's problems checked: `names` each problem's names in
+    order ([["1"], ["bonus", "extra"]]), `files` each file's problems by
+    first name (None: each its own). Numbers from 1, words otherwise; no
+    name twice (case and accents ignored)."""
+    if not isinstance(names, list) or not all(isinstance(n, list) and n for n in names):
+        raise ProblemListError("Faltan los problemas.")
+    limpios: list[tuple[str, ...]] = []
     vistos: set[str] = set()
-    for item in items:
-        if _plain(item) in vistos:
-            raise ProblemListError(f"«{item}» está repetido.")
-        vistos.add(_plain(item))
-    if len(items) > MAX_PROBLEMS:
-        raise ProblemListError(f"Son {len(items)} problemas: como mucho, {MAX_PROBLEMS}.")
-    return items
+    for grupo in names:
+        uno = []
+        for nombre in grupo:
+            if not isinstance(nombre, str) or not _NAME.fullmatch(nombre.strip()):
+                raise ProblemListError(f"«{nombre}» no es un problema: usa un número o una palabra.")
+            nombre = nombre.strip()
+            if nombre.isdigit():
+                if int(nombre) < 1:
+                    raise ProblemListError("Los problemas se numeran desde el 1.")
+                nombre = str(int(nombre))
+            if _plain(nombre) in vistos:
+                raise ProblemListError(f"«{nombre}» está repetido.")
+            vistos.add(_plain(nombre))
+            uno.append(nombre)
+        limpios.append(tuple(uno))
+    if len(limpios) > MAX_PROBLEMS:
+        raise ProblemListError(f"Son {len(limpios)} problemas: como mucho, {MAX_PROBLEMS}.")
+    items = [n[0] for n in limpios]
+    if files is None:
+        return ProblemSet(tuple(limpios), tuple((i,) for i in items))
+    if not isinstance(files, list) or not all(isinstance(a, list) and a for a in files):
+        raise ProblemListError("Faltan los archivos de los problemas.")
+    normal = {_plain(i): i for i in items}
+    archivos = [tuple(normal.get(_plain(str(x).strip()), str(x)) for x in a) for a in files]
+    repartidos = [x for a in archivos for x in a]
+    if sorted(repartidos) != sorted(items):
+        raise ProblemListError("Cada problema tiene que ir en un archivo, y solo en uno.")
+    orden = {item: k for k, item in enumerate(items)}
+    archivos = sorted((tuple(sorted(a, key=orden.__getitem__)) for a in archivos), key=lambda a: orden[a[0]])
+    return ProblemSet(tuple(limpios), tuple(archivos))
 
 
 def file_suffix(item: str) -> str:
@@ -407,25 +454,39 @@ Crop = np.ndarray | None
 None when the box holds no ink."""
 
 
-def read_front(lines: Sequence["OcrLine"], crop: Crop, items: Sequence[str]) -> FrontReading:
+def _crop_read(puntos: np.ndarray | None, items: Sequence[str]) -> str | None:
+    """The box crop's item, when it clearly stands out."""
+    if puntos is None:
+        return None
+    orden = np.argsort(-puntos)
+    segundo = puntos[orden[1]] if len(puntos) > 1 else 0.0
+    if puntos[orden[0]] >= CROP_READ and puntos[orden[0]] - segundo >= CROP_MARGIN:
+        return items[int(orden[0])]
+    return None
+
+
+def read_front(lines: Sequence["OcrLine"], crop: Crop, items: Sequence[str],
+               names: Mapping[str, Sequence[str]] | None = None) -> FrontReading:
     """One front's readings for a list: its OCR lines and its box crop's
     symbols (read once), both scored again in moments whenever the list
-    changes."""
-    puntos = item_scores(crop, items) if crop is not None and len(items) else None
-    leido = None
-    if puntos is not None:
-        orden = np.argsort(-puntos)
-        segundo = puntos[orden[1]] if len(puntos) > 1 else 0.0
-        if puntos[orden[0]] >= CROP_READ and puntos[orden[0]] - segundo >= CROP_MARGIN:
-            leido = items[int(orden[0])]
-    estricto = strict_start(lines, items)
+    changes. `names`: a problem's other names («bonus»: «extra»), each read
+    as it, its best score its own."""
+    todos = [n for item in items for n in (names or {}).get(item, (item,))]
+    de = {n: item for item in items for n in (names or {}).get(item, (item,))}
+    crudos = item_scores(crop, todos) if crop is not None and len(todos) else None
+    puntos = None
+    if crudos is not None:
+        puntos = np.array([max(float(s) for n, s in zip(todos, crudos, strict=True) if de[n] == item)
+                           for item in items])
+    estricto = strict_start(lines, todos)
+    libre, suelto = free_box(lines, todos), loose_start(lines, todos)
     return FrontReading(
-        crop=leido,
+        crop=_crop_read(puntos, items),
         crop_scores=tuple(float(x) for x in puntos) if puntos is not None else None,
-        free_box=free_box(lines, items),
-        strict_start=estricto[0] if estricto else None,
+        free_box=de.get(libre) if libre else None,
+        strict_start=de.get(estricto[0]) if estricto else None,
         explicit_start=bool(estricto and estricto[1]),
-        loose_start=loose_start(lines, items),
+        loose_start=de.get(suelto) if suelto else None,
     )
 
 

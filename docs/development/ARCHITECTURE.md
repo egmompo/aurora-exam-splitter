@@ -68,8 +68,8 @@ in-memory `AppState` (`web/state.py`).
 |---|---|---|---|---|---|
 | upload | drop a file | `subir.js` | `POST /api/inspeccionar` | `PdfSource`, `read_moodle_map` or `read_course` (checks one file, stores nothing) | none |
 | upload | drop scanned PDFs, reorder them | `subir.js` | `POST /api/inspeccionar` per file | `PdfSource` (checks only) | none (the order lives in the browser: by name, or as the arrows left it) |
-| upload | «Enunciado y cada problema aparte» on the splitting scale, the list typed | `opciones.js` | `POST /api/comprobar-problemas` (as typed) | `parse_problem_list` (the upload's own parser) | none (the list lives in the browser for the run) |
-| upload | «Enunciado y cada problema aparte» with a scanned PDF | `opciones.js` | `POST /api/casilla-problema` (the first PDF, once) | `read_lines` on ~8 odd pages, `label_found` (a quick look, nothing kept) | none |
+| upload | «Enunciado y cada problema aparte» on the splitting scale, «Definir los problemas…» | `opciones.js` -> `editor-problemas.js` | none (sent with the upload, checked there by `problem_set`) | none | none (the problems live in the browser for the run) |
+| upload | «Enunciado y cada problema aparte» with a scanned PDF | `opciones.js` | `POST /api/casilla-problema` (the first PDF, once) | `read_lines` on ~8 odd pages, `label_found`, the largest number in their boxes (the editor's «Usar estos»; a quick look, nothing kept) | none |
 | upload | drop originals / other sheets | `subir.js` | `POST /api/inspeccionar` | `PdfSource` (checks only) | none (kept in the browser, also on "Volver a la pantalla principal") |
 | upload | model words, cleaning options, review mode, «Más opciones» | `opciones.js` (settings kept through `configuracion.js`); a change calls back `subir.js` (`alCambiarOpciones`) | none (sent with «Analizar») | none | none (the browser only) |
 | upload | "Analizar" (asks first when a review would be lost) | `subir.js` | `POST /api/subir` (stops a detection still running first, `stop_detection`) | `read_moodle_map`, `read_course` (each table optional), `students_from_tables` (one record per student), `join_pdfs` (several scans), `PdfSource` | `reset_upload()` (bumps `upload_generation`), `pdf`, `escaneos`, `roster` (the student records), `curso`, `palabras_modelo`, blank-page options, `originales` |
@@ -91,7 +91,7 @@ in-memory `AppState` (`web/state.py`).
 | problems | a sheet's «Asignar a…» box, a pill dragged onto it or its ×, a back's or a statement sheet's own (none: back to its front, or the panel's) / «Confirmar» | `problemas.js` | `POST /api/problemas/elegir` / `POST /api/problemas/confirmar` | the same | `problemas_elegidos` (any page: a front, a back, a statement sheet), `problemas_confirmados` (undoable) |
 | problems | where a statement page kind goes («Enunciado» or a list item: a test) | `problemas.js` | `POST /api/problemas/enunciado` | the same | `destinos_enunciado` (undoable) |
 | problems | «Separar esta página» / «Juntar con su hoja» on a back or statement sheet (magnifier, its card) | `problemas.js` | `POST /api/problemas/separar` | the same | `paginas_separadas` (undoable) |
-| problems | the list changed («Cambiar») | `problemas.js` | `POST /api/problemas/lista` | `parse_problem_list`; proposed again from the same readings | `problemas` |
+| problems | the problems changed («Cambiar»: the editor) | `problemas.js` -> `editor-problemas.js` | `POST /api/problemas/lista` | `problem_set`; proposed again from the same readings | `problemas`, `conjunto_problemas` |
 | students | draw the name zone | `zona-nombre.js` | `GET /api/encabezado/<p>`, `GET /api/zonas-vacias` | `PdfSource.region_image`, `NameZone`, `PdfSource.ink_fraction` | none (the zone lives in the browser) |
 | students | pick a student in "Asignar a…" / "Confirmar" | `asignacion.js` | `POST /api/plan/reasignar` | `SplitPlan.set_assignment` (steals; refills the robbed exam with its best free reading) | `plan` |
 | splits, models, students, cleaning | undo (round button, notice, ⌘Z / Ctrl+Z) | `deshacer.js` -> the screen's redraw | `POST /api/deshacer` | `ReviewState.restore_review` (the copy each change kept, `instantanea`: every review field; the plan by `SplitPlan.restore`, the cleaning by `BlankPages.restore_choices`) | `plan`, `aspecto_portada`, `modelos_elegidos`, `modelos_confirmados`, `cortes_revisados`, `paginas_blanco`, `problemas_elegidos`, `problemas_confirmados`, `destinos_enunciado`, `deshacer` |
@@ -191,6 +191,7 @@ What the app does lives in `web/aplicacion/`, one module per screen, with no Fla
 | `revision.js` | splits | split cards (outlier counts by direction, «Confirmar» on amber ones), second opinion, splits HUD, enlarged page |
 | `zona-nombre.js` | students | name zone drawing, header crops, empty-zone check |
 | `modelos.js` | models | the models step: a grid of cards, each the line its model was read from (framed, cropped from the cover's top; the whole top when nothing was read), one joined control with the models and "Sin modelo", HUD |
+| `editor-problemas.js` | upload, problems | the problems editor (a dialog): a row per file, its pills the problems in it; «Del 1 al N», «Un problema con nombre…», «Usar estos» (the numbers read on upload); a pill dropped on a row joins that file, on a pill becomes another name of it, on the last row a file of its own; a pill's × removes it (a name's ×, in a pill of several, splits it off); Alt+↑/↓ move a focused pill; `describirProblemas` for the upload screen's summary |
 | `problemas.js` | problems (splitting by problem) | the list and each problem's count («Cambiar»), the statement's pages and where each goes, a row per exam with every problem as a pill (found blue, missing outlined in red) dragged onto a sheet to add it, a card per answer sheet (the top of its page, its problems as pills, bottom right, each with a ×), each card's «Asignar a…» box (one problem, two on one sheet, «Enunciado», «Otras hojas»), «Confirmar»; backs and statement sheets hidden until «Separar esta página» in the magnifier (`visor.js`'s header part), then cards beside their sheet taking their own problem (or a destination for that exam), «Juntar con su hoja»; the exam's header sticky while its sheets scroll; the HUD |
 | `asignacion.js` | students | assignment cards (the student and group, the page in its file, ‹ › through the exam's pages, where the name was read, the "Asignar a…" box; the student's icon before the name), assign HUD with its count |
 | `deshacer.js` | splits, models, students, cleaning | undo history (the server's change numbers), notice, round button, ⌘Z / Ctrl+Z |
@@ -217,7 +218,6 @@ What each one takes and returns: the docstring of the action it calls in `web/ap
 | POST | `/api/heartbeat` | `sistema.heartbeat` | `confirmar.js` |
 | POST | `/api/salir` | `sistema.salir` | `confirmar.js` |
 | POST | `/api/subir` | `subir.subir` | `subir.js` |
-| POST | `/api/comprobar-problemas` | `subir.comprobar_problemas` | `opciones.js` |
 | POST | `/api/casilla-problema` | `subir.casilla_problema` | `opciones.js` |
 | POST | `/api/inspeccionar` | `subir.inspeccionar` | `subir.js` |
 | POST | `/api/detectar` | `subir.detectar` | `subir.js` |
@@ -470,6 +470,7 @@ flowchart LR
   descarga["descarga.js"]
   deshacer["deshacer.js"]
   dialogo["dialogo.js"]
+  editor_problemas["editor-problemas.js"]
   explicaciones["explicaciones.js"]
   ir_al_final["ir-al-final.js"]
   main["main.js"]
@@ -527,6 +528,7 @@ flowchart LR
   main --> confirmar
   main --> deshacer
   main --> dialogo
+  main --> editor_problemas
   main --> explicaciones
   main --> ir_al_final
   main --> modelos
@@ -547,6 +549,7 @@ flowchart LR
   modelos --> selectores
   modelos --> solo_dudoso
   opciones --> configuracion
+  opciones --> editor_problemas
   pasos --> avisos
   pasos --> ayuda
   pasos --> deshacer
@@ -554,6 +557,7 @@ flowchart LR
   problemas --> avisos
   problemas --> deshacer
   problemas --> dialogo
+  problemas --> editor_problemas
   problemas --> explicaciones
   problemas --> selectores
   problemas --> solo_dudoso
@@ -580,7 +584,7 @@ flowchart LR
 ```
 
 Not drawn: `estado.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `configuracion`, `confirmar`, `descarga`, `deshacer`, `ir-al-final`, `main`, `modelos`, `opciones`, `pasos`, `problemas`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
-Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `confirmar`, `descarga`, `deshacer`, `explicaciones`, `ir-al-final`, `main`, `modelos`, `opciones`, `problemas`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
+Not drawn: `iconos.js`, imported by `asignacion`, `avisos`, `ayuda`, `blancas`, `buscar-alumno`, `confirmar`, `descarga`, `deshacer`, `editor-problemas`, `explicaciones`, `ir-al-final`, `main`, `modelos`, `opciones`, `problemas`, `procesando`, `revision`, `solo-dudoso`, `subir`, `visor`, `zona-nombre`.
 <!-- /generated:js-deps -->
 
 External libraries, by who uses them: PyMuPDF (`pdf_source`, AGPL --

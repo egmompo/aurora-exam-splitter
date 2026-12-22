@@ -1,5 +1,7 @@
 """The upload screen's routes (web/aplicacion/subir.py does the work)."""
 
+import json
+
 from flask import Blueprint, request
 
 from ..aplicacion import subir as accion
@@ -17,6 +19,14 @@ def _archivos(nombre: str) -> list:
     return [f for f in request.files.getlist(nombre) if f and f.filename]
 
 
+def _problemas() -> dict:
+    try:
+        datos = json.loads(request.form.get("problemas") or "{}")
+    except ValueError:
+        datos = None
+    return datos if isinstance(datos, dict) else {"nombres": "?"}  # refused with its message
+
+
 @bp.post("/api/subir")
 def subir():
     return ok(accion.subir(
@@ -29,16 +39,12 @@ def subir():
         quitar_hojas=request.form.get("quitar_hojas") == "1",
         originales=_archivos("originales"),
         extras=_archivos("extras"),
-        # How each exam is split: «problemas» with the list as typed ("" --
-        # Aurora finds them), «enunciado» (the statement apart), else not at all
-        problemas=request.form.get("problemas") if request.form.get("separacion") == "problemas" else None,
+        # How each exam is split: «problemas» with the editor's problems (JSON;
+        # none: Aurora finds the numbers), «enunciado» (the statement apart), else not at all
+        problemas=_problemas() if request.form.get("separacion") == "problemas" else None,
         enunciado_aparte=request.form.get("separacion") == "enunciado",
     ))
 
-
-@bp.post("/api/comprobar-problemas")
-def comprobar_problemas():
-    return ok(accion.comprobar_lista((request.get_json(silent=True) or {}).get("texto")))
 
 
 @bp.post("/api/casilla-problema")

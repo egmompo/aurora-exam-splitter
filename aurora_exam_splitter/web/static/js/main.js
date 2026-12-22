@@ -23,6 +23,7 @@ import { configurarDeshacer } from "./deshacer.js";
 import { configurarExplicaciones } from "./explicaciones.js";
 import { EXTENSIONES_HOJA_CALCULO, conNombres, estado, hayModelos, llamarApi } from "./estado.js";
 import { MARCADA_MODELOS, cargarModelos, irAModelos } from "./modelos.js";
+import { configurarEditorProblemas } from "./editor-problemas.js";
 import { MARCADA_FILA_PROBLEMAS, cargarProblemas, configurarProblemasPaso, renderizarProblemas } from "./problemas.js";
 import { configurarListaPasos, mostrarPaso } from "./pasos.js";
 import { configurarProcesando, detenerSondeoProgreso } from "./procesando.js";
@@ -302,6 +303,7 @@ async function iniciar() {
   document.getElementById("btn-problemas-volver").addEventListener("click", volverAntesDeProblemas);
   document.getElementById("btn-problemas-continuar").addEventListener("click", irAConfirmar);
   configurarProblemasPaso();
+  configurarEditorProblemas();
   document.getElementById("btn-blancas-ninguna").addEventListener("click", noQuitarNinguna);
   document.getElementById("btn-blancas-propuesta").addEventListener("click", restaurarPropuesta);
   document.getElementById("btn-confirmar").addEventListener("click", confirmarCreacion);

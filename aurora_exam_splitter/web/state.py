@@ -201,6 +201,9 @@ class UploadState(ReviewState):
     # «Problema» box read from its own crop (its symbols' probabilities), once:
     # whatever the list, the rest of a page's reading is its OCR lines.
     problemas: list[str] | None = None
+    # ...and as the editor gave them (core.problems.ProblemSet: each
+    # problem's names, the files they go to); None: one file each, one name.
+    conjunto_problemas: Any = None
     # «Enunciado aparte» (the upload's middle level): the printed pages in
     # one PDF, everything else in another -- no list, no box read.
     enunciado_aparte: bool = False

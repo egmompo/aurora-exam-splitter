@@ -92,14 +92,14 @@ def _estudiante(s: Student | None) -> list:
     return [s.nombre, s.id_alumno, s.id_moodle or "", s.grupo or ""]
 
 
-def _columna_problema(item: str) -> str:
+def columna_problema(item: str) -> str:
     return f"Problema {item}" if item.isdigit() else item
 
 
 def informe(plan: SplitPlan, escaneos: list[tuple[str, int]], quitadas: set[int],
             modelos: dict[int, str | None], destinos: dict[int, tuple[str, str]], *, con_nombres: bool,
             problemas: tuple[list[str], dict[int, dict[str, list[int]]], dict[int, list[str]]] | None = None,
-            ) -> Informe:
+            titulos: dict[str, str] | None = None) -> Informe:
     """The report: `escaneos` the scanned files and where each starts
     (AppState.escaneos), `quitadas` the pages left out, `modelos` each
     exam's model by start page, `destinos` each exam's (ZIP, file in it) by
@@ -108,7 +108,8 @@ def informe(plan: SplitPlan, escaneos: list[tuple[str, int]], quitadas: set[int]
     statement, then the list; each exam's pages per problem by start page;
     each exam's problems exported still amber): still a row per exam -- a
     mark sheet's shape --, a column per problem holding its pages (empty:
-    not handed in) and «Sin revisar»."""
+    not handed in) and «Sin revisar»; problems joined in one file, one
+    column for the file, titled by `titulos` (by its first problem)."""
     escaneos = escaneos or [("", 0)]
     alumno_de = {a.start_page: a.student for a in plan.assignments()}
     fines = [*plan.boundaries[1:], plan.total_pages]
@@ -123,7 +124,7 @@ def informe(plan: SplitPlan, escaneos: list[tuple[str, int]], quitadas: set[int]
             suyas_por = paginas.get(inicio, {})
             columnas_problemas = [_quitadas(suyas_por.get(item, []), escaneos) for item in orden]
             columnas_problemas.append(", ".join(dict.fromkeys(
-                _columna_problema(x) for x in sin_revisar.get(inicio, []))))
+                columna_problema(x) for x in sin_revisar.get(inicio, []))))
         filas.append([numero, *_estudiante(alumno_de.get(inicio)), _origen(inicio, fin, escaneos),
                       fin - inicio - len(suyas), _quitadas(suyas, escaneos), modelos.get(inicio) or "",
                       ASIGNACION.get(origen, "") if origen else "", *columnas_problemas, zip_, archivo])
@@ -132,7 +133,7 @@ def informe(plan: SplitPlan, escaneos: list[tuple[str, int]], quitadas: set[int]
     columnas = list(COLUMNAS_EXAMENES)
     if problemas is not None:
         i = columnas.index("ZIP")
-        columnas[i:i] = [*(_columna_problema(x) for x in problemas[0]), SIN_REVISAR]
+        columnas[i:i] = [*((titulos or {}).get(x) or columna_problema(x) for x in problemas[0]), SIN_REVISAR]
     return Informe(filas, sin_examen, columnas)
 
 

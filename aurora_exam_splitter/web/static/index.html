@@ -140,11 +140,9 @@
           </div>
         </div>
         <p id="explicacion-separacion" class="nota-ayuda" role="status"></p>
-        <div id="campo-problemas" class="oculto">
-          <label for="input-problemas" class="etiqueta-campo">Problemas del examen</label>
-          <input type="text" id="input-problemas" class="input-nueva-palabra" placeholder="1-5, bonus" autocomplete="off" spellcheck="false" aria-describedby="ayuda-problemas error-problemas">
-          <p id="ayuda-problemas" class="nota-ayuda">Opcional. En el orden del examen y separados por comas: «1-5, bonus» son los problemas del 1 al 5 y después uno llamado «bonus». Vacío, Aurora busca los números.</p>
-          <p class="mensaje-campo" id="error-problemas" aria-live="polite"></p>
+        <div id="campo-problemas" class="campo-problemas oculto">
+          <p id="resumen-problemas" class="resumen-problemas"></p>
+          <button id="btn-definir-problemas" class="btn-secundario btn-pequeno" type="button">Definir los problemas…</button>
           <p id="nota-sin-casilla" class="nota-caja oculto" role="status"></p>
         </div>
       </fieldset>
@@ -185,6 +183,38 @@
     <div class="botones-dialogo">
       <button id="btn-pregunta-cancelar" class="btn-secundario" type="button">Cancelar</button>
       <button id="btn-pregunta-aceptar" class="btn-primario" type="button"></button>
+    </div>
+  </dialog>
+
+  <dialog id="dialogo-problemas" class="dialogo-problemas" aria-labelledby="titulo-editor-problemas">
+    <div class="cabecera-editor-problemas">
+      <h2 id="titulo-editor-problemas">Los problemas del examen</h2>
+      <span class="nota-ayuda">Cada fila es un PDF de cada estudiante</span>
+    </div>
+    <div class="anadir-editor-problemas">
+      <span>Añadir:</span>
+      <span class="del-1-al">
+        <label for="input-hasta-problema">Del 1 al</label>
+        <input type="number" id="input-hasta-problema" min="1" max="12" value="5">
+        <button id="btn-anadir-hasta" class="btn-enlace" type="button">Añadir</button>
+      </span>
+      <button id="btn-problema-con-nombre" class="btn-secundario btn-pequeno" type="button">+ Un problema con nombre…</button>
+      <span id="campo-nombre-problema" class="campo-nombre-problema oculto">
+        <input type="text" id="input-nombre-problema" class="input-nueva-palabra" placeholder="bonus" autocomplete="off"
+          spellcheck="false" aria-label="Nombre del problema">
+        <button id="btn-anadir-nombre" class="btn-secundario btn-pequeno" type="button">Añadir</button>
+      </span>
+    </div>
+    <p id="leido-editor-problemas" class="leido-editor-problemas oculto">
+      <span id="texto-leido-editor-problemas"></span>
+      <button id="btn-usar-leidos" class="btn-enlace" type="button">Usar estos</button>
+    </p>
+    <div id="filas-editor-problemas" class="filas-editor-problemas"></div>
+    <p class="nota-ayuda">Arrastra una pastilla a otra fila para que vayan en el mismo PDF, o encima de otra pastilla si es el mismo problema con otro nombre («bonus» o «extra»).</p>
+    <p class="mensaje-campo" id="error-editor-problemas" role="alert"></p>
+    <div class="fila-navegacion">
+      <button id="btn-cancelar-editor-problemas" class="btn-secundario" type="button">Cancelar</button>
+      <button id="btn-aceptar-editor-problemas" class="btn-primario" type="button">Aceptar</button>
     </div>
   </dialog>
 
@@ -383,13 +413,6 @@
       <span class="titulo-herramientas">Problemas</span>
       <div id="lista-problemas" class="lista-problemas"></div>
       <button id="btn-cambiar-lista" class="btn-secundario btn-pequeno">Cambiar</button>
-      <div id="editor-lista-problemas" class="editor-lista-problemas oculto">
-        <input type="text" id="input-lista-problemas" class="input-nueva-palabra" placeholder="1-5, bonus" autocomplete="off"
-          spellcheck="false" aria-label="Problemas del examen, en orden y separados por comas">
-        <button id="btn-aceptar-lista" class="btn-secundario btn-pequeno">Aceptar</button>
-        <button id="btn-cancelar-lista" class="btn-secundario btn-pequeno">Cancelar</button>
-        <p class="mensaje-campo" id="error-lista-problemas" aria-live="polite"></p>
-      </div>
     </div>
     <details id="plegable-enunciado-problemas" class="info-colapsable plegable-enunciado-problemas" open>
       <summary>Páginas del enunciado</summary>

@@ -54,7 +54,7 @@ export const estado = {
   enunciadoAparte: false, // ...as «Enunciado aparte»: no list, every answer sheet to «Respuestas»
   separarProblemas: false, // splitting by problem asked for on the analysed upload: the problems step
   problemas: null, // GET /api/problemas: the problems step's data
-  errorListaProblemas: null, // why the upload screen's problem list can't be used (null: it can)
+  problemasDefinidos: null, // the problems editor's {nombres, archivos} on upload (null: Aurora finds the numbers)
   paginasBlanco: null,
   // The upload screen's "Modo de revisión" (a slider): "completa" |
   // "moderada" (each screen shows only what's flagged, amber or red) |

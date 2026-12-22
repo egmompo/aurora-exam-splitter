@@ -164,13 +164,29 @@ def test_a_statement_page_sent_to_a_problem(state):
 
 def test_changing_the_list_proposes_again_from_the_same_readings(state):
     problemas.elegir(state, 22, ["2"])
-    datos = problemas.cambiar_lista(state, "1-2, bonus")
+    datos = problemas.cambiar_lista(state, {"nombres": [["1"], ["2"], ["bonus", "extra"]]})
     assert datos["lista"] == ["1", "2", "bonus"]
+    assert datos["nombres"] == [["1"], ["2"], ["bonus", "extra"]] and datos["archivos"] == [["1"], ["2"], ["bonus"]]
     assert _hojas(datos, 0)[2]["problemas"] != ["3"]  # 3 isn't listed any more
     assert _hojas(datos, 16)[2]["problemas"] == ["2"]  # a choice still listed: kept
     with pytest.raises(Rechazo) as e:
-        problemas.cambiar_lista(state, "1-3, 2")
+        problemas.cambiar_lista(state, {"nombres": [["1"], ["2"], ["2"]]})
     assert e.value.campo == "problemas"
+
+
+def test_a_problems_other_name_and_problems_joined_in_one_file(state, tmp_path):
+    """The editor's problems: «tres» another name of 3 (read as it), and 2
+    and 3 in one file -- still a pill each on the screen, one PDF
+    «-p2-p3.pdf» and one report column «Problemas 2 y 3»."""
+    from aurora_exam_splitter.web.aplicacion import exportar
+
+    state.pdf = _pdf(tmp_path)
+    datos = problemas.cambiar_lista(state, {"nombres": [["1"], ["2"], ["3", "tres"]], "archivos": [["1"], ["2", "3"]]})
+    assert [h["problemas"] for h in _hojas(datos, 0)] == [["1"], ["2"], ["3"]]
+    exportar.confirmar(state)
+    nombres = [a.ruta.as_posix() for z in exportar._disposicion(state, None, set())[4] for a in z.archivos]
+    assert nombres[:3] == ["0001-enunciado.pdf", "0001-p1.pdf", "0001-p2-p3.pdf"]
+    assert "Problemas 2 y 3" in state.informe.columnas and "Problema 3" not in state.informe.columnas
 
 
 def test_without_a_list_the_numbers_read(state):

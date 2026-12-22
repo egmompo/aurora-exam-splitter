@@ -9,9 +9,9 @@ import {
   CASILLAS_OPCIONES,
   actualizarMasOpciones,
   comprobarCasillaProblemas,
+  problemasParaSubir,
   separacion,
   separarProblemas,
-  textoProblemas,
   vaciarListaProblemas,
   vaciarPalabrasModelo,
 } from "./opciones.js";
@@ -79,13 +79,10 @@ function marcarCampo(tipo, esValido, mensaje) {
 export function actualizarBotonSubir() {
   const opcionalesListos = OPCIONALES.every((t) => estadoCampo[t] === "vacio" || estadoCampo[t] === "valido");
   const hayEscaneos = estado.escaneos.length > 0;
-  const listaMal = separarProblemas() && Boolean(estado.errorListaProblemas);
-  document.getElementById("btn-subir").disabled = !(hayEscaneos && opcionalesListos) || pdfsComprobando > 0 || listaMal;
+  document.getElementById("btn-subir").disabled = !(hayEscaneos && opcionalesListos) || pdfsComprobando > 0;
   // Why it's greyed out, beside it.
   document.getElementById("nota-subir").textContent = !hayEscaneos
     ? "Carga el PDF escaneado para empezar."
-    : listaMal
-    ? "Corrige la lista de problemas para seguir."
     : pdfsComprobando > 0 || !opcionalesListos
       ? (OPCIONALES.some((t) => estadoCampo[t] === "invalido")
         ? "Quita o cambia el archivo marcado en rojo para seguir."
@@ -406,7 +403,7 @@ function firmaEntrada() {
     estado.palabrasModelo,
     CASILLAS_OPCIONES.map((id) => document.getElementById(id).checked),
     separacion(),
-    separarProblemas() ? textoProblemas() : null,
+    separarProblemas() ? problemasParaSubir() : null,
   ]);
 }
 
@@ -492,7 +489,7 @@ export async function subirYDetectar() {
   estado.extras.forEach(({ archivo }) => formulario.append("extras", archivo));
   if (document.getElementById("check-quitar-hojas").checked) formulario.append("quitar_hojas", "1");
   formulario.append("separacion", separacion());
-  if (separarProblemas()) formulario.append("problemas", textoProblemas());
+  if (separarProblemas()) formulario.append("problemas", problemasParaSubir());
 
   try {
     estado.plan = null; // the server drops it with this upload

@@ -11,6 +11,7 @@
 import { actualizarHud } from "./avisos.js";
 import { mostrarDeshacer } from "./deshacer.js";
 import { avisar } from "./dialogo.js";
+import { abrirEditorProblemas } from "./editor-problemas.js";
 import {
   botonConfirmar,
   capitalizarNombre,
@@ -332,40 +333,20 @@ async function recargar() {
   renderizarProblemas();
 }
 
-// «Cambiar» the list: the field opens in place; «Aceptar» proposes again.
-function abrirCambioDeLista() {
-  const editor = document.getElementById("editor-lista-problemas");
-  const entrada = document.getElementById("input-lista-problemas");
-  entrada.value = estado.problemas.lista_dada ? estado.problemas.lista.join(", ") : "";
-  document.getElementById("error-lista-problemas").textContent = "";
-  editor.classList.remove("oculto");
-  document.getElementById("btn-cambiar-lista").classList.add("oculto");
-  entrada.focus();
-}
-
-function cerrarCambioDeLista() {
-  document.getElementById("editor-lista-problemas").classList.add("oculto");
-  document.getElementById("btn-cambiar-lista").classList.remove("oculto");
-}
-
-async function aceptarCambioDeLista() {
-  try {
-    estado.problemas = await pedir("/api/problemas/lista", { texto: document.getElementById("input-lista-problemas").value });
-    cerrarCambioDeLista();
-    renderizarProblemas();
-  } catch (error) {
-    document.getElementById("error-lista-problemas").textContent = error.message;
-  }
+// «Cambiar»: the problems editor; «Aceptar» proposes again (nothing read again).
+function cambiarProblemas() {
+  const { nombres, archivos } = estado.problemas; // without a list given: the numbers found
+  abrirEditorProblemas({
+    conjunto: { nombres, archivos },
+    alAceptar: async (conjunto) => {
+      estado.problemas = await pedir("/api/problemas/lista", conjunto);
+      renderizarProblemas();
+    },
+  });
 }
 
 export function configurarProblemasPaso() {
-  document.getElementById("btn-cambiar-lista").addEventListener("click", abrirCambioDeLista);
-  document.getElementById("btn-cancelar-lista").addEventListener("click", cerrarCambioDeLista);
-  document.getElementById("btn-aceptar-lista").addEventListener("click", aceptarCambioDeLista);
-  document.getElementById("input-lista-problemas").addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter") aceptarCambioDeLista();
-    if (ev.key === "Escape") cerrarCambioDeLista();
-  });
+  document.getElementById("btn-cambiar-lista").addEventListener("click", cambiarProblemas);
 }
 
 // ---------------------------------------------------------------------------

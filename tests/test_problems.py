@@ -19,8 +19,9 @@ from aurora_exam_splitter.core.problems import (
     ink_crop,
     loose_start,
     numbers_read,
-    parse_problem_list,
     posteriors,
+    problem_set,
+    read_front,
     statement_fronts,
     strict_start,
     template_label,
@@ -31,27 +32,36 @@ from aurora_exam_splitter.core.problems import (
 # --- the list ---
 
 
-@pytest.mark.parametrize("texto, items", [
-    ("1-5, bonus", ["1", "2", "3", "4", "5", "bonus"]),
-    ("Cuestión, 1-3", ["Cuestión", "1", "2", "3"]),
-    ("1, 3,4 ,", ["1", "3", "4"]),
-    ("", []),
-])
-def test_the_list_reads_ranges_and_words_in_order(texto, items):
-    assert parse_problem_list(texto) == items
+def test_the_problems_their_names_and_files():
+    conjunto = problem_set([["1"], [" 02 "], ["3"], ["4"], ["Bonus", "extra"]], [["1"], ["2"], ["4", "3"], ["bonus"]])
+    assert conjunto.items == ["1", "2", "3", "4", "Bonus"]
+    assert conjunto.names_of()["Bonus"] == ("Bonus", "extra")
+    assert conjunto.files == (("1",), ("2",), ("3", "4"), ("Bonus",))  # each in the exam's order
+    assert conjunto.file_of() == {"1": "1", "2": "2", "3": "3", "4": "3", "Bonus": "Bonus"}
+    assert conjunto.suffixes() == {"1": "p1", "2": "p2", "3": "p3-p4", "Bonus": "bonus"}
+    assert problem_set([["Cuestión"], ["1"]]).files == (("Cuestión",), ("1",))  # one file each
 
 
-@pytest.mark.parametrize("texto, mensaje", [
-    ("1-5, 3", "«3» está repetido"),
-    ("Bonus, bonus", "repetido"),
-    ("5-1", "de menor a mayor"),
-    ("1-20", "como mucho"),
-    ("0", "desde el 1"),
-    ("1-5, ?", "no es un problema"),
+@pytest.mark.parametrize("nombres, archivos, mensaje", [
+    ([["1"], ["2"], ["1"]], None, "«1» está repetido"),
+    ([["Bonus"], ["2", "bonús"]], None, "repetido"),
+    ([[str(n)] for n in range(1, 14)], None, "como mucho"),
+    ([["0"]], None, "desde el 1"),
+    ([["?"]], None, "no es un problema"),
+    ([["1"], ["2"]], [["1"]], "en un archivo"),
+    ([["1"], ["2"]], [["1", "2"], ["2"]], "en un archivo"),
+    ("1-5", None, "Faltan"),
 ])
-def test_a_list_that_cant_be_used_says_why(texto, mensaje):
+def test_problems_that_cant_be_used_say_why(nombres, archivos, mensaje):
     with pytest.raises(ProblemListError, match=mensaje):
-        parse_problem_list(texto)
+        problem_set(nombres, archivos)
+
+
+def test_a_problems_other_name_reads_as_it():
+    """«bonus» or «extra» written in the box: the same problem."""
+    lineas = [OcrLine("Problema: extra", (0.70, 0.03, 0.95, 0.05))]
+    lectura = read_front(lineas, None, ["1", "bonus"], {"bonus": ("bonus", "extra")})
+    assert lectura.free_box == "bonus"
 
 
 def test_file_suffixes():

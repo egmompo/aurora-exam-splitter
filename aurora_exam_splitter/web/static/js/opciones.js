@@ -7,6 +7,7 @@
 
 import { CLAVES, guardar, leer, leerObjeto } from "./configuracion.js";
 import { ES_MAC, PALABRAS_SUGERIDAS, estado, llamarApi } from "./estado.js";
+import { abrirEditorProblemas, describirProblemas } from "./editor-problemas.js";
 import { icono } from "./iconos.js";
 
 let alCambiar = () => {};
@@ -170,16 +171,15 @@ export function separacion() {
 // look at the scanned PDF for a «Problema» box
 // ---------------------------------------------------------------------------
 
-let esperaLista = null;
-let vistazo = { clave: null, casilla: null }; // the last quick look: at which PDF, what it found
+let vistazo = { clave: null, casilla: null, hasta: null }; // the last quick look: at which PDF, what it found
 
 export function separarProblemas() {
   return separacion() === "problemas";
 }
 
-// The list as typed, for the upload ("" -- Aurora finds the numbers).
-export function textoProblemas() {
-  return document.getElementById("input-problemas").value.trim();
+// The problems as the editor left them, for the upload ({}: Aurora finds the numbers).
+export function problemasParaSubir() {
+  return JSON.stringify(estado.problemasDefinidos ?? {});
 }
 
 function mostrarCampoProblemas() {
@@ -189,34 +189,16 @@ function mostrarCampoProblemas() {
   document.querySelectorAll(".marca-separacion").forEach((m) => m.classList.toggle("activa", m.dataset.nivel === rango.value));
   document.getElementById("explicacion-separacion").textContent = EXPLICACION_SEPARACION[nivel];
   document.getElementById("campo-problemas").classList.toggle("oculto", !separarProblemas());
+  document.getElementById("resumen-problemas").textContent = describirProblemas(estado.problemasDefinidos);
   comprobarCasillaProblemas();
 }
 
-// «Quitar los archivos cargados»: another exam, another list.
+// «Quitar los archivos cargados»: another exam, other problems.
 export function vaciarListaProblemas() {
-  document.getElementById("input-problemas").value = "";
-  document.getElementById("error-problemas").textContent = "";
-  estado.errorListaProblemas = null;
-  vistazo = { clave: null, casilla: null };
+  estado.problemasDefinidos = null;
+  document.getElementById("resumen-problemas").textContent = describirProblemas(null);
+  vistazo = { clave: null, casilla: null, hasta: null };
   document.getElementById("nota-sin-casilla").classList.add("oculto");
-}
-
-async function comprobarLista() {
-  const texto = textoProblemas();
-  try {
-    await llamarApi("/api/comprobar-problemas", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ texto }),
-    });
-    if (texto !== textoProblemas()) return; // typed on meanwhile
-    estado.errorListaProblemas = null;
-  } catch (error) {
-    if (texto !== textoProblemas()) return;
-    estado.errorListaProblemas = error.message;
-  }
-  document.getElementById("error-problemas").textContent = estado.errorListaProblemas ?? "";
-  alCambiar();
 }
 
 // The first scanned PDF looked at once (a few seconds of OCR on some of
@@ -231,12 +213,12 @@ export async function comprobarCasillaProblemas() {
   }
   const clave = [primero.name, primero.size, primero.lastModified].join("|");
   if (vistazo.clave !== clave) {
-    vistazo = { clave, casilla: null };
+    vistazo = { clave, casilla: null, hasta: null };
     const formulario = new FormData();
     formulario.append("pdf", primero);
     try {
       const respuesta = await llamarApi("/api/casilla-problema", { method: "POST", body: formulario });
-      if (vistazo.clave === clave) vistazo.casilla = respuesta.casilla;
+      if (vistazo.clave === clave) Object.assign(vistazo, { casilla: respuesta.casilla, hasta: respuesta.hasta });
     } catch {
       if (vistazo.clave === clave) vistazo.casilla = true; // unknown: say nothing
     }
@@ -248,12 +230,21 @@ export async function comprobarCasillaProblemas() {
   nota.classList.toggle("oculto", !sinCasilla);
 }
 
+// «Definir los problemas…»: the editor; what it gives is kept for the run
+// (another group of the same exam keeps it), not a setting.
 export function configurarProblemas() {
-  document.getElementById("input-problemas").addEventListener("input", () => {
-    clearTimeout(esperaLista);
-    esperaLista = setTimeout(comprobarLista, 300);
-    alCambiar();
-  });
+  document.getElementById("btn-definir-problemas").addEventListener("click", () =>
+    abrirEditorProblemas({
+      conjunto: estado.problemasDefinidos,
+      hasta: vistazo.hasta,
+      vacioPermitido: true,
+      alAceptar: (conjunto) => {
+        estado.problemasDefinidos = conjunto;
+        document.getElementById("resumen-problemas").textContent = describirProblemas(conjunto);
+        alCambiar();
+      },
+    }),
+  );
 }
 
 // "Más opciones" (Apple's progressive

@@ -16,7 +16,7 @@ included, in the student's feedback, and files with different names add
 up rather than replacing each other (checked on a real Moodle)."""
 
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
@@ -202,7 +202,8 @@ RESPUESTAS = "Respuestas"  # with the statement apart: every answer sheet, «-re
 
 
 def por_problemas(zip_: Zip, destinos: dict[int, tuple[str, ...]], orden: Sequence[str],
-                  quitadas: set[int] | frozenset[int] = frozenset()) -> Zip:
+                  quitadas: set[int] | frozenset[int] = frozenset(),
+                  sufijos: Mapping[str, str] | None = None) -> Zip:
     """Splitting by problem: each exam's PDF cut into one per problem, its
     name ending in the problem («202699007-MC-p3.pdf», «-cuestion.pdf»,
     «-enunciado.pdf»), at the same path otherwise -- so the student's
@@ -212,7 +213,9 @@ def por_problemas(zip_: Zip, destinos: dict[int, tuple[str, ...]], orden: Sequen
     it has its own, and a sheet with two goes into both; a sheet with none
     goes to «-otros.pdf». In
     `orden` (the statement first, then the list, then OTROS); a problem
-    whose pages were all removed in the cleaning makes no file."""
+    whose pages were all removed in the cleaning makes no file. `sufijos`:
+    a destination's ending when not its own (problems joined in one file:
+    «p3-p4»)."""
     def de(pagina: int) -> tuple[str, ...]:
         """A page's destinations: its own; a back without, its front's."""
         if pagina in destinos:
@@ -228,7 +231,7 @@ def por_problemas(zip_: Zip, destinos: dict[int, tuple[str, ...]], orden: Sequen
             paginas = tuple(p for p in range(a.inicio, a.fin) if destino in de(p))
             if not any(p not in quitadas for p in paginas):
                 continue
-            nombre = f"{a.ruta.stem}-{file_suffix(destino)}{a.ruta.suffix}"
+            nombre = f"{a.ruta.stem}-{(sufijos or {}).get(destino) or file_suffix(destino)}{a.ruta.suffix}"
             archivos.append(Archivo(a.inicio, a.fin, a.ruta.with_name(nombre), a.valores, paginas, destino))
     return Zip(zip_.nombre, archivos)
 

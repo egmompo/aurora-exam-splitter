@@ -246,20 +246,30 @@ corrección entre varias personas:
 
 Con la última:
 
-- **«Problemas del examen»** (opcional): la lista de problemas en el orden
-  del examen, separados por comas, como al imprimir páginas: «1-5, bonus»
-  son los problemas del 1 al 5 y después uno llamado «bonus»; «cuestión,
-  1-3» empieza por una cuestión. Las palabras sirven para lo que no lleva
-  número (un bonus, una cuestión, un test). Si la dejas vacía, Aurora
-  busca los números por su cuenta. Si la lista no sirve (un problema
-  repetido, «5-1»…), lo dice en rojo debajo y no deja analizar hasta que
-  la corrijas.
+- **«Definir los problemas…»** (opcional) abre el editor de problemas.
+  Cada fila es un PDF de cada estudiante, y sus pastillas, los problemas
+  que lleva:
+  - **«Del 1 al N»** añade los problemas numerados; **«Un problema con
+    nombre…»**, los que no llevan número (un bonus, una cuestión, un test).
+  - **Arrastra una pastilla a otra fila** para que esos problemas vayan
+    en el mismo PDF (`…-p3-p4.pdf`): Aurora los sigue leyendo uno a uno.
+  - **Suéltala encima de otra pastilla** si es el mismo problema con otro
+    nombre: «bonus / extra» se lee igual escriba el estudiante una palabra
+    u otra, y el PDF lleva la primera (`…-bonus.pdf`). La × de un nombre
+    lo vuelve a separar.
+  - Al hueco de abajo, un PDF para ella sola; su × (al pasar por encima)
+    la quita. Con el teclado: Alt y las flechas la mueven de fila, Suprimir
+    la quita.
+  - **«Usar estos»** pone los números que Aurora leyó en las casillas de
+    unas hojas, si los vio.
+  - Sin definir, Aurora busca los números por su cuenta. Lo definido se
+    resume debajo de la escala.
 - Al activarlo, Aurora echa un vistazo a unas cuantas hojas del PDF (unos
   segundos). Si no ve una casilla «Problema» (hojas en blanco o
   cuadriculadas sin ella), avisa: tendrá que fiarse del principio de cada
   respuesta y habrá más hojas que revisar.
-- La lista es de este examen: se conserva al volver para el siguiente
-  grupo y se vacía con «Quitar los archivos cargados». La escala es una
+- Los problemas son de este examen: se conservan al volver para el
+  siguiente grupo y se vacían con «Quitar los archivos cargados». La escala es una
   opción más, como la limpieza.
 
 Al final de «Más opciones», **«Restablecer la configuración»** vuelve el
@@ -271,7 +281,7 @@ Pulsa **«Analizar los exámenes»**. Mientras está en gris, al lado dice
 qué falta (por ejemplo, «Carga el PDF escaneado para empezar»).
 
 **«Quitar los archivos cargados»** (abajo a la izquierda, en rojo) quita
-todos los archivos, las palabras de los modelos, la lista de problemas y la
+todos los archivos, las palabras de los modelos, los problemas definidos y la
 zona del nombre, para empezar con otro examen. Siempre pregunta antes (y avisa si se perdería
 una revisión hecha), por si se pulsa sin querer.
 
@@ -431,8 +441,9 @@ Después de la limpieza (las páginas que quitas no van a ningún problema):
 
 - **Arriba, la lista de problemas** y cuántos exámenes tienen cada uno
   («Problema 4 · 4 de 6»): uno que tienen pocos salta a la vista.
-  **«Cambiar»** la corrige ahí mismo (por ejemplo, si olvidaste un bonus);
-  Aurora vuelve a proponer sin leer nada de nuevo.
+  **«Cambiar»** abre el mismo editor (por ejemplo, si olvidaste un bonus
+  o quieres juntar dos problemas en un PDF); Aurora vuelve a proponer sin
+  leer nada de nuevo.
 - **«Páginas del enunciado»**: cada página impresa del enunciado, una vez
   para todos los exámenes, con a dónde va: al **enunciado**
   (`…-enunciado.pdf`) o, si es un **test** que se contesta en el propio

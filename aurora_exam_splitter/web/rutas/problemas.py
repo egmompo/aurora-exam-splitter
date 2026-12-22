@@ -40,4 +40,4 @@ def separar_pagina():
 @bp.post("/api/problemas/lista")
 def cambiar_lista():
     datos = request.get_json(silent=True) or {}
-    return ok(accion.cambiar_lista(estado(), datos.get("texto")))
+    return ok(accion.cambiar_lista(estado(), datos))

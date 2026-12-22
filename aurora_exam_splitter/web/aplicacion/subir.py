@@ -10,7 +10,7 @@ from ...core.boundary_detector import candidate_boundary_pages
 from ...core.groups import read_course
 from ...core.moodle_map import read_moodle_map
 from ...core.pdf_source import PdfSource, join_pdfs
-from ...core.problems import ProblemListError, label_found, parse_problem_list
+from ...core.problems import DIGITS, ProblemListError, free_box, label_found, problem_set
 from ...core.roster import students_from_tables
 from ..pipeline import detector_lectura_nombres, ejecutar_deteccion
 from ..state import STAGE_NAMES, STAGE_OCR, STAGE_PAGES, STAGE_PROBLEMS, AppState
@@ -39,7 +39,7 @@ def subir(
     quitar_hojas: bool = False,
     originales: list[Archivo] | None = None,
     extras: list[Archivo] | None = None,
-    problemas: str | None = None,
+    problemas: dict | None = None,
     enunciado_aparte: bool = False,
 ) -> dict:
     """The files of a new run: the scanned exams (one PDF, or several
@@ -51,8 +51,9 @@ def subir(
     originals (the reference cover, each exam's model, cleaning the
     statement) and other printed sheets handed in with it (formulas...,
     matched for cleaning only), and splitting by problem (`problemas`: the
-    list as typed, «1-5, bonus»; "" for Aurora to find the numbers; None:
-    not asked for) or the statement apart (`enunciado_aparte`: its printed
+    editor's problems, {"nombres": [...], "archivos": [...]} as
+    core.problems.problem_set takes them; {} for Aurora to find the
+    numbers; None: not asked for) or the statement apart (`enunciado_aparte`: its printed
     pages in one PDF, the rest in another). Replaces the previous run, if any."""
     if enunciado_aparte:
         problemas = None
@@ -60,12 +61,16 @@ def subir(
     originales = originales or []
     extras = extras or []
 
-    lista_problemas = None
+    lista_problemas, conjunto = None, None
     if problemas is not None:
-        try:
-            lista_problemas = parse_problem_list(problemas)
-        except ProblemListError as exc:
-            raise Rechazo(str(exc), campo="problemas") from exc
+        if problemas.get("nombres"):
+            try:
+                conjunto = problem_set(problemas.get("nombres"), problemas.get("archivos"))
+            except ProblemListError as exc:
+                raise Rechazo(str(exc), campo="problemas") from exc
+            lista_problemas = conjunto.items
+        else:
+            lista_problemas = []
 
     if not pdfs:
         raise Rechazo("Falta el PDF con los exámenes escaneados.")
@@ -162,6 +167,7 @@ def subir(
         state.quitar_enunciado = quitar_enunciado
         state.quitar_hojas = quitar_hojas
         state.problemas = lista_problemas
+        state.conjunto_problemas = conjunto
         state.enunciado_aparte = enunciado_aparte
 
         return {
@@ -232,15 +238,6 @@ def inspeccionar(state: AppState, tipo: str | None, archivo: Archivo | None) -> 
         ruta.unlink(missing_ok=True)
 
 
-def comprobar_lista(texto: object) -> dict:
-    """The problem list as it's typed (upload screen): its items, or why
-    it can't be used -- the very parser the upload uses."""
-    try:
-        return {"lista": parse_problem_list(texto if isinstance(texto, str) else "")}
-    except ProblemListError as exc:
-        raise Rechazo(str(exc), campo="problemas") from exc
-
-
 PAGINAS_VISTAZO = 8
 """Answer-sheet pages looked at for a «Problema» box before the analysis."""
 
@@ -250,7 +247,8 @@ def casilla_problema(state: AppState, archivo: Archivo | None) -> dict:
     problem: the header of a few odd pages spread over it (not the first:
     a cover) read with OCR, a few seconds -- asked when «Separar por
     problemas» is turned on, so the screen can say there'll be more to
-    look at without one. The file isn't kept."""
+    look at without one, and the numbers read in them (the editor's «Usar
+    estos»: 1 to the largest). The file isn't kept."""
     if archivo is None or not _extension_valida(archivo.filename or "", {".pdf"}):
         raise Rechazo("El archivo debe ser un PDF.", campo="pdf")
     with tempfile.TemporaryDirectory(prefix="aurora_vistazo_") as carpeta:
@@ -264,7 +262,9 @@ def casilla_problema(state: AppState, archivo: Archivo | None) -> dict:
                 lineas = {p: detector.read_lines(pdf, p) for p in paginas}
         except Exception as exc:  # noqa: BLE001
             raise Rechazo(f"No se pudo abrir el PDF: {exc}", campo="pdf") from exc
-    return {"casilla": label_found(lineas), "paginas": len(paginas)}
+    # the numbers read in those boxes: the editor's «Usar estos» (1 to the largest)
+    leidos = [int(d) for d in (free_box(ls, DIGITS) for ls in lineas.values()) if d]
+    return {"casilla": label_found(lineas), "paginas": len(paginas), "hasta": max(leidos, default=None)}
 
 
 def detectar(state: AppState) -> None:

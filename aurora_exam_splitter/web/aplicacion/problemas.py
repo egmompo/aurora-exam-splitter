@@ -46,11 +46,13 @@ def _examenes(state: AppState) -> list[tuple[int, int]]:
 
 
 def _lecturas(state: AppState, items: Sequence[str]) -> dict[int, problems.FrontReading]:
-    """Every candidate page's readings for this list (cached per list)."""
-    clave = tuple(items)
+    """Every candidate page's readings for this list and its names (cached)."""
+    dado = state.conjunto_problemas
+    nombres = dado.names_of() if dado is not None and dado.items == list(items) else {}
+    clave = (tuple(items), tuple(sorted(nombres.items())))
     if state.cache_problemas is not None and state.cache_problemas[0] == clave:
         return state.cache_problemas[1]
-    lecturas = {p: problems.read_front(state.lineas_paginas.get(p, []), caja, items)
+    lecturas = {p: problems.read_front(state.lineas_paginas.get(p, []), caja, items, nombres)
                 for p, caja in state.cajas_problema.items()}
     state.cache_problemas = (clave, lecturas)
     return lecturas
@@ -63,6 +65,16 @@ def _quitadas(state: AppState) -> set[int]:
     if revision is None or plan is None or not state.quitar_paginas or revision.boundaries != plan.boundaries:
         return set()
     return revision.removed_pages()
+
+
+def conjunto(state: AppState) -> problems.ProblemSet:
+    """The problems as the editor gave them; else (numbers found, the
+    statement apart) one name and one file each."""
+    dado = state.conjunto_problemas
+    items = lista(state)
+    if dado is not None and dado.items == items:
+        return dado
+    return problems.one_file_each(items)
 
 
 def lista(state: AppState) -> list[str]:
@@ -208,6 +220,8 @@ def decidir(state: AppState) -> dict:
     return {
         "lista": items,
         "lista_dada": state.problemas != [],
+        # the editor's: each problem's names, the files they go to
+        **conjunto(state).as_dict(),
         "modo": "enunciado" if aparte else "problemas",
         "cuentas": cuentas,
         "paginas_enunciado": list(clases.values()),
@@ -331,19 +345,21 @@ def separar(state: AppState, pagina: object, separar: object) -> dict:
         return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
 
 
-def cambiar_lista(state: AppState, texto: object) -> dict:
-    """The list changed on the problems screen («Cambiar»): every sheet
-    proposed again from the same readings (nothing read again); choices of
-    problems no longer listed are left out, the others kept."""
+def cambiar_lista(state: AppState, datos: object) -> dict:
+    """The problems changed on the problems screen («Cambiar», the
+    editor): every sheet proposed again from the same readings (nothing
+    read again); choices of problems no longer listed are left out, the
+    others kept."""
     _con_problemas(state)
     if state.enunciado_aparte:
         raise Rechazo("Con el enunciado aparte no hay lista de problemas.")
-    if not isinstance(texto, str):
-        raise Rechazo("Falta la lista de problemas.", campo="problemas")
+    if not isinstance(datos, dict):
+        raise Rechazo("Faltan los problemas.", campo="problemas")
     try:
-        nueva = problems.parse_problem_list(texto)
+        nuevo = problems.problem_set(datos.get("nombres"), datos.get("archivos"))
     except problems.ProblemListError as exc:
         raise Rechazo(str(exc), campo="problemas") from exc
     with state.lock:
-        state.problemas = nueva
+        state.problemas = nuevo.items
+        state.conjunto_problemas = nuevo
         return vista(state)

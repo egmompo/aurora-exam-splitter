@@ -64,12 +64,12 @@ export const AYUDA = {
       },
       {
         muestra: "portada",
-        texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos, la limpieza de los PDF y cómo separar cada examen (todo junto, el enunciado aparte, o también cada problema, con la lista de problemas si quieres); al final, «Restablecer la configuración» la deja como viene de fábrica (Aurora empieza así cada vez que la abres)",
+        texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos, la limpieza de los PDF y cómo separar cada examen (todo junto, el enunciado aparte, o también cada problema, con «Definir los problemas…» si quieres); al final, «Restablecer la configuración» la deja como viene de fábrica (Aurora empieza así cada vez que la abres)",
         resaltar: "#mas-opciones",
       },
       {
         muestra: "error",
-        texto: "Quitar los archivos cargados: todos los archivos, las palabras de los modelos, la lista de problemas y la zona del nombre, para empezar con otro examen",
+        texto: "Quitar los archivos cargados: todos los archivos, las palabras de los modelos, los problemas definidos y la zona del nombre, para empezar con otro examen",
         resaltar: "#btn-quitar-archivos",
       },
       {
@@ -251,7 +251,7 @@ export const AYUDA = {
     queHacer:
       "Que cada hoja quede con su problema. Arriba, la lista de problemas y cuántos exámenes tienen cada uno; las páginas del enunciado van al enunciado, o a un problema si son un test.",
     elementos: [
-      { muestra: "pagina", texto: "La lista de problemas y cuántos exámenes tienen cada uno; «Cambiar» la corrige y Aurora vuelve a proponer", resaltar: ".barra-problemas" },
+      { muestra: "pagina", texto: "La lista de problemas y cuántos exámenes tienen cada uno; «Cambiar» abre el editor de problemas (nombres, juntar varios en un PDF) y Aurora vuelve a proponer", resaltar: ".barra-problemas" },
       { muestra: "portada", texto: "Las páginas del enunciado: a dónde va cada una en todos los exámenes («Enunciado», o un problema: un test impreso)", resaltar: "#plegable-enunciado-problemas", mostrarSi: "#paginas-enunciado-problemas .tarjeta-enunciado" },
       { muestra: "pagina", texto: "Los problemas de cada examen, junto a su nombre: en azul los que tiene, con borde rojo los que faltan; arrastra uno a una hoja (o a un reverso) para dárselo", resaltar: "#problemas-examenes .pastillas-fila" },
       { muestra: "aviso", texto: "Ámbar: la hoja no tiene problema (no se leyó, o no basta para proponer uno), la casilla y la respuesta no coinciden, no es seguro o la hoja parece tener dos", nombre: "las hojas en ámbar", selector: PROBLEMAS.sinProblema + ", " + PROBLEMAS.distintos + ", " + PROBLEMAS.pocoSeguro + ", " + PROBLEMAS.dos },

@@ -3643,3 +3643,147 @@ body.flotantes-junto .btn-ayuda-flotante {
 .enunciado-aparte .pastillas-fila {
   display: none;
 }
+
+/* The problems editor: a row per file, its pills the problems in it. */
+.dialogo-problemas {
+  width: min(92vw, 860px);
+  max-height: 92vh;
+  padding: 1.25rem 1.5rem;
+  border: none;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-dialogo);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+}
+
+.dialogo-problemas::backdrop {
+  background: var(--color-velo);
+}
+
+.cabecera-editor-problemas {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.cabecera-editor-problemas h2 {
+  margin: 0;
+  font-size: var(--texto-grande);
+}
+
+.anadir-editor-problemas {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin: 0.9rem 0 0.6rem;
+}
+
+.del-1-al {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.del-1-al input {
+  width: 3.2rem;
+  font: inherit;
+}
+
+.campo-nombre-problema {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.leido-editor-problemas {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 0.6rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radio);
+  background: var(--color-fondo);
+  font-size: var(--texto-medio);
+  color: var(--color-texto-secundario);
+}
+
+.filas-editor-problemas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.fila-editor-problemas {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.4rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+
+.fila-editor-problemas.fila-enunciado {
+  border-color: transparent;
+  background: var(--color-fondo);
+}
+
+.archivo-editor-problemas {
+  font-size: var(--texto-medio);
+  color: var(--color-texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.pastillas-editor-problemas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.fila-editor-nueva {
+  padding: 0.6rem 0.75rem;
+  border: 2px dashed var(--color-borde);
+  border-radius: var(--radio);
+  font-size: var(--texto-medio);
+  color: var(--color-texto-tenue);
+  text-align: center;
+}
+
+.pastilla-problema.pastilla-editor {
+  cursor: grab;
+}
+
+/* a name's ×: a bare button in the pill */
+.pastilla-editor .quitar-pastilla {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+.pastilla-editor .barra-nombres {
+  opacity: 0.7;
+}
+
+/* Where a dragged pill will land: a row (same PDF), a pill (another name). */
+.fila-editor-problemas.soltar-en-fila,
+.fila-editor-nueva.soltar-en-fila {
+  border: 2px dashed var(--color-primario);
+  background: var(--color-primario-fondo);
+}
+
+.pastilla-editor.soltar-encima {
+  box-shadow: 0 0 0 3px var(--color-superficie), 0 0 0 5px var(--color-primario);
+}
+
+.resumen-problemas {
+  margin: 0.25rem 0 0.4rem;
+  font-size: var(--texto-medio);
+}

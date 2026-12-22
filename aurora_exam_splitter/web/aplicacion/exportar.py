@@ -15,7 +15,7 @@ from ..exportacion import (
     por_problemas,
     vista_previa,
 )
-from ..informe import escribir_xlsx, informe, nombre_de_pagina
+from ..informe import columna_problema, escribir_xlsx, informe, nombre_de_pagina
 from ..modelos import modelos_por_examen
 from ..state import AppState
 from . import problemas
@@ -44,11 +44,16 @@ def _disposicion(state: AppState, pedida: dict | None, quitadas: set[int]):
     decision = None
     if problemas.activo(state):
         decision = problemas.decidir(state)
-        destinos = {p: tuple(v) for p, v in decision["paginas"].items()}
-        orden = [ENUNCIADO, *decision["lista"], OTROS]
-        zips = [por_problemas(z, destinos, orden, quitadas) for z in zips]
+        # each problem to its file (several in one: by the file's first problem)
+        conjunto = problemas.conjunto(state)
+        archivo = conjunto.file_of()
+        destinos = {p: tuple(dict.fromkeys(archivo.get(x, x) for x in v)) for p, v in decision["paginas"].items()}
+        orden = [ENUNCIADO, *(f[0] for f in conjunto.files), OTROS]
+        sufijos = conjunto.suffixes()
+        decision["archivos_orden"], decision["sufijos"] = orden, sufijos
+        zips = [por_problemas(z, destinos, orden, quitadas, sufijos) for z in zips]
         if especiales is not None:
-            especiales = por_problemas(especiales, destinos, orden, quitadas)
+            especiales = por_problemas(especiales, destinos, orden, quitadas, sufijos)
     return plan, modelos_examen, disponibles, arreglo, zips, especiales, decision
 
 
@@ -68,17 +73,28 @@ def vista(state: AppState, pedida: dict | None = None) -> dict:
                         por_partes=decision["modo"] if decision is not None else None)
 
 
-def _anotar(destinos: dict, por_problema: dict, nombre_zip: str, a, quitadas: set[int]) -> None:
+def _anotar(destinos: dict, por_problema: dict, nombre_zip: str, a, quitadas: set[int],
+            sufijos: dict | None = None) -> None:
     """Where a PDF went, for the report: its exam's (ZIP, file), or with
     problems the exam's files as a pattern («…/202699007-MC-*.pdf») and
     each problem's pages left in its file."""
     if a.problema is None:
         destinos[a.inicio] = (nombre_zip, a.ruta.as_posix())
         return
-    final = f"-{file_suffix(a.problema)}{a.ruta.suffix}"
+    final = f"-{(sufijos or {}).get(a.problema) or file_suffix(a.problema)}{a.ruta.suffix}"
     base = a.ruta.with_name(a.ruta.name[: -len(final)] + "-*.pdf")
     destinos[a.inicio] = (nombre_zip, base.as_posix())
     por_problema.setdefault(a.inicio, {})[a.problema] = [p for p in a.paginas if p not in quitadas]
+
+
+def _titulos(conjunto) -> dict[str, str]:
+    """The report's column for a file of several problems, by its first:
+    «Problemas 3 y 4», «Problema 5 y bonus»."""
+    def y(partes: list[str]) -> str:
+        return f"{', '.join(partes[:-1])} y {partes[-1]}"
+
+    return {f[0]: f"Problemas {y(list(f))}" if all(x.isdigit() for x in f) else y([columna_problema(x) for x in f])
+            for f in conjunto.files if len(f) > 1}
 
 
 def _especiales(state: AppState, plan):
@@ -93,6 +109,7 @@ def confirmar(state: AppState, pedida: dict | None = None) -> dict:
     with state.lock:
         plan, modelos_examen, _, arreglo, zips, especiales, decision = _disposicion(state, pedida, quitadas)
         salida = state.salida
+        sufijos = decision["sufijos"] if decision is not None else None
         pdf = state.pdf
         assert pdf is not None, "hay plan, así que hay PDF"
         # Where each exam's PDF went, by start page: (ZIP, its path in it),
@@ -107,7 +124,7 @@ def confirmar(state: AppState, pedida: dict | None = None) -> dict:
                 write_exam_pdfs([(a.paginas, carpeta / a.ruta) for a in z.archivos], pdf, skip=quitadas)
                 state.zips.append(((None, None), zip_output(carpeta, state.work_dir / z.nombre)))
                 for a in z.archivos:
-                    _anotar(destinos, por_problema, z.nombre, a, quitadas)
+                    _anotar(destinos, por_problema, z.nombre, a, quitadas, sufijos)
 
             # The special cases, apart: only when there are any
             # (web/exportacion.casos_especiales: their names, the same as
@@ -119,7 +136,7 @@ def confirmar(state: AppState, pedida: dict | None = None) -> dict:
                                 skip=quitadas)
                 state.zip_casos_especiales_path = zip_output(especiales_dir, state.work_dir / especiales.nombre)
                 for a in especiales.archivos:
-                    _anotar(destinos, por_problema, especiales.nombre, a, quitadas)
+                    _anotar(destinos, por_problema, especiales.nombre, a, quitadas, sufijos)
             else:
                 state.zip_casos_especiales_path = None
             columnas = None
@@ -127,9 +144,10 @@ def confirmar(state: AppState, pedida: dict | None = None) -> dict:
                 sin_revisar = {e["inicio"]: [x for h in e["hojas"] if h["duda"]
                                              for x in (h["problemas"] or ["Sin problema"])]
                                for e in decision["examenes"]}
-                columnas = ([ENUNCIADO, *decision["lista"], OTROS], por_problema, sin_revisar)
+                columnas = (decision["archivos_orden"], por_problema, sin_revisar)
             state.informe = informe(plan, state.escaneos, quitadas, modelos_examen, destinos,
-                                    con_nombres=salida != "numerados", problemas=columnas)
+                                    con_nombres=salida != "numerados", problemas=columnas,
+                                    titulos=_titulos(problemas.conjunto(state)) if decision is not None else None)
         except OSError as exc:
             raise Rechazo(f"No se pudo generar el archivo .zip: {exc}") from exc
 

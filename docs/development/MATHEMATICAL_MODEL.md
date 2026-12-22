@@ -584,7 +584,7 @@ n \ge 2\tilde n \quad\text{or}\quad n \le \tilde n / 2
 
 Only when splitting by problem is asked for. The candidates are the list's
 items $`\mathcal{I} = (i_1, \dots, i_n)`$ in their expected order (the
-user's «1-5, bonus», or $`1..N`$ with $`N`$ the largest number read in the
+problems the user gave, 1 to 5 and a bonus, say, or $`1..N`$ with $`N`$ the largest number read in the
 box in at least two exams). Each answer-sheet front (an odd page after the
 statement) is read; its back follows it.
 
@@ -613,6 +613,11 @@ Four readings per front, each a list item or nothing:
   «Problema 3», «Ejercicio 2», «3)», «③», a list word; never «Tema N».
   *Explicit* when a word or «Problema/Ejercicio N».
 - $`l`$, **the first three lines read loosely** (a leading digit or word).
+
+A problem with several names («bonus» or «extra») is read under each:
+its crop score is the best of its names', $`c_i = \max_{w \in W_i} c_w`$,
+and any of its names read by $`f`$, $`s`$ or $`l`$ reads it. Problems
+joined in one file are still read one by one; only the export joins them.
 
 The log-evidence for item $`i`$ on front $`t`$:
 

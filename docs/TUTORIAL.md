@@ -449,9 +449,10 @@ Después de la limpieza (las páginas que quitas no van a ningún problema):
 - **Los reversos** van con su hoja y no se ven. Si un problema empieza en
   un reverso (un bonus detrás del problema 5, o en el reverso de la
   portada), abre la hoja con la lupa, pasa a su reverso con ›, y pulsa
-  **«Separar esta página»**: el reverso aparece junto a su hoja (en gris,
-  «Con su hoja»). **Arrastra la pastilla al reverso** y solo ese reverso
-  irá a ese problema; su × lo devuelve con su hoja, y «Juntar con su
+  **«Separar esta página»** (en azul, debajo de ‹ ›): el reverso aparece
+  junto a su hoja, con el mismo problema que la página anterior (en
+  gris). **Arrastra la pastilla al reverso** y solo ese reverso irá a ese
+  problema; su × le devuelve el de la página anterior, y «Juntar con su
   hoja» lo vuelve a ocultar. En la lupa, **«Asignar este reverso a…»** hace
   lo mismo sin arrastrar. Una hoja del enunciado, separada igual, puede
   asignarse solo en ese examen a otro sitio que el que dice el panel.

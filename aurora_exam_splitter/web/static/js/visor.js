@@ -18,12 +18,14 @@ function pintar() {
   img.alt = mayusculaInicial(referenciaPagina(pagina));
   document.getElementById("btn-pagina-anterior").disabled = indice === 0;
   document.getElementById("btn-pagina-siguiente").disabled = indice === paginas.length - 1;
-  // In the header, what the opener puts there for this page (the
-  // problems step: a back's «Este reverso va a…»), or nothing.
+  // Under the buttons, what the opener puts there for this page (the
+  // problems step: «Separar esta página» on a back), or nothing: the row
+  // stays, empty, on every page when the opener has one.
   const parte = pie ? pie(pagina) : null;
   const hueco = document.getElementById("pie-dialogo-pagina");
   hueco.replaceChildren(...(parte ? [parte] : []));
-  hueco.classList.toggle("oculto", !parte);
+  hueco.classList.toggle("oculto", !pie);
+  document.getElementById("dialogo-pagina").classList.toggle("con-pie", Boolean(pie));
 }
 
 // Drawn again (its footer) after a change made from it, while it's open.
@@ -56,6 +58,7 @@ export function abrirVisor({ paginas, pagina, contraste = false, sufijo = null, 
 // sharp screens), with a title and no previous / next.
 export function abrirImagen({ src, titulo }) {
   document.getElementById("pie-dialogo-pagina").classList.add("oculto");
+  document.getElementById("dialogo-pagina").classList.remove("con-pie");
   actual = null;
   pasos(false);
   document.getElementById("titulo-dialogo-pagina").textContent = titulo;

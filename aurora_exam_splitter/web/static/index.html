@@ -182,7 +182,6 @@
   <dialog id="dialogo-pagina" class="dialogo-pagina">
     <div class="cabecera-dialogo-pagina">
       <strong id="titulo-dialogo-pagina"></strong>
-      <div id="pie-dialogo-pagina" class="pie-dialogo-pagina oculto"></div>
       <div class="grupo-botones">
         <div class="segmentado">
           <button id="btn-pagina-anterior" class="btn-secundario btn-icono" type="button" title="Página anterior (←)" aria-label="Página anterior"></button>
@@ -191,6 +190,10 @@
         <button id="btn-cerrar-pagina" class="btn-secundario">Cerrar</button>
       </div>
     </div>
+    <!-- Its own row under the buttons, its height kept on every page: the
+         buttons never move as you step through (the problems step's
+         «Separar esta página» shows on some pages only). -->
+    <div id="pie-dialogo-pagina" class="pie-dialogo-pagina oculto"></div>
     <img id="img-dialogo-pagina" alt="">
   </dialog>
 

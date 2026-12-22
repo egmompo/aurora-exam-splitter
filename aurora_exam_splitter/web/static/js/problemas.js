@@ -245,7 +245,7 @@ async function elegirProblemas(pagina, eleccion) {
   try {
     const respuesta = await pedir("/api/problemas/elegir", { pagina, problemas: eleccion });
     estado.problemas = respuesta;
-    const que = eleccion.length ? `: ${texto(eleccion)}` : pagina % 2 ? ", con su hoja" : ", sin problema";
+    const que = eleccion.length ? `: ${texto(eleccion)}` : pagina % 2 ? ", mismo problema que la página anterior" : ", sin problema";
     mostrarDeshacer(`${mayusculaInicial(referenciaPagina(pagina))}${que}.`, respuesta.deshacer, recargar);
   } catch (error) {
     avisar(error.message);
@@ -676,6 +676,13 @@ function pastillaQuitable(boton, quitar, accion) {
   return boton;
 }
 
+// A separated back without its own problem: its front's, in grey.
+function pastillaHeredada(problemas) {
+  const p = pastilla(problemas.length ? texto(problemas) : "Sin problema", { heredada: true });
+  p.title = "Mismo problema que la página anterior";
+  return p;
+}
+
 function pastilla(texto, { quitable = false, alQuitar = null, heredada = false } = {}) {
   if (!quitable) {
     const p = document.createElement("span");
@@ -697,7 +704,17 @@ function pastilla(texto, { quitable = false, alQuitar = null, heredada = false }
   return pastillaQuitable(p, quitar, alQuitar);
 }
 
-// The magnifier over the whole exam; under a back's picture, where it goes.
+// What a front goes to, for its back's note: its problems, the statement's
+// destination, or «sin problema».
+function delFrente(examen, frente) {
+  const hoja = examen.hojas.find((h) => h.pagina === frente);
+  if (hoja) return hoja.problemas.length ? texto(hoja.problemas) : "sin problema";
+  const enunciado = examen.enunciado.find((e) => e.pagina === frente);
+  return enunciado ? (enunciado.destino === ENUNCIADO ? "Enunciado" : nombreProblema(enunciado.destino)) : "sin problema";
+}
+
+// The magnifier over the whole exam; under its buttons, a back's (or a
+// statement sheet's) «Separar esta página» and where it goes.
 function abrirExamen(inicio, pagina) {
   abrirVisor({
     paginas: paginasDe(inicio),
@@ -718,27 +735,36 @@ function abrirExamen(inicio, pagina) {
       caja.className = "reverso-en-visor";
       const boton = document.createElement("button");
       boton.type = "button";
-      boton.className = "btn-secundario btn-pequeno";
+      boton.className = separada ? "btn-secundario btn-pequeno" : "btn-secundario btn-pequeno btn-separar";
       boton.textContent = separada ? "Juntar con su hoja" : "Separar esta página";
       boton.title = separada
         ? "Que vuelva a ir con su hoja (o, en el enunciado, adonde dice el panel)"
         : "Para asignarle un problema distinto del de su hoja: aparecerá junto a ella";
       boton.addEventListener("click", () => separarPagina(p, !separada));
-      if (separada && esReverso) {
-        const actuales = reverso.propio ? reverso.problemas : [];
-        const etiqueta = document.createElement("span");
-        etiqueta.textContent = actuales.length ? `Asignado a: ${texto(actuales)}` : "Va con su hoja.";
-        caja.append(etiqueta, construirElector({
+      caja.append(boton);
+      const nota = (textoNota) => {
+        const n = document.createElement("span");
+        n.className = "nota-visor";
+        n.textContent = textoNota;
+        return n;
+      };
+      if (!esReverso) {
+        if (!separada) caja.append(nota(`Se asigna a: ${delEnunciado.destino === ENUNCIADO ? "Enunciado" : nombreProblema(delEnunciado.destino)}`));
+        return caja;
+      }
+      const propios = reverso?.propio ? reverso.problemas : [];
+      if (separada) {
+        caja.append(construirElector({
           etiqueta: "Asignar este reverso a…",
-          marcador: "Asignar este reverso a…",
-          actuales,
+          marcador: propios.length ? `Asignado a: ${texto(propios)}` : "Asignar este reverso a…",
+          actuales: propios,
           conEnunciado: false,
           permiteDos: true,
           alElegir: (eleccion) => elegirProblemas(p, eleccion),
-          extras: actuales.length ? [{ texto: "Con su hoja", eleccion: [] }] : [],
+          extras: propios.length ? [{ texto: "Mismo problema que la página anterior", eleccion: [] }] : [],
         }));
       }
-      caja.append(boton);
+      if (!propios.length) caja.append(nota(`Mismo problema que la página anterior (${delFrente(examen, p - 1)})`));
       return caja;
     },
   });
@@ -763,7 +789,7 @@ function actualizarReverso(tarjeta, inicio, reverso) {
               alQuitar: () => elegirProblemas(reverso.pagina, tarjeta._reverso.problemas.filter((y) => y !== x)),
             }),
           )
-        : [pastilla("Con su hoja", { heredada: true })]),
+        : [pastillaHeredada(reverso.problemas)]),
     );
     return [vista];
   });
@@ -783,7 +809,7 @@ function actualizarReverso(tarjeta, inicio, reverso) {
       alElegir: (eleccion) => elegirProblemas(reverso.pagina, eleccion),
       alJuntar: () => separarPagina(reverso.pagina, false),
       extras: [
-        ...(reverso.propio ? [{ texto: "Con su hoja", eleccion: [] }] : []),
+        ...(reverso.propio ? [{ texto: "Mismo problema que la página anterior", eleccion: [] }] : []),
         { texto: "Juntar con su hoja (ocultar)", eleccion: "juntar" },
       ],
     }),

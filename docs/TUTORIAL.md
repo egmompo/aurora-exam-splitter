@@ -238,7 +238,10 @@ corrección entre varias personas:
 - **Enunciado aparte**: lo impreso (portada, enunciado y un test
   contestado en él) en un PDF, y lo escrito a mano en otro. Aurora no lee
   nada más: reconoce lo impreso por el original, si lo cargaste, o porque
-  se repite en casi todos los exámenes. Lo revisarás antes de exportar.
+  se repite al principio de casi todos los exámenes. Lo revisarás antes
+  de exportar. Si el test se entrega en una hoja aparte (de burbujas, por
+  ejemplo), carga su original en «Otras hojas impresas»: así Aurora la
+  reconoce esté donde esté.
 - **Enunciado y cada problema aparte**: lo impreso en un PDF, y cada
   problema en el suyo. Aurora lee en cada hoja de respuesta la casilla
   «Problema» y el principio de la respuesta («Problema 3», «Ejercicio 2»,
@@ -514,7 +517,13 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   cosa por la que se puede separar en esta tanda —**Grupo** (con la tabla
   de grupos), **Modelo** (con dos modelos o más) y **Estudiante**—, en el
   orden de las carpetas, de fuera adentro. Por defecto, todas y **un solo
-  ZIP**.
+  ZIP**. Si separas cada examen (el enunciado aparte, o cada problema),
+  hay una más, **Sección**, que empieza en «Sin usar»: llévala a la
+  fila, la primera y con su › encendido, y saldrá **un ZIP por sección**
+  (`aurora_enunciado.zip`, `aurora_p1.zip`…), cada uno con todo el
+  árbol pero solo los PDF de esa sección: uno para cada persona que
+  corrige. Moodle los suma: cada uno puede subir el suyo a la misma
+  tarea.
   - **Arrastra una ficha** para cambiar el orden (o, con la ficha
     seleccionada con el tabulador, muévela con las flechas ← →).
   - **Arrástrala a «Sin usar»** (o pulsa Suprimir) para no separar por
@@ -537,9 +546,9 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   problemas, cada examen sale en varios PDF, en la misma carpeta, con el
   problema al final del nombre: `202699007-MC-enunciado.pdf`,
   `202699007-MC-p1.pdf`, `202699007-MC-bonus.pdf`… y, si hay hojas en
-  sucio o sin problema, `…-otros.pdf` (los problemas nunca son una
-  carpeta: Moodle los suma como archivos de retroalimentación del mismo
-  estudiante).
+  sucio o sin problema, `…-otros.pdf`. Con «Sección» en «Sin usar»,
+  todos van en la carpeta del estudiante; Moodle los suma como archivos
+  de retroalimentación del mismo estudiante.
 - **Dos avisos** debajo: si la estructura es válida para la
   retroalimentación de Moodle (necesita la ficha «Estudiante»: cada examen
   en la carpeta de su estudiante; si

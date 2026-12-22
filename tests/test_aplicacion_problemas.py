@@ -255,22 +255,22 @@ def test_the_export_makes_a_pdf_per_problem(state, tmp_path):
 
 
 def test_a_back_with_its_own_problem_goes_to_its_file():
-    from aurora_exam_splitter.web.exportacion import Archivo, Zip, por_problemas
+    from aurora_exam_splitter.web.exportacion import Archivo, Secciones, Zip, por_problemas
 
     zip_ = Zip("z.zip", [Archivo(0, 8, PurePosixPath("Ana/0001.pdf"))])
     destinos = {0: ("Enunciado",), 2: ("1",), 4: ("5",), 5: ("bonus",), 6: ()}
-    hecho = por_problemas(zip_, destinos, ["Enunciado", "1", "5", "bonus", "Otros"])
+    hecho = por_problemas(zip_, Secciones(destinos, ["Enunciado", "1", "5", "bonus", "Otros"]))
     assert [(a.ruta.name, a.paginas) for a in hecho.archivos] == [
         ("0001-enunciado.pdf", (0, 1)), ("0001-p1.pdf", (2, 3)), ("0001-p5.pdf", (4,)),
         ("0001-bonus.pdf", (5,)), ("0001-otros.pdf", (6, 7))]
 
 
 def test_a_problem_whose_pages_were_all_removed_makes_no_file(state, tmp_path):
-    from aurora_exam_splitter.web.exportacion import Archivo, Zip, por_problemas
+    from aurora_exam_splitter.web.exportacion import Archivo, Secciones, Zip, por_problemas
 
     zip_ = Zip("z.zip", [Archivo(0, 8, PurePosixPath("Ana/0001.pdf"))])
     destinos = {0: ("Enunciado",), 2: ("1",), 4: ("2",), 6: ("2",)}
-    hecho = por_problemas(zip_, destinos, ["Enunciado", "1", "2", "3"], quitadas={2, 3})
+    hecho = por_problemas(zip_, Secciones(destinos, ["Enunciado", "1", "2", "3"], quitadas=frozenset({2, 3})))
     assert [(a.ruta.as_posix(), a.paginas) for a in hecho.archivos] == [
         ("Ana/0001-enunciado.pdf", (0, 1)), ("Ana/0001-p2.pdf", (4, 5, 6, 7))]
 
@@ -339,3 +339,23 @@ def test_the_statement_apart_reads_nothing(state):
     assert problemas.decidir(state)["paginas"][4] == ["Enunciado"]
     with pytest.raises(Rechazo):
         problemas.cambiar_lista(state, "1-3")
+
+
+def test_the_section_level_makes_a_zip_per_part(state, tmp_path):
+    """Exportar's «Sección»: unused at first (one ZIP, the parts only in
+    the file names); first with a «›» after it, a ZIP per part, each with
+    the whole tree but only that part's PDFs; after the numbers, a folder."""
+    from aurora_exam_splitter.web.aplicacion import exportar
+
+    state.pdf = _pdf(tmp_path)
+    vista = exportar.vista(state)
+    assert "seccion" in vista["estructura"]["sin_usar"] and vista["niveles"]["seccion"]["titulo"] == "Sección"
+    assert len(vista["zips"]) == 1
+    vista = exportar.vista(state, {"orden": ["seccion"], "sin_usar": [], "corte": 1})
+    assert [z["nombre"] for z in vista["zips"]] == [
+        "aurora_enunciado.zip", "aurora_p1.zip", "aurora_p2.zip", "aurora_p3.zip", "aurora_otros.zip"]
+    exportar.confirmar(state, {"orden": ["seccion"], "sin_usar": [], "corte": 1})
+    fila = state.informe.examenes[0]
+    i = state.informe.columnas.index
+    assert fila[i("ZIP")].startswith("aurora_enunciado.zip, aurora_p1.zip")
+    assert fila[i("Archivo en el ZIP")] == "*/0001-*.pdf"

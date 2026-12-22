@@ -1,13 +1,14 @@
 """Exportar: the preview of the download as arranged, writing and zipping it
 in one step, the files to download, and deleting them on «Volver»."""
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from ...core.exporter import write_exam_pdfs, zip_output
 from ...core.problems import file_suffix
 from ..exportacion import (
     ENUNCIADO,
     OTROS,
+    Secciones,
     casos_especiales,
     distribuir,
     estructura,
@@ -33,15 +34,12 @@ from .comun import (
 def _disposicion(state: AppState, pedida: dict | None, quitadas: set[int]):
     """This run's levels, the arrangement made valid for them, each exam's
     model, the ZIPs as laid out (web/exportacion.py) and the special cases
-    -- with splitting by problem, every PDF cut into one per problem as the
-    problems step decided (`decision`: None without it)."""
+    -- split by problem or the statement apart, every PDF cut into its
+    parts as the problems step decided (`decision`: None without it), the
+    part a level of its own («Sección»)."""
     plan = con_plan(state)
     modelos_examen = modelos_por_examen(state, plan.boundaries)
-    disponibles = niveles(state.salida, bool(modelos_examen), state.con_grupos)
-    arreglo = estructura(pedida, disponibles)
-    zips = distribuir(plan, state.salida, modelos_examen, state.con_grupos, arreglo)
-    especiales = _especiales(state, plan)
-    decision = None
+    decision, secciones = None, None
     if problemas.activo(state):
         decision = problemas.decidir(state)
         # each problem to its file (several in one: by the file's first problem)
@@ -49,11 +47,14 @@ def _disposicion(state: AppState, pedida: dict | None, quitadas: set[int]):
         archivo = conjunto.file_of()
         destinos = {p: tuple(dict.fromkeys(archivo.get(x, x) for x in v)) for p, v in decision["paginas"].items()}
         orden = [ENUNCIADO, *(f[0] for f in conjunto.files), OTROS]
-        sufijos = conjunto.suffixes()
-        decision["archivos_orden"], decision["sufijos"] = orden, sufijos
-        zips = [por_problemas(z, destinos, orden, quitadas, sufijos) for z in zips]
-        if especiales is not None:
-            especiales = por_problemas(especiales, destinos, orden, quitadas, sufijos)
+        secciones = Secciones(destinos, orden, conjunto.suffixes(), frozenset(quitadas))
+        decision["archivos_orden"], decision["sufijos"] = orden, secciones.sufijos
+    disponibles = niveles(state.salida, bool(modelos_examen), state.con_grupos, secciones is not None)
+    arreglo = estructura(pedida, disponibles)
+    zips = distribuir(plan, state.salida, modelos_examen, state.con_grupos, arreglo, secciones)
+    especiales = _especiales(state, plan)
+    if especiales is not None and secciones is not None:
+        especiales = por_problemas(especiales, secciones)
     return plan, modelos_examen, disponibles, arreglo, zips, especiales, decision
 
 
@@ -75,15 +76,20 @@ def vista(state: AppState, pedida: dict | None = None) -> dict:
 
 def _anotar(destinos: dict, por_problema: dict, nombre_zip: str, a, quitadas: set[int],
             sufijos: dict | None = None) -> None:
-    """Where a PDF went, for the report: its exam's (ZIP, file), or with
-    problems the exam's files as a pattern («…/202699007-MC-*.pdf») and
-    each problem's pages left in its file."""
+    """Where a PDF went, for the report: its exam's (ZIP, file), or split
+    in parts the exam's files as a pattern («…/202699007-MC-*.pdf»; a
+    section folder as «*» too), every ZIP they went to, and each part's
+    pages left in its file."""
     if a.problema is None:
         destinos[a.inicio] = (nombre_zip, a.ruta.as_posix())
         return
-    final = f"-{(sufijos or {}).get(a.problema) or file_suffix(a.problema)}{a.ruta.suffix}"
-    base = a.ruta.with_name(a.ruta.name[: -len(final)] + "-*.pdf")
-    destinos[a.inicio] = (nombre_zip, base.as_posix())
+    sufijo = (sufijos or {}).get(a.problema) or file_suffix(a.problema)
+    final = f"-{sufijo}{a.ruta.suffix}"
+    carpetas = ["*" if c == sufijo else c for c in a.ruta.parent.parts]
+    base = PurePosixPath(*carpetas, a.ruta.name[: -len(final)] + "-*.pdf")
+    antes = destinos.get(a.inicio)
+    zips = list(dict.fromkeys([*(antes[0].split(", ") if antes else []), nombre_zip]))
+    destinos[a.inicio] = (", ".join(zips), base.as_posix())
     por_problema.setdefault(a.inicio, {})[a.problema] = [p for p in a.paginas if p not in quitadas]
 
 

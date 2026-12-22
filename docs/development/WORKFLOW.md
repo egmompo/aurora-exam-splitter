@@ -262,8 +262,9 @@ the list changes.
 
 ## Exportar (the confirm step)
 
-**The user:** arranges the download -- the levels (group, model, student)
-as chips in folder order, some left in «Sin usar», a «›» switched on for
+**The user:** arranges the download -- the levels (group, model, student;
+with each exam split, section: the statement, each problem's file or the
+answers, unused at first) as chips in folder order, some left in «Sin usar», a «›» switched on for
 one ZIP per combination of the levels on its left -- and presses "Generar y
 descargar ZIP". Afterwards, "Descargar el informe de lo exportado (.xlsx)"
 gives the report, as a separate download.

@@ -52,6 +52,11 @@ def casilla_problema():
     return ok(accion.casilla_problema(estado(), request.files.get("pdf")))
 
 
+@bp.get("/api/casilla-problema/<int:numero>")
+def vistazo(numero: int):
+    return ok(accion.vistazo(estado(), numero))
+
+
 @bp.post("/api/inspeccionar")
 def inspeccionar():
     return ok(accion.inspeccionar(estado(), request.form.get("tipo"), request.files.get("archivo")))

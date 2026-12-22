@@ -69,7 +69,7 @@ in-memory `AppState` (`web/state.py`).
 | upload | drop a file | `subir.js` | `POST /api/inspeccionar` | `PdfSource`, `read_moodle_map` or `read_course` (checks one file, stores nothing) | none |
 | upload | drop scanned PDFs, reorder them | `subir.js` | `POST /api/inspeccionar` per file | `PdfSource` (checks only) | none (the order lives in the browser: by name, or as the arrows left it) |
 | upload | «Enunciado y cada problema aparte» on the splitting scale, «Definir los problemas…» | `opciones.js` -> `editor-problemas.js` | none (sent with the upload, checked there by `problem_set`) | none | none (the problems live in the browser for the run) |
-| upload | «Enunciado y cada problema aparte» with a scanned PDF | `opciones.js` | `POST /api/casilla-problema` (the first PDF, once) | `read_lines` on ~8 odd pages, `label_found`, the largest number in their boxes (the editor's «Usar estos»; a quick look, nothing kept) | none |
+| upload | «Enunciado y cada problema aparte» with a scanned PDF | `opciones.js` | `POST /api/casilla-problema` (the first PDF, once: answers its number at once), then `GET /api/casilla-problema/<n>` every half second | in its own thread (the server stays free for the tables; the analysis waits for it: one OCR engine): `read_lines` on ~8 odd pages, `label_found`, the largest number in their boxes (the editor's «Usar estos»; a quick look, nothing kept) | `vistazos` (the latest few results) |
 | upload | drop originals / other sheets | `subir.js` | `POST /api/inspeccionar` | `PdfSource` (checks only) | none (kept in the browser, also on "Volver a la pantalla principal") |
 | upload | model words, cleaning options, review mode, «Más opciones» | `opciones.js` (settings kept through `configuracion.js`); a change calls back `subir.js` (`alCambiarOpciones`) | none (sent with «Analizar») | none | none (the browser only) |
 | upload | "Analizar" (asks first when a review would be lost) | `subir.js` | `POST /api/subir` (stops a detection still running first, `stop_detection`) | `read_moodle_map`, `read_course` (each table optional), `students_from_tables` (one record per student), `join_pdfs` (several scans), `PdfSource` | `reset_upload()` (bumps `upload_generation`), `pdf`, `escaneos`, `roster` (the student records), `curso`, `palabras_modelo`, blank-page options, `originales` |
@@ -219,6 +219,7 @@ What each one takes and returns: the docstring of the action it calls in `web/ap
 | POST | `/api/salir` | `sistema.salir` | `confirmar.js` |
 | POST | `/api/subir` | `subir.subir` | `subir.js` |
 | POST | `/api/casilla-problema` | `subir.casilla_problema` | `opciones.js` |
+| GET | `/api/casilla-problema/<int:numero>` | `subir.vistazo` | `opciones.js` |
 | POST | `/api/inspeccionar` | `subir.inspeccionar` | `subir.js` |
 | POST | `/api/detectar` | `subir.detectar` | `subir.js` |
 | POST | `/api/detener` | `subir.detener` | `main.js` |

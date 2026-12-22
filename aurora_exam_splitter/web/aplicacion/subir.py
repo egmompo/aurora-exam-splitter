@@ -242,34 +242,90 @@ PAGINAS_VISTAZO = 8
 """Answer-sheet pages looked at for a «Problema» box before the analysis."""
 
 
+VISTAZOS_GUARDADOS = 8
+"""Quick looks' results kept (the browser asks for its own, by number)."""
+
+
 def casilla_problema(state: AppState, archivo: Archivo | None) -> dict:
     """Whether the answer sheets of this scanned PDF print a box for the
     problem: the header of a few odd pages spread over it (not the first:
-    a cover) read with OCR, a few seconds -- asked when «Separar por
-    problemas» is turned on, so the screen can say there'll be more to
+    a cover) read with OCR, a few seconds -- asked when «Enunciado y cada
+    problema aparte» is chosen, so the screen can say there'll be more to
     look at without one, and the numbers read in them (the editor's «Usar
-    estos»: 1 to the largest). The file isn't kept."""
+    estos»: 1 to the largest). It runs in the background (the server
+    answers one request at a time: a table dropped meanwhile would wait):
+    this returns its number at once, vistazo() its result. The file isn't
+    kept."""
     if archivo is None or not _extension_valida(archivo.filename or "", {".pdf"}):
         raise Rechazo("El archivo debe ser un PDF.", campo="pdf")
-    with tempfile.TemporaryDirectory(prefix="aurora_vistazo_") as carpeta:
-        ruta = guardar_archivo(archivo, Path(carpeta))
+    carpeta = Path(tempfile.mkdtemp(prefix="aurora_vistazo_", dir=state.work_dir))
+    ruta = guardar_archivo(archivo, carpeta)
+    with state.lock:
+        state.numero_vistazo += 1
+        numero = state.numero_vistazo
+        state.vistazos[numero] = None
+        for viejo in sorted(state.vistazos)[:-VISTAZOS_GUARDADOS]:
+            del state.vistazos[viejo]
+        anterior = state.vistazo_hilo
+
+    def mirar() -> None:
+        if anterior is not None:
+            anterior.join()  # one look at a time: one OCR engine
         try:
-            with PdfSource(ruta) as pdf:
-                impares = candidate_boundary_pages(pdf.page_count)[1:]
-                paso = max(1, len(impares) // PAGINAS_VISTAZO)
-                paginas = impares[::paso][:PAGINAS_VISTAZO]
-                detector = detector_lectura_nombres(state.get_ocr_engine())
-                lineas = {p: detector.read_lines(pdf, p) for p in paginas}
+            resultado = _mirar_casilla(state, ruta)
         except Exception as exc:  # noqa: BLE001
-            raise Rechazo(f"No se pudo abrir el PDF: {exc}", campo="pdf") from exc
+            resultado = {"error": f"No se pudo abrir el PDF: {exc}"}
+        finally:
+            shutil.rmtree(carpeta, ignore_errors=True)
+        with state.lock:
+            if numero in state.vistazos:
+                state.vistazos[numero] = resultado
+
+    hilo = threading.Thread(target=mirar, daemon=True)
+    with state.lock:
+        state.vistazo_hilo = hilo
+    hilo.start()
+    return {"vistazo": numero}
+
+
+def _mirar_casilla(state: AppState, ruta: Path) -> dict:
+    with PdfSource(ruta) as pdf:
+        impares = candidate_boundary_pages(pdf.page_count)[1:]
+        paso = max(1, len(impares) // PAGINAS_VISTAZO)
+        paginas = impares[::paso][:PAGINAS_VISTAZO]
+        detector = detector_lectura_nombres(state.get_ocr_engine())
+        lineas = {p: detector.read_lines(pdf, p) for p in paginas}
     # the numbers read in those boxes: the editor's «Usar estos» (1 to the largest)
     leidos = [int(d) for d in (free_box(ls, DIGITS) for ls in lineas.values()) if d]
     return {"casilla": label_found(lineas), "paginas": len(paginas), "hasta": max(leidos, default=None)}
 
 
+def vistazo(state: AppState, numero: object) -> dict:
+    """A quick look's result: {"listo": False} while it runs."""
+    if not isinstance(numero, int):
+        raise Rechazo("Falta el número del vistazo.")
+    with state.lock:
+        if numero not in state.vistazos:
+            raise Rechazo("Ese vistazo ya no está.", 404)
+        resultado = state.vistazos[numero]
+    if resultado is None:
+        return {"listo": False}
+    if "error" in resultado:
+        raise Rechazo(resultado["error"], campo="pdf")
+    return {"listo": True, **resultado}
+
+
+def esperar_vistazo(state: AppState, timeout: float = 60.0) -> None:
+    """A running quick look finished first (the analysis shares its OCR engine)."""
+    hilo = state.vistazo_hilo
+    if hilo is not None and hilo.is_alive() and hilo is not threading.current_thread():
+        hilo.join(timeout)
+
+
 def detectar(state: AppState) -> None:
     """«Analizar los exámenes»: the analysis starts in the background
     (web/pipeline.py); progreso() follows it."""
+    esperar_vistazo(state)
     with state.lock:
         if state.pdf is None:
             raise Rechazo("Primero carga los archivos.")

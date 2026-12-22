@@ -217,7 +217,14 @@ export async function comprobarCasillaProblemas() {
     const formulario = new FormData();
     formulario.append("pdf", primero);
     try {
-      const respuesta = await llamarApi("/api/casilla-problema", { method: "POST", body: formulario });
+      // It runs in the background (the server stays free for the tables):
+      // asked for again every half second until it's done.
+      const { vistazo: numero } = await llamarApi("/api/casilla-problema", { method: "POST", body: formulario });
+      let respuesta = { listo: false };
+      while (!respuesta.listo && vistazo.clave === clave) {
+        await new Promise((hecho) => setTimeout(hecho, 500));
+        respuesta = await llamarApi(`/api/casilla-problema/${numero}`);
+      }
       if (vistazo.clave === clave) Object.assign(vistazo, { casilla: respuesta.casilla, hasta: respuesta.hasta });
     } catch {
       if (vistazo.clave === clave) vistazo.casilla = true; // unknown: say nothing

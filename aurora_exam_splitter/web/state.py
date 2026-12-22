@@ -260,6 +260,14 @@ class AppState(UploadState):
         self._progress_lock = threading.Lock()
         self.progress: dict = {"etapa": STAGE_IDLE}
         self.detection_thread: threading.Thread | None = None
+        # The upload screen's quick look at a PDF for the problem box
+        # (aplicacion/subir.casilla_problema): in its own thread so the
+        # server (one request at a time) stays free; its results by number,
+        # the latest few. The analysis waits for a running one (one OCR
+        # engine, used by one thread at a time).
+        self.vistazo_hilo: threading.Thread | None = None
+        self.vistazos: dict[int, dict | None] = {}
+        self.numero_vistazo = 0
         # Bumped on every reset_upload(); a background detection job checks
         # this before committing its results, so a stale job from a
         # previous upload can't clobber a newer one if the user re-uploads

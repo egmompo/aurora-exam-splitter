@@ -3596,3 +3596,50 @@ body.flotantes-junto .btn-ayuda-flotante {
 .reverso-en-visor .buscar-en-tarjeta {
   flex: 0 1 22rem;
 }
+
+/* The upload's splitting scale: three marks under a range, each clickable. */
+.deslizador-separacion {
+  max-width: 34rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+/* From the first mark's centre to the last's: a sixth in from each side */
+.deslizador-separacion input[type="range"] {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% * 2 / 3);
+  margin: 0 0 0 calc(100% / 6);
+  accent-color: var(--color-primario);
+}
+
+.marcas-separacion {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.marca-separacion {
+  margin: 0;
+  padding: 0.2rem 0.25rem;
+  border: none;
+  background: none;
+  color: var(--color-texto-secundario);
+  font: inherit;
+  font-size: var(--texto-pequeno);
+  text-align: center;
+  cursor: pointer;
+}
+
+.marca-separacion:hover {
+  color: var(--color-primario);
+}
+
+.marca-separacion.activa {
+  color: var(--color-texto);
+  font-weight: 600;
+}
+
+/* «Enunciado aparte»: every exam has its answers; no problems to drag. */
+.enunciado-aparte .pastillas-fila {
+  display: none;
+}

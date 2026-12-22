@@ -40,6 +40,7 @@ def subir(
     originales: list[Archivo] | None = None,
     extras: list[Archivo] | None = None,
     problemas: str | None = None,
+    enunciado_aparte: bool = False,
 ) -> dict:
     """The files of a new run: the scanned exams (one PDF, or several
     sub-stacks of one stack, joined in this order), Moodle's two tables,
@@ -51,7 +52,10 @@ def subir(
     statement) and other printed sheets handed in with it (formulas...,
     matched for cleaning only), and splitting by problem (`problemas`: the
     list as typed, «1-5, bonus»; "" for Aurora to find the numbers; None:
-    not asked for). Replaces the previous run, if any."""
+    not asked for) or the statement apart (`enunciado_aparte`: its printed
+    pages in one PDF, the rest in another). Replaces the previous run, if any."""
+    if enunciado_aparte:
+        problemas = None
     palabras_modelo = [p.strip() for p in palabras_modelo or [] if p.strip()]
     originales = originales or []
     extras = extras or []
@@ -158,6 +162,7 @@ def subir(
         state.quitar_enunciado = quitar_enunciado
         state.quitar_hojas = quitar_hojas
         state.problemas = lista_problemas
+        state.enunciado_aparte = enunciado_aparte
 
         return {
             "paginas_totales": state.pdf.page_count,
@@ -165,6 +170,9 @@ def subir(
             "salida": state.salida,
             "quitar_paginas": state.quitar_paginas,
             "generacion": state.upload_generation,
+            # how each exam is split: the problems step comes with either
+            "separacion": "enunciado" if state.enunciado_aparte else "problemas" if state.problemas is not None
+            else "ninguna",
             # The detection job's stages, in order, for the processing
             # screen's rows (one bar each).
             "etapas": [STAGE_OCR] + ([STAGE_NAMES] if state.roster else [])

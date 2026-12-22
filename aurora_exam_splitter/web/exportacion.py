@@ -198,6 +198,7 @@ def distribuir(plan: SplitPlan, salida: str, modelos: dict[int, str | None], con
 
 ENUNCIADO = "Enunciado"  # the statement's own file, with splitting by problem
 OTROS = "Otros"  # sheets that are no problem's (drafts...), or still without one: «-otros.pdf», never lost
+RESPUESTAS = "Respuestas"  # with the statement apart: every answer sheet, «-respuestas.pdf»
 
 
 def por_problemas(zip_: Zip, destinos: dict[int, tuple[str, ...]], orden: Sequence[str],
@@ -300,12 +301,13 @@ def zips_habituales(archivos: list[Archivo], disponibles: tuple[str, ...]) -> di
 
 def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles: tuple[str, ...],
                  bytes_por_pagina: float, quitadas: set[int], especiales: Zip | None = None,
-                 por_problemas: bool = False) -> dict:
+                 por_partes: str | None = None) -> dict:
     """The Exportar screen's preview: the arrangement as made valid, each
     level's title and how many folders it makes, each ZIP with its tree
     and estimated size (the scan's average bytes per page times the pages
     kept), whether Moodle will take it, and whether this is the default
-    arrangement («Como al principio» greyed out)."""
+    arrangement («Como al principio» greyed out). `por_partes`: how each
+    exam was split -- "problemas", "enunciado" (the statement apart) or None."""
     archivos = [a for z in zips for a in z.archivos]
     cuantos = {n: len({a.ruta.parts[i] for a in archivos}) for i, n in enumerate(arreglo.orden)}
 
@@ -329,7 +331,7 @@ def vista_previa(zips: list[Zip], salida: str, arreglo: Estructura, disponibles:
         "corte_maximo": corte_maximo(arreglo.orden),  # the last «›» the screen offers
         # What comes after the last «›»: each PDF's name.
         "patron_archivo": ("<nº>" if salida == "numerados" else "<ID>-<iniciales>")
-        + ("-<problema>.pdf" if por_problemas else ".pdf"),
+        + {"problemas": "-<problema>.pdf", "enunciado": "-<enunciado o respuestas>.pdf"}.get(por_partes or "", ".pdf"),
         "zips_habituales": zips_habituales(archivos, disponibles),
         "debajo_del_estudiante": [TITULOS[n] for n in debajo],
         "niveles": {n: {"titulo": TITULOS[n], "n": cuantos.get(n)} for n in disponibles},

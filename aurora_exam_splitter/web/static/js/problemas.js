@@ -885,6 +885,10 @@ function imagenConLupa(inicio, pagina, alt) {
 }
 
 export function renderizarProblemas() {
+  // «Enunciado aparte»: no list to show or change, nor problems per exam
+  const aparte = estado.problemas.modo === "enunciado";
+  document.querySelector("#paso-problemas .barra-problemas").classList.toggle("oculto", aparte);
+  document.getElementById("paso-problemas").classList.toggle("enunciado-aparte", aparte);
   pintarLista();
   pintarEnunciado();
   const contenedor = document.getElementById("problemas-examenes");

@@ -29,8 +29,10 @@ def subir():
         quitar_hojas=request.form.get("quitar_hojas") == "1",
         originales=_archivos("originales"),
         extras=_archivos("extras"),
-        # «Separar por problemas»: the list as typed ("" -- Aurora finds them)
-        problemas=request.form.get("problemas") if request.form.get("separar_problemas") == "1" else None,
+        # How each exam is split: «problemas» with the list as typed ("" --
+        # Aurora finds them), «enunciado» (the statement apart), else not at all
+        problemas=request.form.get("problemas") if request.form.get("separacion") == "problemas" else None,
+        enunciado_aparte=request.form.get("separacion") == "enunciado",
     ))
 
 

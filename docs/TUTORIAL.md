@@ -208,7 +208,7 @@ obtener.
 Las dos últimas son arriesgadas: lo que Aurora da por bueno no lo verás.
 
 **Más opciones** (plegado, al final): el examen original, otras hojas impresas, las
-palabras de los modelos, la limpieza de los PDF y separar por problemas. Su título resume lo que
+palabras de los modelos, la limpieza de los PDF y cómo separar cada examen. Su título resume lo que
 has puesto dentro («· 2 originales · limpiar el enunciado»), y se abre solo
 si hay algo puesto.
 
@@ -231,11 +231,20 @@ salvo que haya dos originales de modelo o más, que mandan):
 enunciado (las páginas impresas, salvo la portada) y las caras en blanco de
 las hojas de respuesta. Antes de generar el ZIP verás qué se quitaría.
 
-**Separar por problemas**: cada examen se separa en un PDF por problema
-(además del enunciado), para corregir o repartir los problemas por
-separado. Aurora lee en cada hoja de respuesta la casilla «Problema» y el
-principio de la respuesta («Problema 3», «Ejercicio 2», «3)»…), y lo
-revisarás en su propia pantalla antes de exportar.
+**Cada examen, en**: una escala de tres posiciones, para repartir la
+corrección entre varias personas:
+
+- **Todo junto** (como viene): un PDF por examen.
+- **Enunciado aparte**: lo impreso (portada, enunciado y un test
+  contestado en él) en un PDF, y lo escrito a mano en otro. Aurora no lee
+  nada más: reconoce lo impreso por el original, si lo cargaste, o porque
+  se repite en casi todos los exámenes. Lo revisarás antes de exportar.
+- **Enunciado y cada problema aparte**: lo impreso en un PDF, y cada
+  problema en el suyo. Aurora lee en cada hoja de respuesta la casilla
+  «Problema» y el principio de la respuesta («Problema 3», «Ejercicio 2»,
+  «3)»…), y lo revisarás en su propia pantalla antes de exportar.
+
+Con la última:
 
 - **«Problemas del examen»** (opcional): la lista de problemas en el orden
   del examen, separados por comas, como al imprimir páginas: «1-5, bonus»
@@ -250,11 +259,11 @@ revisarás en su propia pantalla antes de exportar.
   cuadriculadas sin ella), avisa: tendrá que fiarse del principio de cada
   respuesta y habrá más hojas que revisar.
 - La lista es de este examen: se conserva al volver para el siguiente
-  grupo y se vacía con «Quitar los archivos cargados». La casilla
-  «Separar por problemas» es una opción más, como la limpieza.
+  grupo y se vacía con «Quitar los archivos cargados». La escala es una
+  opción más, como la limpieza.
 
 Al final de «Más opciones», **«Restablecer la configuración»** vuelve el
-modo de revisión, la limpieza, separar por problemas y el orden de la
+modo de revisión, la limpieza, cómo separar cada examen y el orden de la
 limpieza a como vienen de fábrica (no quita archivos). Está en gris si ya
 están así. Aurora empieza así cada vez que la abres.
 
@@ -409,7 +418,14 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
 Quitar una página con una respuesta la pierde; mantener una en blanco no
 cuesta nada. Por eso, ante la duda, Aurora mantiene.
 
-### Revisar los problemas (si pediste separar por problemas)
+### Revisar los problemas (si pediste separar cada problema)
+
+Con **«Enunciado aparte»** esta pantalla se llama «Revisar el enunciado y
+las respuestas» y es más sencilla: no hay lista ni problemas que arrastrar;
+cada hoja de respuesta va a «Respuestas», y solo tienes que mirar que lo
+impreso esté en el enunciado (una hoja mal reconocida se cambia con
+«Asignar a…» → «Enunciado»). Los PDF acaban en `-enunciado.pdf` y
+`-respuestas.pdf`.
 
 Después de la limpieza (las páginas que quitas no van a ningún problema):
 

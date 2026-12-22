@@ -34,10 +34,10 @@ ningún archivo salga de tu ordenador**.
   («Nombre poco seguro») para que lo confirmes.
 - **Distingue modelos de examen y grupos de clase**: tú ordenas las
   carpetas (grupo, modelo, estudiante) y eliges uno o varios ZIP.
-- **Separa cada examen por problemas**, si quieres: lee la casilla
-  «Problema» de cada hoja y da un PDF por problema y estudiante, para
-  corregirlos o repartirlos por separado. Las hojas dudosas salen en ámbar
-  para que las revises.
+- **Separa cada examen**, si quieres, para repartir la corrección: el
+  enunciado (con el test) aparte de lo escrito a mano, o además cada
+  problema en su PDF, leyendo la casilla «Problema» de cada hoja. Las
+  hojas dudosas salen en ámbar para que las revises.
 - **Funciona con o sin Moodle**: sin tablas de Moodle, los exámenes salen
   numerados; con la de grupos, cada PDF con el ID y las iniciales de su
   estudiante; con la de la tarea, una estructura válida para la

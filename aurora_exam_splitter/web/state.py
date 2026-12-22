@@ -201,6 +201,9 @@ class UploadState(ReviewState):
     # «Problema» box read from its own crop (its symbols' probabilities), once:
     # whatever the list, the rest of a page's reading is its OCR lines.
     problemas: list[str] | None = None
+    # «Enunciado aparte» (the upload's middle level): the printed pages in
+    # one PDF, everything else in another -- no list, no box read.
+    enunciado_aparte: bool = False
     cajas_problema: dict[int, Any] = field(default_factory=dict)  # page -> its box's symbols (None: no ink)
     # Every page's problem readings for one list (web/aplicacion/problemas.py):
     # every response of the problems screen needs them.

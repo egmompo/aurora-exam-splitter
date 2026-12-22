@@ -303,3 +303,23 @@ def test_cleaning_for_other_splits_removes_nothing_here(state):
     limpieza.boundaries = [0, 16]
     state.paginas_blanco = limpieza
     assert [h["pagina"] for h in _hojas(problemas.vista(state), 0)] == [2, 4, 6]
+
+
+def test_the_statement_apart_reads_nothing(state):
+    """«Enunciado aparte»: every answer sheet to «Respuestas», sure (no box
+    read, no list); the statement as before; a sheet still movable to the
+    statement; no list to change; the export's destinations follow."""
+    state.problemas = None
+    state.enunciado_aparte = True
+    state.cajas_problema = {}
+    datos = problemas.vista(state)
+    assert datos["modo"] == "enunciado" and datos["lista"] == ["Respuestas"]
+    examen = next(e for e in datos["examenes"] if e["inicio"] == 0)
+    assert [(e["pagina"], e["destino"]) for e in examen["enunciado"]] == [(0, "Enunciado")]
+    assert [(h["pagina"], h["problemas"], h["duda"]) for h in examen["hojas"]] == [
+        (2, ["Respuestas"], None), (4, ["Respuestas"], None), (6, ["Respuestas"], None)]
+    assert datos["cuentas"] == {"Respuestas": 4}
+    problemas.elegir(state, 4, ["Enunciado"])
+    assert problemas.decidir(state)["paginas"][4] == ["Enunciado"]
+    with pytest.raises(Rechazo):
+        problemas.cambiar_lista(state, "1-3")

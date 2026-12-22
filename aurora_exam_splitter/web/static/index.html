@@ -128,10 +128,19 @@
       </fieldset>
 
       <fieldset class="caja-opciones opciones-paginas opciones-problemas">
-        <legend>Separar por problemas</legend>
-        <label><input type="checkbox" id="check-separar-problemas"> Separar cada examen por problemas</label>
-        <p class="nota-ayuda sangria">Aurora lee en cada hoja de respuesta qué problema contiene; lo revisarás antes de exportar.</p>
-        <div id="campo-problemas" class="sangria oculto">
+        <legend>Cada examen, en</legend>
+        <!-- A scale: each level adds to the one before it -->
+        <div class="deslizador-separacion">
+          <input type="range" id="rango-separacion" min="0" max="2" step="1" value="0"
+            aria-label="Cómo separar cada examen" aria-describedby="explicacion-separacion">
+          <div class="marcas-separacion">
+            <button type="button" class="marca-separacion" data-nivel="0">Todo junto</button>
+            <button type="button" class="marca-separacion" data-nivel="1">Enunciado aparte</button>
+            <button type="button" class="marca-separacion" data-nivel="2">Enunciado y cada problema aparte</button>
+          </div>
+        </div>
+        <p id="explicacion-separacion" class="nota-ayuda" role="status"></p>
+        <div id="campo-problemas" class="oculto">
           <label for="input-problemas" class="etiqueta-campo">Problemas del examen</label>
           <input type="text" id="input-problemas" class="input-nueva-palabra" placeholder="1-5, bonus" autocomplete="off" spellcheck="false" aria-describedby="ayuda-problemas error-problemas">
           <p id="ayuda-problemas" class="nota-ayuda">Opcional. En el orden del examen y separados por comas: «1-5, bonus» son los problemas del 1 al 5 y después uno llamado «bonus». Vacío, Aurora busca los números.</p>

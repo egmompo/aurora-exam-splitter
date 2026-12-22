@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from ...core import problems
 from ...core.blank_pages import original_kind
 from ...core.originals import model_files
-from ..exportacion import ENUNCIADO, OTROS
+from ..exportacion import ENUNCIADO, OTROS, RESPUESTAS
 from ..serializers import nombre_tipo
 from ..state import AppState
 from .comun import Rechazo, con_plan, guardar_deshacer, instantanea, revision_paginas_blanco
@@ -28,13 +28,14 @@ _VACIA = problems.FrontReading(None, None, None, None, False, None)
 
 
 def activo(state: AppState) -> bool:
-    return state.problemas is not None
+    """Splitting asked for on upload: by problem, or the statement apart."""
+    return state.problemas is not None or state.enunciado_aparte
 
 
 def _con_problemas(state: AppState):
     plan = con_plan(state)
-    if state.problemas is None:
-        raise Rechazo("No se pidió separar por problemas.", 404)
+    if not activo(state):
+        raise Rechazo("No se pidió separar los exámenes.", 404)
     return plan
 
 
@@ -65,7 +66,10 @@ def _quitadas(state: AppState) -> set[int]:
 
 
 def lista(state: AppState) -> list[str]:
-    """The list given, else the numbers read in the box in two exams or more."""
+    """The list given, else the numbers read in the box in two exams or
+    more; with the statement apart, just «Respuestas»."""
+    if state.enunciado_aparte:
+        return [RESPUESTAS]
     if state.problemas:
         return state.problemas
     lecturas = _lecturas(state, problems.DIGITS)
@@ -100,7 +104,8 @@ def decidir(state: AppState) -> dict:
     """Every exam's pages by problem, for the current splits: the screen's
     data, and what the export splits by (`paginas`: page -> its problems)."""
     items = lista(state)
-    lecturas = _lecturas(state, items)
+    aparte = state.enunciado_aparte  # every answer sheet to «Respuestas», nothing read
+    lecturas = {} if aparte else _lecturas(state, items)
     impresas = _impresas(state)
     destinos_validos = {ENUNCIADO, OTROS, *items}
     examenes = []
@@ -109,15 +114,18 @@ def decidir(state: AppState) -> dict:
     for inicio, fin in _examenes(state):
         frentes = list(range(inicio, fin, 2))
         respuestas = [p for p in frentes if p not in impresas and p not in quitadas]
-        post = problems.posteriors([problems.evidence(lecturas.get(p, _VACIA), items) for p in respuestas])
+        post = ([None] * len(respuestas) if aparte
+                else problems.posteriors([problems.evidence(lecturas.get(p, _VACIA), items) for p in respuestas]))
         hojas: list[dict] = []
         tiene: set[str] = set()
         for p, q in zip(respuestas, post, strict=True):
             lectura = lecturas.get(p, _VACIA)
-            dos = problems.two_problems(lectura)
-            duda_lectura = problems.doubt(lectura, q)
-            if dos and all(x in items for x in dos):
-                propuestos: tuple[str, ...] = dos
+            dos = None if aparte else problems.two_problems(lectura)
+            duda_lectura = None if q is None else problems.doubt(lectura, q)
+            if q is None:
+                propuestos: tuple[str, ...] = (RESPUESTAS,)
+            elif dos and all(x in items for x in dos):
+                propuestos = dos
             elif duda_lectura == "sin problema":
                 propuestos = ()  # no guess: the likeliest still lead its «Asignar a…»
             else:
@@ -134,14 +142,14 @@ def decidir(state: AppState) -> dict:
                 duda = "dos problemas"
             else:
                 duda = duda_lectura
-            orden = sorted(range(len(items)), key=lambda i: -q[i])[:SUGERIDOS]
+            orden = [] if q is None else sorted(range(len(items)), key=lambda i: -q[i])[:SUGERIDOS]
             tiene.update(elegidos or propuestos)
             hojas.append({
                 "pagina": p,
                 "problemas": list(elegidos or propuestos),
                 "elegido": elegido,
                 "duda": duda,
-                "sugeridos": [[items[i], round(float(q[i]) * 100)] for i in orden],
+                "sugeridos": [] if q is None else [[items[i], round(float(q[i]) * 100)] for i in orden],
                 "con_reverso": p + 1 < fin and p + 1 not in quitadas,
             })
             paginas[p] = elegidos or propuestos
@@ -200,6 +208,7 @@ def decidir(state: AppState) -> dict:
     return {
         "lista": items,
         "lista_dada": state.problemas != [],
+        "modo": "enunciado" if aparte else "problemas",
         "cuentas": cuentas,
         "paginas_enunciado": list(clases.values()),
         "examenes": examenes,
@@ -327,6 +336,8 @@ def cambiar_lista(state: AppState, texto: object) -> dict:
     proposed again from the same readings (nothing read again); choices of
     problems no longer listed are left out, the others kept."""
     _con_problemas(state)
+    if state.enunciado_aparte:
+        raise Rechazo("Con el enunciado aparte no hay lista de problemas.")
     if not isinstance(texto, str):
         raise Rechazo("Falta la lista de problemas.", campo="problemas")
     try:

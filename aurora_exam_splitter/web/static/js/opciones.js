@@ -97,24 +97,39 @@ export function configurarPalabrasModelo() {
   });
 }
 
-// The options' checkboxes (cleaning, splitting by problem) stay as the
-// user left them: across "Volver a la pantalla principal" (the page isn't
-// reloaded) and a reload -- a setting (configuracion.js: until the app
-// closes).
-export const CASILLAS_OPCIONES = ["check-quitar-enunciado", "check-quitar-hojas", "check-separar-problemas"];
+// The options (cleaning, how each exam is split) stay as the user left
+// them: across "Volver a la pantalla principal" (the page isn't reloaded)
+// and a reload -- a setting (configuracion.js: until the app closes).
+export const CASILLAS_OPCIONES = ["check-quitar-enunciado", "check-quitar-hojas"];
 
 // Each checkbox's factory setting.
 const FABRICA_PAGINAS = {
   "check-quitar-enunciado": "limpiar_enunciado",
   "check-quitar-hojas": "quitar_caras_en_blanco",
-  "check-separar-problemas": "separar_problemas",
 };
+
+// The splitting scale's levels, as the upload sends them, and what each says.
+const NIVELES_SEPARACION = ["ninguna", "enunciado", "problemas"];
+const EXPLICACION_SEPARACION = {
+  ninguna: "Un PDF por examen.",
+  enunciado: "Lo impreso (portada, enunciado, test) en un PDF; lo escrito a mano, en otro. Lo revisarás antes de exportar.",
+  problemas: "Lo impreso en un PDF, y cada problema en el suyo: Aurora lee en cada hoja qué problema es. Lo revisarás antes de exportar.",
+};
+
+function guardarOpciones() {
+  guardar(CLAVES.opcionesPaginas, {
+    ...Object.fromEntries(CASILLAS_OPCIONES.map((c) => [c, document.getElementById(c).checked])),
+    separacion: separacion(),
+  });
+}
 
 function aplicarOpcionesPaginas() {
   const guardadas = leerObjeto(CLAVES.opcionesPaginas);
   CASILLAS_OPCIONES.forEach((id) => {
     document.getElementById(id).checked = guardadas[id] ?? estado.fabrica[FABRICA_PAGINAS[id]] ?? false;
   });
+  const nivel = NIVELES_SEPARACION.indexOf(guardadas.separacion ?? estado.fabrica.separacion);
+  document.getElementById("rango-separacion").value = String(Math.max(0, nivel));
   mostrarCampoProblemas();
   actualizarMasOpciones();
 }
@@ -122,12 +137,31 @@ function aplicarOpcionesPaginas() {
 export function configurarOpcionesPaginas() {
   aplicarOpcionesPaginas();
   CASILLAS_OPCIONES.forEach((id) => {
-    const casilla = document.getElementById(id);
-    casilla.addEventListener("change", () => {
+    document.getElementById(id).addEventListener("change", () => {
       actualizarMasOpciones();
-      guardar(CLAVES.opcionesPaginas, Object.fromEntries(CASILLAS_OPCIONES.map((c) => [c, document.getElementById(c).checked])));
+      guardarOpciones();
     });
   });
+  const rango = document.getElementById("rango-separacion");
+  rango.addEventListener("input", alCambiarSeparacion);
+  document.querySelectorAll(".marca-separacion").forEach((marca) => {
+    marca.addEventListener("click", () => {
+      rango.value = marca.dataset.nivel;
+      alCambiarSeparacion();
+    });
+  });
+}
+
+function alCambiarSeparacion() {
+  mostrarCampoProblemas();
+  actualizarMasOpciones();
+  guardarOpciones();
+}
+
+// How each exam is split: "ninguna", "enunciado" (the statement apart) or
+// "problemas" (each problem too).
+export function separacion() {
+  return NIVELES_SEPARACION[Number(document.getElementById("rango-separacion").value)] ?? "ninguna";
 }
 
 // ---------------------------------------------------------------------------
@@ -140,7 +174,7 @@ let esperaLista = null;
 let vistazo = { clave: null, casilla: null }; // the last quick look: at which PDF, what it found
 
 export function separarProblemas() {
-  return document.getElementById("check-separar-problemas").checked;
+  return separacion() === "problemas";
 }
 
 // The list as typed, for the upload ("" -- Aurora finds the numbers).
@@ -149,6 +183,11 @@ export function textoProblemas() {
 }
 
 function mostrarCampoProblemas() {
+  const nivel = separacion();
+  const rango = document.getElementById("rango-separacion");
+  rango.setAttribute("aria-valuetext", document.querySelector(`.marca-separacion[data-nivel="${rango.value}"]`).textContent);
+  document.querySelectorAll(".marca-separacion").forEach((m) => m.classList.toggle("activa", m.dataset.nivel === rango.value));
+  document.getElementById("explicacion-separacion").textContent = EXPLICACION_SEPARACION[nivel];
   document.getElementById("campo-problemas").classList.toggle("oculto", !separarProblemas());
   comprobarCasillaProblemas();
 }
@@ -210,7 +249,6 @@ export async function comprobarCasillaProblemas() {
 }
 
 export function configurarProblemas() {
-  document.getElementById("check-separar-problemas").addEventListener("change", mostrarCampoProblemas);
   document.getElementById("input-problemas").addEventListener("input", () => {
     clearTimeout(esperaLista);
     esperaLista = setTimeout(comprobarLista, 300);
@@ -232,7 +270,8 @@ export function actualizarMasOpciones() {
   if (estado.palabrasModelo.length) partes.push(estado.palabrasModelo.join(", "));
   if (document.getElementById("check-quitar-enunciado").checked) partes.push("limpiar el enunciado");
   if (document.getElementById("check-quitar-hojas").checked) partes.push("quitar caras en blanco");
-  if (separarProblemas()) partes.push("separar por problemas");
+  if (separacion() === "enunciado") partes.push("enunciado aparte");
+  if (separarProblemas()) partes.push("cada problema aparte");
   document.getElementById("resumen-mas-opciones").textContent = partes.length ? `· ${partes.join(" · ")}` : "";
   if (partes.length) document.getElementById("mas-opciones").open = true;
   alCambiar();

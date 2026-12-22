@@ -16,7 +16,7 @@ function pasosDeEstaVez() {
   const limpieza = analizado
     ? estado.quitarPaginas
     : document.getElementById("check-quitar-enunciado").checked || document.getElementById("check-quitar-hojas").checked;
-  const problemas = analizado ? estado.separarProblemas : document.getElementById("check-separar-problemas").checked;
+  const problemas = analizado ? estado.separarProblemas : document.getElementById("rango-separacion").value !== "0";
   return [
     "paso-subir",
     "paso-procesando",
@@ -44,6 +44,11 @@ const NOMBRES = {
   "paso-problemas": "Problemas",
   "paso-confirmar": "Exportar",
 };
+// With the statement apart, the problems step only sorts printed from handwritten.
+function nombreDePaso(id) {
+  return id === "paso-problemas" && estado.enunciadoAparte ? "Enunciado" : NOMBRES[id];
+}
+
 // The room left of the screen for the list with names, and for numbers only.
 const ANCHO_CON_NOMBRES = 210;
 const ANCHO_SOLO_NUMEROS = 64;
@@ -84,13 +89,13 @@ export function rellenarListaPasos() {
       const li = document.createElement("li");
       li.className = i < actual ? "hecho" : i === actual ? "actual" : "pendiente";
       if (i === actual) li.setAttribute("aria-current", "step");
-      li.title = NOMBRES[id];
+      li.title = nombreDePaso(id);
       const numero = document.createElement("span");
       numero.className = "numero-paso";
       numero.textContent = String(i + 1);
       const nombre = document.createElement("span");
       nombre.className = "nombre-paso";
-      nombre.textContent = NOMBRES[id];
+      nombre.textContent = nombreDePaso(id);
       li.append(numero, nombre);
       return li;
     }),

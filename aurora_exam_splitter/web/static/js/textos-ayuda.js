@@ -64,7 +64,7 @@ export const AYUDA = {
       },
       {
         muestra: "portada",
-        texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos, la limpieza de los PDF y separar por problemas (con la lista de problemas del examen, si quieres); al final, «Restablecer la configuración» la deja como viene de fábrica (Aurora empieza así cada vez que la abres)",
+        texto: "Más opciones: el examen original (reconoce las portadas y los modelos), otras hojas impresas, las palabras que distinguen los modelos, la limpieza de los PDF y cómo separar cada examen (todo junto, el enunciado aparte, o también cada problema, con la lista de problemas si quieres); al final, «Restablecer la configuración» la deja como viene de fábrica (Aurora empieza así cada vez que la abres)",
         resaltar: "#mas-opciones",
       },
       {
@@ -245,6 +245,7 @@ export const AYUDA = {
       "Junto al nombre de cada examen están todos sus problemas: en azul los que tiene, con borde rojo los que faltan. Arrastra uno a una hoja para añadírselo; la × de una pastilla lo quita. Pulsa uno rojo para ver con la lupa dónde es más probable que empiece (el reverso de la hoja anterior).",
       "También sirven «Asignar a…», debajo de cada tarjeta, y «Confirmar» si está bien pero en ámbar.",
       "Cada reverso va con su hoja. Si un problema empieza en un reverso (el bonus detrás del problema 5), ábrelo con la lupa, pulsa «Separar esta página» y arrastra la pastilla al reverso, que aparece junto a su hoja.",
+      "Con «Enunciado aparte» no hay lista: cada hoja de respuesta va a «Respuestas»; solo cambia la que sea del enunciado («Asignar a…» → «Enunciado»).",
       "Las páginas que quita la limpieza no salen. Si quitó la cara de una hoja y su reverso tiene algo, el reverso sale en su lugar, sin problema hasta que le des uno.",
     ],
     queHacer:

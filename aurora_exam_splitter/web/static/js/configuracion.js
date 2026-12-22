@@ -105,7 +105,7 @@ export function configuracionCambiada() {
     estado.modoRevision !== fabrica.modo_revision ||
     document.getElementById("check-quitar-enunciado").checked !== fabrica.limpiar_enunciado ||
     document.getElementById("check-quitar-hojas").checked !== fabrica.quitar_caras_en_blanco ||
-    document.getElementById("check-separar-problemas").checked !== (fabrica.separar_problemas ?? false) ||
+    document.getElementById("rango-separacion").value !== String(["ninguna", "enunciado", "problemas"].indexOf(fabrica.separacion)) ||
     document.getElementById("orden-caras").value !== fabrica.orden_caras
   );
 }

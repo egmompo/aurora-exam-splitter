@@ -9,6 +9,7 @@ import {
   CASILLAS_OPCIONES,
   actualizarMasOpciones,
   comprobarCasillaProblemas,
+  separacion,
   separarProblemas,
   textoProblemas,
   vaciarListaProblemas,
@@ -55,7 +56,11 @@ function actualizarResumenSalida() {
     : !tarea
     ? `Con la tabla de grupos, Aurora lee los nombres: cada PDF lleva el ID y las iniciales de su estudiante${porGrupo}. No sirve para la retroalimentación de Moodle: para eso hace falta la tabla de la tarea.`
     : `Aurora lee los nombres: la descarga tendrá una estructura válida para la retroalimentación de Moodle${porGrupo}.`;
-  const problemas = separarProblemas() ? " Además, leerá el problema de cada hoja de respuesta; lo revisarás antes de exportar." : "";
+  const problemas = separarProblemas()
+    ? " Además, leerá el problema de cada hoja de respuesta; lo revisarás antes de exportar."
+    : separacion() === "enunciado"
+      ? " Además, separará lo impreso de lo escrito a mano; lo revisarás antes de exportar."
+      : "";
   document.getElementById("resumen-salida").textContent = texto + problemas;
 }
 
@@ -400,6 +405,7 @@ function firmaEntrada() {
     estado.extras.map((e) => archivo(e.archivo)),
     estado.palabrasModelo,
     CASILLAS_OPCIONES.map((id) => document.getElementById(id).checked),
+    separacion(),
     separarProblemas() ? textoProblemas() : null,
   ]);
 }
@@ -485,10 +491,8 @@ export async function subirYDetectar() {
   estado.originales.forEach(({ archivo }) => formulario.append("originales", archivo));
   estado.extras.forEach(({ archivo }) => formulario.append("extras", archivo));
   if (document.getElementById("check-quitar-hojas").checked) formulario.append("quitar_hojas", "1");
-  if (separarProblemas()) {
-    formulario.append("separar_problemas", "1");
-    formulario.append("problemas", textoProblemas());
-  }
+  formulario.append("separacion", separacion());
+  if (separarProblemas()) formulario.append("problemas", textoProblemas());
 
   try {
     estado.plan = null; // the server drops it with this upload
@@ -496,7 +500,11 @@ export async function subirYDetectar() {
     const subida = await llamarApi("/api/subir", { method: "POST", body: formulario });
     estado.firmaAnalizada = firmaEntrada();
     estado.quitarPaginas = subida.quitar_paginas;
-    estado.separarProblemas = subida.etapas.includes("problemas");
+    estado.separarProblemas = subida.separacion !== "ninguna"; // the problems step, either way
+    estado.enunciadoAparte = subida.separacion === "enunciado";
+    document.querySelector("#paso-problemas h2").dataset.titulo = estado.enunciadoAparte
+      ? "Revisar el enunciado y las respuestas"
+      : "Revisar los problemas";
     estado.problemas = null;
     estado.paginasBlanco = null;
     estado.modelos = null; // read again for the new splits

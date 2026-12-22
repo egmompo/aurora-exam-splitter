@@ -65,7 +65,7 @@ def vista(state: AppState, pedida: dict | None = None) -> dict:
     pdf = state.pdf
     assert pdf is not None, "hay plan, así que hay PDF"
     return vista_previa(zips, state.salida, arreglo, disponibles, pdf.bytes_per_page(), quitadas, especiales,
-                        por_problemas=decision is not None)
+                        por_partes=decision["modo"] if decision is not None else None)
 
 
 def _anotar(destinos: dict, por_problema: dict, nombre_zip: str, a, quitadas: set[int]) -> None:

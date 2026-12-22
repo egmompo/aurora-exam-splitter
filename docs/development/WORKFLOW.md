@@ -231,6 +231,14 @@ a note «Como en el PDF anterior»; the cover's removal is asked every time.
 
 ## Revisar los problemas (splitting by problem asked for)
 
+The upload's splitting scale has three levels: everything in one PDF (no
+step), «Enunciado aparte» and «Enunciado y cada problema aparte». With
+the statement apart nothing more is read (no "Leer los problemas" stage):
+the printed pages are found as below, every other answer sheet goes to
+«Respuestas» (`-respuestas.pdf`), and this screen (titled «Revisar el
+enunciado y las respuestas») has no list and no row pills -- only a
+sheet moved to the statement, or back, if the look got it wrong.
+
 **The user:** checks each answer sheet's problem (blue pills on the top of
 the page), drags a problem's pill from the exam's row onto a sheet to add
 it (a × takes one off), or uses the card's «Asignar a…» box (one problem,

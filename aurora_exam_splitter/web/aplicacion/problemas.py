@@ -180,12 +180,16 @@ def decidir(state: AppState) -> dict:
         hojas.sort(key=lambda h: h["pagina"])
         separadas = state.paginas_separadas
         enunciado = []
+        destino_impreso: dict[int, str] = {}
         for p in frentes:
-            if p in impresas and p not in quitadas:
+            if p in impresas:
                 # the panel's destination for its kind, unless this exam's own (one sheet)
                 propio = [x for x in state.problemas_elegidos.get(p, ()) if x in destinos_validos]
                 destino = propio[0] if propio else state.destinos_enunciado.get(impresas[p], ENUNCIADO)
                 destino = destino if destino in destinos_validos else ENUNCIADO
+                destino_impreso[p] = destino
+                if p in quitadas:
+                    continue
                 enunciado.append({"pagina": p, "clase": impresas[p], "destino": destino, "propio": bool(propio),
                                   "separada": p in separadas or bool(propio)})
                 paginas[p] = (destino,)
@@ -201,6 +205,11 @@ def decidir(state: AppState) -> dict:
             if propios:
                 paginas[b] = propios
                 tiene.update(propios)
+            elif f in quitadas:
+                # a printed front removed, its back kept (a mark on the blank
+                # back of the statement's last sheet): still its statement's
+                paginas[b] = (destino_impreso[f],)
+                tiene.add(destino_impreso[f])
             if propios or b in separadas:  # shown only once separated (from the magnifier)
                 reversos.append({"pagina": b, "frente": f, "problemas": list(propios or paginas.get(f, ())),
                                  "propio": bool(propios)})

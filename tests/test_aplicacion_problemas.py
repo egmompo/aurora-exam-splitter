@@ -313,6 +313,17 @@ def test_pages_the_cleaning_removes_are_not_shown(state):
         problemas.separar(state, 10, True)
 
 
+def test_a_statement_back_kept_when_its_front_is_removed_stays_the_statements(state):
+    """The cleaning removes a statement page but keeps its back (a mark on
+    the blank back of the statement's last sheet): the back goes to the
+    statement's file, in either mode, never to «-otros.pdf»."""
+    state.quitar_hojas = True
+    state.paginas_blanco = _Limpieza({0})
+    assert problemas.decidir(state)["paginas"][1] == ["Enunciado"]
+    state.problemas, state.enunciado_aparte, state.cajas_problema = None, True, {}
+    assert problemas.decidir(state)["paginas"][1] == ["Enunciado"]
+
+
 def test_cleaning_for_other_splits_removes_nothing_here(state):
     state.quitar_hojas = True
     limpieza = _Limpieza({4})

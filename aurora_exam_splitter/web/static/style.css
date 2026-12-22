@@ -3600,7 +3600,11 @@ body.flotantes-junto .btn-ayuda-flotante {
 /* The upload's splitting scale: three marks under a range, each clickable. */
 .deslizador-separacion {
   max-width: 34rem;
-  margin: 0.25rem 0 0.5rem;
+  margin: 0.25rem auto 0.5rem;
+}
+
+#explicacion-separacion {
+  text-align: center;
 }
 
 /* From the first mark's centre to the last's: a sixth in from each side */

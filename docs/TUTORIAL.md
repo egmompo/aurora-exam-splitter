@@ -304,7 +304,7 @@ velocidad de tu equipo en los primeros segundos):
   páginas).
 - **Leer los nombres escritos** (con alguna tabla de Moodle): un par de
   minutos más.
-- **Leer los problemas** (si pediste separar por problemas): la casilla
+- **Leer los problemas** (si elegiste «Enunciado y cada problema aparte»): la casilla
   «Problema» de cada hoja; poco más.
 - **Comparar con los originales** y/o **Buscar las páginas en blanco**
   (con los originales o alguna opción de limpieza).

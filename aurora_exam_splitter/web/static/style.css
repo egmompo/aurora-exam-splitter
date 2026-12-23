@@ -219,17 +219,6 @@ main {
   margin-top: 0;
 }
 
-/* «Separar por problemas»: the list's field under its checkbox. */
-.opciones-problemas .etiqueta-campo {
-  margin: 0.4rem 0 0.25rem;
-  font-weight: 600;
-  cursor: default;
-}
-
-.opciones-problemas #ayuda-problemas {
-  margin: 0.3rem 0 0;
-}
-
 /* The review mode: a four-step slider, least review on the left,
    its step names under the ticks. */
 #rango-revision {
@@ -3369,23 +3358,6 @@ body.flotantes-junto .btn-ayuda-flotante {
 
 .chip-problema.incompleto {
   background: var(--color-secundario-fondo);
-}
-
-.editor-lista-problemas {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem;
-  flex-basis: 100%;
-}
-
-.editor-lista-problemas .input-nueva-palabra {
-  width: auto;
-  flex: 1 1 14rem;
-}
-
-.editor-lista-problemas .mensaje-campo {
-  flex-basis: 100%;
 }
 
 .paginas-enunciado-problemas {

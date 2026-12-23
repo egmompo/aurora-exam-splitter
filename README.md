@@ -33,7 +33,9 @@ ningún archivo salga de tu ordenador**.
   Moodle pertenece cada examen. Lo que no tiene claro sale en ámbar
   («Nombre poco seguro») para que lo confirmes.
 - **Distingue modelos de examen y grupos de clase**: tú ordenas las
-  carpetas (grupo, modelo, estudiante) y eliges uno o varios ZIP.
+  carpetas (grupo, modelo, estudiante y, si separas cada examen, su
+  parte) y eliges uno o varios ZIP: por ejemplo, uno por problema para
+  cada corrector.
 - **Separa cada examen**, si quieres, para repartir la corrección: el
   enunciado (con el test) aparte de lo escrito a mano, o además cada
   problema en su PDF, leyendo la casilla «Problema» de cada hoja. Las

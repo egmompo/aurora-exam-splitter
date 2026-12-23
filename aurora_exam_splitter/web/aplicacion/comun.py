@@ -13,7 +13,7 @@ from ...core.originals import exam_models
 from ...core.pdf_source import PdfSource
 from ...core.split_plan import SplitPlan
 from ..modelos import modelos, modelos_por_examen, nombres_de_originales
-from ..pipeline import enunciado_por_aspecto, paginas_en_blanco
+from ..pipeline import enunciado_por_aspecto, orientar, paginas_en_blanco
 from ..serializers import serialize_blank_pages, serialize_plan
 from ..state import AppState
 
@@ -142,7 +142,11 @@ def revision_paginas_blanco(state: AppState) -> BlankPages | None:
     (and the user's choices dropped) if they changed since it was built --
     the splits, or, without the originals, the statement's pages found by
     look within each model (a model changed: only the kinds that changed
-    are re-scored)."""
+    are re-scored). First, with or without a cleaning, the pages turned the
+    right way up for these splits (pipeline.orientar): every later screen
+    and the export come through here."""
+    with state.lock:
+        orientar(state)  # the pages the right way up for these splits first
     if state.plan is None or not state.quitar_paginas or not state.oscuridades:
         return None
     with state.lock:

@@ -14,7 +14,7 @@ from aurora_exam_splitter.core.name_reader import (
     DOUBTFUL_PROBABILITY,
     NameReader,
     group_display_box,
-    group_field_boxes,
+    group_field_text,
     group_letter,
     group_term,
     handwriting,
@@ -24,6 +24,7 @@ from aurora_exam_splitter.core.name_reader import (
     sinkhorn,
     template_lines,
     template_words,
+    written_group,
 )
 
 
@@ -254,15 +255,22 @@ def test_group_letter_is_the_standalone_capital():
     assert group_letter("Matriculados Sin Grupo de Clase") is None
 
 
-def test_the_group_field_is_cropped_after_its_label():
-    etiqueta = _linea("Grupo: C", 0.05, 0.6, 0.8)
-    otra = _linea("1º", 0.05, 0.81, 0.85)  # written apart, just to its right
+def test_the_group_field_is_what_was_read_after_its_label():
+    etiqueta = _linea("Grupo: 2º", 0.05, 0.6, 0.8)
+    otra = _linea("C", 0.05, 0.81, 0.85)  # written apart, just to its right
     lejos = _linea("Problema 2", 0.05, 0.1, 0.3)
-    cajas = group_field_boxes([lejos, etiqueta, otra])
-    assert cajas[0][0] == pytest.approx(0.6 + 0.2 * len("grupo: ") / len("grupo: c"))
-    assert cajas[0][1:] == etiqueta.box[1:]
-    assert cajas[1] == otra.box
-    assert group_field_boxes([lejos]) == []
+    assert group_field_text([lejos, otra, etiqueta]) == "2º C"
+    assert group_field_text([lejos]) is None
+
+
+def test_the_written_group_is_a_lone_letter_after_the_year():
+    letras = list("ABCDEFG")
+    for leido, letra in [("G", "G"), ("2ºC", "C"), ("2°C", "C"), ("2C GFIS", "C"), ("20A", "A"), ("1oE", "E"),
+                         ("ZE", "E"), ("c", "C"), ("É", "E"), ("26", "G"), ("8", "B"), ("1°G1TI-C", "C")]:
+        assert written_group(leido, letras) == letra, leido
+    for leido in ["", "2", "20", "GFIS", "AE GFIS", None]:
+        assert written_group(leido, letras) is None, leido
+    assert written_group("H", letras) is None  # not one of the course's groups
 
 
 def test_the_group_frame_is_the_label_and_the_short_piece_after_it():
@@ -299,45 +307,57 @@ def test_group_term_rewards_the_read_group_and_is_bounded():
     assert r[0, 0] < np.log(3) and r[0, 1] > np.log(0.05 / 2 * 3) - 0.1  # never more than the writing allows
 
 
-class _PuntuadorConGrupo(_PuntuadorFalso):
-    """Also scores the cropped "Grupo" field: 100 for a letter written after
-    the label on the line at that height, 20 otherwise."""
-
-    def __init__(self, paginas):
-        super().__init__(paginas)
-        self._lineas = paginas
-
-    def score(self, page, boxes, parts):
-        if all((page, tuple(c)) in self._texto for c in boxes):
-            return super().score(page, boxes, parts)
-        filas = []
-        for caja in boxes:
-            linea = next(linea for linea in self._lineas[page]
-                         if linea.box[1] == caja[1] and linea.box[0] <= caja[0] <= linea.box[2])
-            escrito = normalize(linea.text.split(":", 1)[-1])
-            filas.append([100 if parte in escrito.split() else 20 for parte in parts])
-        return np.array(filas, dtype=float)
+def _con_grupo(letras: str, hojas: int) -> dict:
+    """Exams written "Ernest Rutherford", each with the group it wrote on
+    its cover and `hojas` answer sheets."""
+    paginas = {}
+    largo = 2 * (hojas + 1)
+    for k, letra in enumerate(letras):
+        paginas[largo * k] = [_linea("NOMBRE: Ernest Rutherford", 0.18, 0.25, 0.6),
+                              _linea(f"Grupo: {letra}", 0.18, 0.65, 0.8)]
+        for h in range(1, hojas + 1):
+            paginas[largo * k + 2 * h] = [_linea("Apellidos: Rutherford", 0.03, 0.4, 0.7),
+                                          _linea(f"Grupo: 2º{letra}", 0.03, 0.75, 0.9)]
+    return paginas
 
 
 def test_the_written_group_tells_two_alike_names_apart():
     """Two students both written as "Ernest Rutherford": the names alone can't
     tell the exams apart (doubtful); the group each wrote (B, then A) can,
-    with Moodle's groups."""
+    with Moodle's groups -- sure once enough of its pages read it (one
+    page's reading is wrong now and then, GROUP_PAGE_ERROR)."""
     alumnos = [("1", "Ernest Rutherford Nelson"), ("2", "Ernest Rutherford Brightwater")]
     grupos = {"1": "GRADO-1-A - Anual", "2": "GRADO-1-B - Anual"}
-    paginas = {}
-    for k, letra in enumerate("BA"):
-        paginas[4 * k] = [_linea("NOMBRE: Ernest Rutherford", 0.18, 0.25, 0.6),
-                          _linea(f"Grupo: {letra}", 0.18, 0.65, 0.8)]
-        paginas[4 * k + 2] = [_linea("Apellidos: Rutherford", 0.03, 0.4, 0.7),
-                              _linea(f"Grupo: {letra}", 0.03, 0.75, 0.9)]
-
-    sin = NameReader(paginas, alumnos, _PuntuadorConGrupo(paginas)).propose([0, 4], 8)
+    paginas = _con_grupo("BA", 1)
+    sin = NameReader(paginas, alumnos, _PuntuadorFalso(paginas)).propose([0, 4], 8)
     assert sin.doubtful == {0, 4}
 
-    con = NameReader(paginas, alumnos, _PuntuadorConGrupo(paginas), groups=grupos).propose([0, 4], 8)
-    assert con.assignments == {0: "2", 4: "1"}  # B -> Martin, A -> Garcia
-    assert con.doubtful == set()
+    con = NameReader(paginas, alumnos, _PuntuadorFalso(paginas), groups=grupos).propose([0, 4], 8)
+    assert con.assignments == {0: "2", 4: "1"}  # B -> Brightwater, A -> Nelson
+    assert con.doubtful == {0, 4}  # two pages each: likely, not sure
+
+    paginas = _con_grupo("BA", 3)
+    con = NameReader(paginas, alumnos, _PuntuadorFalso(paginas), groups=grupos).propose([0, 8], 16)
+    assert con.assignments == {0: "2", 8: "1"} and con.doubtful == set()
+
+
+def test_a_pick_whose_written_group_is_another_is_doubtful():
+    """The names read plainly, but the group written clearly on every page
+    isn't the student's: amber, and the screen gets the letter read."""
+    alumnos = [("1", "Marie Curie Sklodowska"), ("2", "Enrico Fermi Roma")]
+    grupos = {"1": "GRADO-1-A - Anual", "2": "GRADO-1-B - Anual"}
+    paginas = {}
+    for k, (nombre, letra) in enumerate([("Marie Curie Sklodowska", "B"), ("Enrico Fermi Roma", "B")]):
+        for h in range(4):
+            paginas[8 * k + 2 * h] = [_linea(f"NOMBRE: {nombre}", 0.18, 0.25, 0.6),
+                                      _linea(f"Grupo: {letra}", 0.18, 0.65, 0.8)]
+    lector = NameReader(paginas, alumnos, _PuntuadorFalso(paginas), groups=grupos)
+    propuesta = lector.propose([0, 8], 16)
+    assert propuesta.assignments == {0: "1", 8: "2"}  # the names win: never a filter
+    assert propuesta.doubtful == {0}
+    assert lector.group_contradiction(0, "1") == "B" and lector.group_contradiction(8, "2") is None
+    sin = NameReader(paginas, alumnos, _PuntuadorFalso(paginas)).propose([0, 8], 16)
+    assert sin.doubtful == set()  # without the course table: nothing to compare
 
 
 

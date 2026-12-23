@@ -53,6 +53,9 @@ class _EnOrden:
     def by_elimination(self, page, id_alumno):
         return False
 
+    def group_contradiction(self, page, id_alumno):
+        return None
+
 
 def make_plan(boundaries):
     return SplitPlan(total_pages=12, boundaries=boundaries, roster=con_moodle(STUDENTS, MOODLE_MAP),

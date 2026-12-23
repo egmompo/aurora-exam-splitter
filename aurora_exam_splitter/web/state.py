@@ -184,6 +184,11 @@ class UploadState(ReviewState):
     # once during detection, re-scored whenever the splits change.
     oscuridades: dict[int, bytes] = field(default_factory=dict)
     thumbnails: dict[int, bytes] = field(default_factory=dict)  # pre-rendered during the "processing" step
+    # Pages turned because the splits say so (cover backs, answer-sheet
+    # fronts upside down: web.pipeline.orientar_para_cortes), and the splits
+    # they were found for: a split edit or an undo turns them again.
+    giradas_por_cortes: set[int] = field(default_factory=set)
+    orientada_para: list[int] | None = None
     # page -> (x0, x1) horizontal ink extent of its header crop, measured in
     # the same pass; the assign screen trims the blank side margins to the
     # union of these over the current exam start pages.

@@ -121,9 +121,11 @@ pages on the test machine (one OCR per odd page).
 - Each page's band is rendered again and **only the recogniser** runs on its
   handwriting lines, giving per-character probabilities; every name part of
   every candidate is scored against every line (CTC word spotting). With the
-  course table's groups, the "Grupo" field is scored for each group letter.
+  course table's groups, the letter in the "Grupo" field is taken from the
+  OCR's own reading of it (no second pass).
 - The scores become probabilities, and the likeliest assignment of students
-  to exams is the proposal; picks under 90% are doubtful.
+  to exams is the proposal; picks under 90% are doubtful, and so are picks
+  whose exam has another group written clearly on it.
 
 *Time:* about 2 minutes for 3,700 pages.
 
@@ -157,6 +159,9 @@ is rendered at 60 dpi as darkness (no OCR) and kept in memory (compressed):
   printed template is the median of its pages, and each page's marks beyond
   that template are measured: blank, doubtful or written.
 - Statement pages and answer-sheet fronts found upside down are turned.
+  A cover's back and an answer front are told by where the splits fall,
+  so after the splits are edited (or an edit undone) those turns are
+  found again for the splits as they are, when the next screen opens.
 
 ## 3. Revisar y editar los cortes
 

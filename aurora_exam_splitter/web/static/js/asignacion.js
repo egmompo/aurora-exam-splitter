@@ -488,7 +488,12 @@ function contenidoTarjeta(pagina, examen, sinMoodle, mostrada) {
     // The reason, and how likely the pick is, in sight: a tooltip with it
     // was confused with the ⓘ's box (its ⓘ explains what the number means).
     const conProbabilidad = examen.probabilidad !== null && examen.probabilidad !== undefined;
-    if (examen.por_descarte) {
+    if (examen.grupo_escrito_distinto) {
+      // The group written isn't its student's: the names may still be
+      // right (students get their group wrong), so the reason, not a %.
+      textoConIcono(aviso, `Grupo escrito distinto (${examen.grupo_escrito_distinto})`, "alumno");
+      conExplicacion(aviso, "grupo-escrito-distinto");
+    } else if (examen.por_descarte) {
       // Likely only because everyone else is taken: its percentage would
       // contradict the amber, so the reason instead.
       textoConIcono(aviso, "Asignado por descarte", "alumno");

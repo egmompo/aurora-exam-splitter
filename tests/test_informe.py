@@ -37,6 +37,9 @@ class _Lectura:
     def by_elimination(self, page, id_alumno):
         return False
 
+    def group_contradiction(self, page, id_alumno):
+        return None
+
 
 def test_lista_compacta():
     assert lista_compacta([12, 3, 5, 6, 7]) == "3, 5–7, 12"

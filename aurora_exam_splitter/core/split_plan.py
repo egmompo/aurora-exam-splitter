@@ -90,6 +90,8 @@ class AssignmentProposer(Protocol):
 
     def by_elimination(self, page: int, id_alumno: str) -> bool: ...
 
+    def group_contradiction(self, page: int, id_alumno: str) -> str | None: ...
+
     def name_page(self, page: int, id_alumno: str) -> int | None: ...
 
     def marks_on_page(self, page: int, id_alumno: str | None) -> dict[str, list[tuple]]: ...
@@ -115,6 +117,9 @@ class NoReading:
 
     def by_elimination(self, page: int, id_alumno: str) -> bool:
         return False
+
+    def group_contradiction(self, page: int, id_alumno: str) -> str | None:
+        return None
 
     def name_page(self, page: int, id_alumno: str) -> int | None:
         return None

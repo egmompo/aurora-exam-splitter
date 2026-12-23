@@ -445,6 +445,14 @@ export const EXPLICACIONES = {
       "Si es el asignado, pulsa «Confirmar»; si no, elige el estudiante correcto en «Asignar a…».",
     ],
   },
+  "grupo-escrito-distinto": {
+    titulo: "Grupo escrito distinto",
+    que: "En las páginas de este examen se lee claramente otro grupo (la letra entre paréntesis), no el del estudiante asignado según la tabla de grupos. Puede que el estudiante se equivocara de grupo, pero también que el examen sea de otro estudiante con un nombre parecido.",
+    hacer: [
+      "Mira el nombre escrito en el examen.",
+      "Si es el asignado, pulsa «Confirmar»; si no, elige el estudiante correcto en «Asignar a…».",
+    ],
+  },
   "mayoria-escribe": {
     titulo: "La mayoría escribe aquí",
     que: "Más de la mitad de los estudiantes escribieron en esta página del enunciado: puede ser una página de respuestas, así que Aurora propone mantenerla.",

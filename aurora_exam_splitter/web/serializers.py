@@ -40,6 +40,9 @@ def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None
                 # Given by elimination: what's written there reads more like
                 # a student another exam took (amber however likely).
                 "por_descarte": lector.by_elimination(a.start_page, a.student.id_alumno),
+                # The group written on it, read clearly, when it isn't its
+                # student's (amber however likely), else None.
+                "grupo_escrito_distinto": lector.group_contradiction(a.start_page, a.student.id_alumno),
                 "pagina_inicio": a.start_page,
                 "pagina_fin": a.end_page,
                 # Where its student's name was read best (the assign card

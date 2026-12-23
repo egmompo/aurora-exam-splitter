@@ -58,6 +58,9 @@ class _EnOrden:
     def by_elimination(self, page, id_alumno):
         return False
 
+    def group_contradiction(self, page, id_alumno):
+        return None
+
 
 def _plan(grupos=None):
     # Student 4 has no Moodle id: a special case, not in a main ZIP.

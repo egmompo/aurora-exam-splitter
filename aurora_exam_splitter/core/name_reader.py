@@ -110,19 +110,37 @@ same picks; 0.9 adds amber."""
 # ---------------------------------------------------------------------------
 # Class groups (only with Moodle's course table). The
 # letter a student writes in the "Grupo" field (cover and answer sheets) is
-# read like the names: the field cropped after its printed label, each
-# possible letter scored against it; its pages averaged, a softmax gives the
-# exam's distribution q over letters. That becomes bounded evidence for each
-# candidate, added to the names' log-likelihoods: log P(q | the candidate's
-# group) / P(q), with the student writing the wrong letter at
-# GROUP_WRITING_ERROR. Never a filter (students may get their group wrong,
-# not their name), zero where there's nothing to compare. On a 349-exam
-# test stack (8 groups): the letter right 72 % of the time, yet 13 exams to confirm
-# instead of 19 and none wrong after the review.
+# taken from the OCR's own reading of the field (written_group): a lone
+# letter of the course's groups, after the year ("2ºC", "1E", "2C GFIS").
+# Each page's reading is right but for GROUP_PAGE_ERROR; the pages together
+# give the exam's distribution q over the letters. That becomes bounded
+# evidence for each candidate, added to the names' log-likelihoods:
+# log P(q | the candidate's group) / P(q), with the student writing the
+# wrong letter at GROUP_WRITING_ERROR. Never a filter (students may get
+# their group wrong, not their name), zero where there's nothing to compare.
+# Scoring each letter in a crop after the label (as the names are) read the
+# group wrong on 32 of 246 exams of a 254-exam test stack, most of them
+# sure: the cut, placed in proportion to the label's characters, clipped
+# the handwritten letter (a G scored as C, an F as E), and a G read "6"
+# counted for nothing. The free reading: 7 wrong, none of them sure.
 # ---------------------------------------------------------------------------
 
-GROUP_TEMPERATURE = 5.0
-"""Softmax temperature over the letters' averaged scores (0..100)."""
+GROUP_PAGE_ERROR = 0.25
+"""How often a page's reading of the field gives another of the course's
+letters: 4 % of pages on that test stack, but not independently -- one
+hand's G read as C on two of its three pages -- so an exam's pages count
+for less than independent readings would."""
+
+GROUP_CONTRADICTION = 0.9
+"""A group written this clearly (the exam's distribution, _written_group)
+that isn't the pick's group makes the pick doubtful, however likely: a
+second check besides the names. On the 254-exam stack it turns one right
+pick amber (scoring letters, it turned 23); and the exam that stack's
+names once gave, sure, to a student who hadn't handed in reads F at
+0.999 on its pages, while every such student was in another group."""
+
+GROUP_LOOKALIKES = {"6": "G", "8": "B"}
+"""A lone digit the recogniser reads for a handwritten letter."""
 
 GROUP_WRITING_ERROR = 0.05
 """How often a student writes another group's letter."""
@@ -158,24 +176,39 @@ def group_display_box(lines: list[OcrLine]) -> tuple | None:
     return None
 
 
-def group_field_boxes(lines: list[OcrLine]) -> list[tuple]:
-    """Where the group is written on a page: the line with the printed
-    "Grupo" label, cropped after the label (the label's own letters would
-    count, its g for group G), plus any line just to its right on the same
-    row. Empty when the page has no such label."""
+def group_field_text(lines: list[OcrLine]) -> str | None:
+    """What the OCR read in the "Grupo" field on a page: the label's line
+    after the label, and any line just to its right on the same row (the
+    letter is often read apart). None when the page has no such label."""
     for linea in lines:
-        texto = unicodedata.normalize("NFKD", linea.text).encode("ascii", "ignore").decode().lower()
-        m = re.search(r"grup[o0]?\W*", texto)
+        m = re.search(r"grup[o0]?\W*", linea.text, re.IGNORECASE)
         if m is None:
             continue
         x0, y0, x1, y1 = linea.box
-        corte = x0 + (x1 - x0) * m.end() / max(len(texto), 1)
-        cajas = [(corte, y0, x1, y1)] if x1 - corte > 0.01 else []
         centro = (y0 + y1) / 2
-        cajas += [o.box for o in lines if o is not linea and x1 - 0.01 <= o.box[0] < x1 + 0.15
-                  and o.box[1] <= centro <= o.box[3]]
-        return cajas
-    return []
+        derecha = sorted((o for o in lines if o is not linea and x1 - 0.01 <= o.box[0] < x1 + 0.15
+                          and o.box[1] <= centro <= o.box[3]), key=lambda o: o.box[0])
+        return " ".join([linea.text[m.end():], *(o.text for o in derecha)]).strip()
+    return None
+
+
+def written_group(text: str | None, letters: list[str]) -> str | None:
+    """The group letter in a field's reading: its first piece that is one of
+    `letters` on its own, after a year digit ("2C", "2ºC", "20A", "1oE";
+    "ZE": a 2 read as Z; the degree sign splits pieces too) -- any case, any
+    accent; a lone "6" or "8" as the letter it was written for
+    (GROUP_LOOKALIKES). Longer words (the degree's name) and anything else:
+    None."""
+    if not text:
+        return None
+    sin_acentos = unicodedata.normalize("NFKD", text.replace("€", "E")).encode("ascii", "ignore").decode()
+    for pieza in re.split(r"[^0-9A-Za-z]+", sin_acentos):
+        if len(pieza) > 1:
+            pieza = re.sub(r"^[1-6Z][o0]?(?=[A-Za-z0-9]$)", "", pieza)
+        pieza = GROUP_LOOKALIKES.get(pieza, pieza).upper()
+        if len(pieza) == 1 and pieza in letters:
+            return pieza
+    return None
 
 
 def group_term(q_by_exam: list[np.ndarray | None], candidate_letters: list[int | None], n_letters: int) -> np.ndarray:
@@ -417,6 +450,7 @@ class NameReader:
         self._scores: dict[int, np.ndarray] = {}  # exam start page -> score per candidate
         self._probs: dict[int, np.ndarray] = {}  # exam start page -> probability per candidate
         self._by_elimination: dict[int, str] = {}  # exam start page -> its pick, made by elimination
+        self._written: dict[int, np.ndarray | None] = {}  # exam start page -> its written group (_written_group)
         self._handwriting: dict[int, list[tuple[str, tuple]]] = {}
         # The printed templates (covers, sheets) and the splits they were
         # learned on, and each page's handwriting as a cover or as a sheet
@@ -435,7 +469,6 @@ class NameReader:
             self._group_letters = []
         self._candidate_group = [self._group_letters.index(x) if (x := letras_de.get(i)) in self._group_letters
                                  else None for i in self._ids]
-        self._group_scores: dict[int, np.ndarray | None] = {}
 
     def prepare(self, boundaries: list[int], total_pages: int, on_progress=None) -> None:
         """Scores every handwriting line for these splits ahead of time --
@@ -446,7 +479,6 @@ class NameReader:
         paginas = sorted(self._handwriting)
         for k, p in enumerate(paginas, start=1):
             self._page_part_scores(p)
-            self._page_group_scores(p)
             if on_progress is not None:
                 on_progress(k, len(paginas))
 
@@ -478,16 +510,20 @@ class NameReader:
         probs = sinkhorn(loglik)
         self._probs = dict(zip(boundaries, probs, strict=True))
         picks = hungarian_max(np.log(np.clip(probs, 1e-12, 1)))
+        self._written = ({p: self._written_group(r) for p, r in zip(boundaries, rangos, strict=True)}
+                         if self._group_letters else {})
         # Doubtful: under DOUBTFUL_PROBABILITY, or sure only by elimination
         # -- the exam's own evidence prefers another student (taken by an
         # exam where it reads better): the pick is then the best one LEFT,
         # however likely, not the name read (an exam whose name couldn't be
-        # read went, sure, to a student who hadn't handed one in).
+        # read went, sure, to a student who hadn't handed one in). Or the
+        # group written on it, clearly, isn't the pick's (group_contradiction).
         mejores = np.argmax(loglik, axis=1)
         self._by_elimination = {p: self._ids[j] for e, (p, j) in enumerate(zip(boundaries, picks, strict=True))
                                 if j is not None and mejores[e] != j}
         dudosas = {p for e, (p, j) in enumerate(zip(boundaries, picks, strict=True))
-                   if j is None or probs[e, j] < DOUBTFUL_PROBABILITY or p in self._by_elimination}
+                   if j is None or probs[e, j] < DOUBTFUL_PROBABILITY or p in self._by_elimination
+                   or self.group_contradiction(p, self._ids[j]) is not None}
         asignaciones = {p: (self._ids[j] if j is not None else None) for p, j in zip(boundaries, picks, strict=True)}
         self.zone = self._learn_zone([(p, j) for p, j in zip(boundaries, picks, strict=True)
                                       if j is not None and p not in dudosas])
@@ -568,6 +604,19 @@ class NameReader:
         exam took (the screen says so instead of "poco seguro")."""
         return self._by_elimination.get(page) == id_alumno
 
+    def group_contradiction(self, page: int, id_alumno: str) -> str | None:
+        """The group written on this exam (in the last proposal's splits),
+        when it was read clearly (GROUP_CONTRADICTION) and isn't this
+        student's -- the screen says so -- else None (nothing read clearly,
+        no course table, a student without a group, or the same group)."""
+        q = self._written.get(page)
+        j = self._index.get(id_alumno)
+        if q is None or j is None or q.max() < GROUP_CONTRADICTION:
+            return None
+        grupo = self._candidate_group[j]
+        escrito = int(np.argmax(q))
+        return self._group_letters[escrito] if grupo is not None and grupo != escrito else None
+
     # -- internals ------------------------------------------------------
 
     def _ranking(self, page: int):
@@ -617,32 +666,27 @@ class NameReader:
                 self._line_scores[(page, tuple(caja))] = fila
         return np.max([self._line_scores[(page, tuple(caja))] for _, caja in lineas], axis=0)
 
-    def _page_group_scores(self, page: int) -> np.ndarray | None:
-        """Each group letter's score (0..100) in this page's "Grupo" field,
-        or None (no field, or no course table)."""
-        if not self._group_letters:
+    def _written_group(self, pages: range) -> np.ndarray | None:
+        """The exam's distribution over the course's letters from what its
+        pages read in the "Grupo" field (written_group): each reading right
+        but for GROUP_PAGE_ERROR, the pages multiplied, the letters alike a
+        priori. None: no page read a letter."""
+        k = len(self._group_letters)
+        leidas = [self._group_letters.index(x) for p in pages if p in self._lines
+                  and (x := written_group(group_field_text(self._lines[p]), self._group_letters))]
+        if not leidas:
             return None
-        if page not in self._group_scores:
-            cajas = group_field_boxes(self._lines.get(page, []))
-            self._group_scores[page] = (
-                self._scorer.score(page, cajas, [x.lower() for x in self._group_letters]).max(axis=0)
-                if cajas else None
-            )
-        return self._group_scores[page]
+        log_si, log_no = np.log1p(-GROUP_PAGE_ERROR), np.log(GROUP_PAGE_ERROR / max(k - 1, 1))
+        log_q = np.full(k, log_no * len(leidas))
+        for i in leidas:
+            log_q[i] += log_si - log_no
+        q = np.exp(log_q - log_q.max())
+        return q / q.sum()
 
     def _group_loglik(self, rangos: list[range]) -> np.ndarray:
         """exams x candidates: the group term (group_term), from each exam's
-        letter distribution -- its pages' scores averaged, a softmax."""
-        q_por_examen: list[np.ndarray | None] = []
-        for r in rangos:
-            leidas = [v for p in r if p in self._lines and (v := self._page_group_scores(p)) is not None]
-            if not leidas:
-                q_por_examen.append(None)
-                continue
-            z = np.mean(leidas, axis=0) / GROUP_TEMPERATURE
-            e = np.exp(z - z.max())
-            q_por_examen.append(e / e.sum())
-        return group_term(q_por_examen, self._candidate_group, len(self._group_letters))
+        written letter (_written_group)."""
+        return group_term([self._written_group(r) for r in rangos], self._candidate_group, len(self._group_letters))
 
     def _loglik(self, rangos: list[range], por_parte: dict[int, np.ndarray]) -> np.ndarray:
         """exams x candidates: each page's log-likelihood ratio for each

@@ -135,6 +135,48 @@ def paginas_en_blanco(state: AppState, boundaries: list[int], on_progress=None, 
                       statement=state.quitar_enunciado, sheets=state.quitar_hojas)
 
 
+def orientar_para_cortes(pdf: PdfSource, boundaries: list[int], oscuridades: dict[int, bytes],
+                         giradas: set[int], thumbnails: dict[int, bytes],
+                         extensiones: dict[int, tuple[float, float]]) -> set[int]:
+    """Pages scanned upside down that only the splits tell: printed cover
+    backs that match the other exams' turned, and answer-sheet fronts with
+    their printed header at the bottom (core/blank_pages.py) -- found for
+    `boundaries` and turned in the PDF and in their darkness; `giradas`, the
+    pages this turned for other splits before, turned back where these
+    splits don't call for it. The new set. Covers (turned during detection)
+    and pages an original matched turned don't depend on the splits."""
+    def como_escaneada(p: int):
+        d = descomprimir(oscuridades[p])
+        return d[::-1, ::-1] if p in giradas else d
+
+    total = pdf.page_count
+    nuevas = (set(upside_down_cover_backs(boundaries, total, como_escaneada))
+              | set(upside_down_sheets(boundaries, total, como_escaneada)))
+    for p in sorted(nuevas ^ giradas):
+        pdf.turn_upside_down(p)
+        oscuridades[p] = comprimir(descomprimir(oscuridades[p])[::-1, ::-1])
+        thumbnails.pop(p, None)  # rendered the other way up: drawn again on demand
+        extensiones.pop(p, None)
+        if p % 2 == 0 and (extension := pdf.horizontal_ink_extent(p, (0.0, 0.0, 1.0, HEADER_FRACTION))):
+            extensiones[p] = extension
+    return nuevas
+
+
+def orientar(state: AppState) -> None:
+    """The pages the right way up for the CURRENT splits (orientar_para_cortes):
+    redone when they changed since -- by an edit or an undo. Every screen
+    after the splits' and the export come through here
+    (aplicacion.comun.revision_paginas_blanco)."""
+    if state.plan is None or state.pdf is None or not state.oscuridades:
+        return
+    cortes = state.plan.boundaries
+    if state.orientada_para == cortes:
+        return
+    state.giradas_por_cortes = orientar_para_cortes(state.pdf, cortes, state.oscuridades, state.giradas_por_cortes,
+                                                    state.thumbnails, state.extensiones_tinta)
+    state.orientada_para = list(cortes)
+
+
 def cargar_originales(archivos: list[tuple[str, Path]]) -> Originals:
     """The originals' pages as darkness arrays, ready to match against."""
     paginas = {}
@@ -171,6 +213,7 @@ class _Medidas:
     oscuridades: dict[int, bytes]
     coincidencias: dict
     paginas_blanco: BlankPages | None
+    giradas_por_cortes: set[int] = dataclasses.field(default_factory=set)
 
 
 def ejecutar_deteccion(state: AppState, generation: int) -> None:
@@ -204,6 +247,8 @@ def ejecutar_deteccion(state: AppState, generation: int) -> None:
         state.oscuridades = medidas.oscuridades
         state.coincidencias = medidas.coincidencias
         state.paginas_blanco = medidas.paginas_blanco
+        state.giradas_por_cortes = medidas.giradas_por_cortes
+        state.orientada_para = list(plan.boundaries) if medidas.oscuridades else None
         state.thumbnails = lectura.thumbnails
         state.extensiones_tinta = lectura.extensiones
         state.aspecto_portada = lectura.detector.cover_scores
@@ -330,18 +375,15 @@ def _medir_paginas(state: AppState, pdf: PdfSource, lectura: _Lectura, seguir) -
     # answer-sheet fronts with their printed header at the bottom.
     # Turned now -- in the PDF (so the student's PDF reads upright)
     # and in their measured darkness, before scoring.
-    oscuridad_de = lambda p: descomprimir(oscuridades[p])  # noqa: E731
-    giradas = sorted(
-        {p for p, m in coincidencias.items() if m.turned and p not in boundaries}
-        | set(upside_down_cover_backs(boundaries, total, oscuridad_de))
-        | set(upside_down_sheets(boundaries, total, oscuridad_de))
-    )
-    for p in giradas:
+    # The originals' evidence holds whatever the splits; the cover backs'
+    # and sheet fronts' depends on them (orientar_para_cortes).
+    for p in sorted(p for p, m in coincidencias.items() if m.turned and p not in boundaries):
         pdf.turn_upside_down(p)
         oscuridades[p] = comprimir(descomprimir(oscuridades[p])[::-1, ::-1])
-        if p in coincidencias:
-            coincidencias[p] = dataclasses.replace(coincidencias[p], turned=False)
+        coincidencias[p] = dataclasses.replace(coincidencias[p], turned=False)
         lectura.thumbnails.pop(p, None)  # rendered before the turn: drawn again on demand
+    giradas_por_cortes = orientar_para_cortes(pdf, boundaries, oscuridades, set(), lectura.thumbnails,
+                                              lectura.extensiones)
 
     paginas_blanco = None
     if state.quitar_paginas:
@@ -361,4 +403,4 @@ def _medir_paginas(state: AppState, pdf: PdfSource, lectura: _Lectura, seguir) -
         # The statement choices made on the previous PDF of the
         # session (the next group of the same exam).
         paginas_blanco.carry_kind_choices(state.enunciado_recordado)
-    return _Medidas(oscuridades, coincidencias, paginas_blanco)
+    return _Medidas(oscuridades, coincidencias, paginas_blanco, giradas_por_cortes)

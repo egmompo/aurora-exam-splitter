@@ -410,7 +410,8 @@ A pick is **doubtful** (amber, "Confirmar") when
 P_{e,\pi^{\star}(e)} < 0.9 \quad (\texttt{DOUBTFUL\_PROBABILITY}) \qquad \text{or} \qquad \pi^{\star}(e) \ne \arg\max_c L_{e,c}
 ```
 
-or the exam got no one. The second condition catches a pick made **by
+or the exam got no one, or (with the course table) the group written on it
+clearly isn't the pick's (§4.6). The second condition catches a pick made **by
 elimination**: the exam's own evidence prefers a student taken by another
 exam, and the pick is the best one left -- likely once everyone else is
 taken, but not what its pages say ($`L`$ here includes the group term of
@@ -426,15 +427,22 @@ hadn't handed an exam in) into the right one. (`hungarian_max`)
 ### 4.6 The written class group (with Moodle's course table)
 
 Let $`\mathcal{G}`$ be the groups' letters (at least 2; "GRADO-1-C - Anual" →
-C). On each page with a printed "Grupo" label, the field after it is
-spotted (§4.2) for each letter, giving $`z_p(g)`$; an exam's letter
-distribution is a softmax of the pages' average:
+C). On each page with a printed "Grupo" label, the OCR's own reading of
+the field -- the label's line after the label, and any piece just to its
+right on the same row -- gives the page's letter $`w_p`$: its first piece
+that is one of $`\mathcal{G}`$ on its own, after a year digit ("2ºC",
+"1E", "2C GFIS"; any case or accent; a lone "6" or "8" read for G or B),
+else nothing. Each page's reading is right but for
+$`\eta = 0.25`$; the pages read multiply, letters alike a priori:
 
 ```math
-q_e(g) = \frac{\exp(\bar z_e(g)/T)}{\sum_{g'} \exp(\bar z_e(g')/T)}, \qquad T = 5
+q_e(w) \propto \prod_{p \in e,\ w_p\ \text{read}} \begin{cases} 1-\eta & w_p = w \\ \eta / (|\mathcal{G}|-1) & w_p \ne w \end{cases}
 ```
 
-Students write the wrong letter with probability $`\varepsilon = 0.05`$:
+$`\eta`$ is well above the measured per-page error (4 % of 1135 pages on a
+254-exam test stack) because the errors aren't independent: one hand's G
+read as C on two of its three pages. Students write the wrong letter
+with probability $`\varepsilon = 0.05`$:
 
 ```math
 P(w \mid g) = \begin{cases} 1-\varepsilon & w = g \\ \varepsilon / (|\mathcal{G}|-1) & w \ne g \end{cases}, \qquad P(q_e \mid g) = \sum_w q_e(w)\, P(w \mid g)
@@ -448,19 +456,29 @@ The term for candidate $`c`$ in group $`g_c`$ (groups equally likely a priori):
 
 It is **bounded** (it can't exceed $`\log\frac{1-\varepsilon}{\varepsilon/(|\mathcal G|-1)}`$),
 it is **never a filter**, and it is zero where there's nothing to compare
-(no field read, or a candidate without a group). It is added to the names'
+(no letter read, or a candidate without a group). It is added to the names'
 evidence as $`L_{e,c} + \gamma_{e,c}/\beta`$, so after the scale $`\beta`$ it
-enters in nats, as read. *Measured (a 349-exam test stack, 8 groups):* the letter read
-right 72 % of the time, yet 13 exams to confirm instead of 19 and none
-wrong after the review. (`group_term`, `GROUP_TEMPERATURE`,
-`GROUP_WRITING_ERROR`)
+enters in nats, as read. (`written_group`, `group_term`,
+`GROUP_PAGE_ERROR`, `GROUP_WRITING_ERROR`)
 
-A written group that differs from the pick's is **not** a reason for
-doubt on its own: flagging every exam whose letter was read with
-$`\max_g q_e(g) \ge 0.9`$ and differs from its student's tripled the
-exams to confirm (13 → 43) to show one or two more hidden errors, since
-even a confident letter is often a look-alike (F/E, G/C); the review ended
-the same without it.
+A pick is also **doubtful** when the group is written clearly and isn't
+its student's:
+
+```math
+\max_w q_e(w) \ge 0.9 \quad (\texttt{GROUP\_CONTRADICTION}) \qquad \text{and} \qquad \arg\max_w q_e(w) \ne g_{\pi^{\star}(e)}
+```
+
+-- a second check besides the names: a student may have got their group
+wrong, but so may the names. *Measured (the 254-exam stack, 7 groups):*
+the letter read right on 234 exams, wrong on 7 (none at 0.9 or more),
+nothing on 13; the check turns one right pick doubtful. The exam whose
+tiny name an older model gave, sure, to a student who hadn't handed in
+reads F at 0.999, and every such student was in another group. Scoring
+each letter in a crop after the label instead (as the names are, §4.2)
+read 32 exams wrong, most of them at 0.9 or more: the crop, cut in
+proportion to the label's characters, clipped the handwritten letter (G
+scored as C, F as E), and a G read "6" counted for nothing -- the same
+check then turned 23 right picks doubtful.
 
 ### 4.7 The name zone (display only)
 
@@ -730,7 +748,8 @@ problems screen use the same statement pages. (`problems.statement_fronts`,
 | `PROBABILITY_SCALE` $`\beta`$ | 2.5 | `name_reader` | sharpens summed evidence |
 | `DOUBTFUL_PROBABILITY` | 0.9 | `name_reader` | a pick below is doubtful |
 | `SHEET_SHOWS_NAME` $`\rho`$ | 0.5 | `name_reader` | an answer sheet shows a readable name |
-| `GROUP_TEMPERATURE` / `GROUP_WRITING_ERROR` | 5 / 0.05 | `name_reader` | group letter distribution / error |
+| `GROUP_PAGE_ERROR` / `GROUP_WRITING_ERROR` | 0.25 / 0.05 | `name_reader` | a page's group read wrong / written wrong |
+| `GROUP_CONTRADICTION` | 0.9 | `name_reader` | a group written this clearly, not the pick's: doubtful |
 | `REFILL_MIN_PROBABILITY` | 0.4 | `split_plan` | refill a robbed exam only from here |
 | `BLANK_INK_FRACTION` | 0.001 | `name_zone` | empty name zone |
 | `DPI` (cleaning) / `EDGE` / `FRONT_EDGE` | 60 / 1.5 % / 4 % | `blank_pages` | darkness rendering, edges left out |

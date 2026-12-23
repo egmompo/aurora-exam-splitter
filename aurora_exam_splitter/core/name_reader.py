@@ -96,6 +96,17 @@ conservative."""
 DOUBTFUL_PROBABILITY = 0.9
 """With probabilities, a pick below this is doubtful ("confirm this one")."""
 
+SHEET_SHOWS_NAME = 0.5
+"""An answer sheet either shows the student's name readably or not (not
+written there, or too small or faint to read): its evidence for a
+candidate is log(pi * LR + 1 - pi), LR the product of the name parts'
+ratios. An unreadable sheet then weighs the same for every candidate:
+summing each missing part's ratio instead punished a name once per part
+on every such sheet -- a long exam with tiny writing went to the
+shortest names (a 4-part name read on the cover lost to a 2-part one
+read nowhere). Measured on the test stacks: any value 0.3-0.7 gives the
+same picks; 0.9 adds amber."""
+
 # ---------------------------------------------------------------------------
 # Class groups (only with Moodle's course table). The
 # letter a student writes in the "Grupo" field (cover and answer sheets) is
@@ -405,6 +416,7 @@ class NameReader:
         self._candidate_parts = partes
         self._scores: dict[int, np.ndarray] = {}  # exam start page -> score per candidate
         self._probs: dict[int, np.ndarray] = {}  # exam start page -> probability per candidate
+        self._by_elimination: dict[int, str] = {}  # exam start page -> its pick, made by elimination
         self._handwriting: dict[int, list[tuple[str, tuple]]] = {}
         # The printed templates (covers, sheets) and the splits they were
         # learned on, and each page's handwriting as a cover or as a sheet
@@ -466,8 +478,16 @@ class NameReader:
         probs = sinkhorn(loglik)
         self._probs = dict(zip(boundaries, probs, strict=True))
         picks = hungarian_max(np.log(np.clip(probs, 1e-12, 1)))
+        # Doubtful: under DOUBTFUL_PROBABILITY, or sure only by elimination
+        # -- the exam's own evidence prefers another student (taken by an
+        # exam where it reads better): the pick is then the best one LEFT,
+        # however likely, not the name read (an exam whose name couldn't be
+        # read went, sure, to a student who hadn't handed one in).
+        mejores = np.argmax(loglik, axis=1)
+        self._by_elimination = {p: self._ids[j] for e, (p, j) in enumerate(zip(boundaries, picks, strict=True))
+                                if j is not None and mejores[e] != j}
         dudosas = {p for e, (p, j) in enumerate(zip(boundaries, picks, strict=True))
-                   if j is None or probs[e, j] < DOUBTFUL_PROBABILITY}
+                   if j is None or probs[e, j] < DOUBTFUL_PROBABILITY or p in self._by_elimination}
         asignaciones = {p: (self._ids[j] if j is not None else None) for p, j in zip(boundaries, picks, strict=True)}
         self.zone = self._learn_zone([(p, j) for p, j in zip(boundaries, picks, strict=True)
                                       if j is not None and p not in dudosas])
@@ -541,6 +561,12 @@ class NameReader:
         if fila is None or id_alumno not in self._ids:
             return None
         return float(fila[self._ids.index(id_alumno)])
+
+    def by_elimination(self, page: int, id_alumno: str) -> bool:
+        """Whether this exam's pick in the last proposal, this student, was
+        made by elimination: its own evidence prefers a student another
+        exam took (the screen says so instead of "poco seguro")."""
+        return self._by_elimination.get(page) == id_alumno
 
     # -- internals ------------------------------------------------------
 
@@ -619,17 +645,23 @@ class NameReader:
         return group_term(q_por_examen, self._candidate_group, len(self._group_letters))
 
     def _loglik(self, rangos: list[range], por_parte: dict[int, np.ndarray]) -> np.ndarray:
-        """exams x candidates: each part's log-likelihood ratio summed over
-        the exam's pages (cover and answer-sheet tables), then over each
-        candidate's parts."""
+        """exams x candidates: each page's log-likelihood ratio for each
+        candidate -- the cover: their parts' ratios summed; an answer sheet:
+        the same, mixed with "this sheet shows no readable name"
+        (SHEET_SHOWS_NAME) -- summed over the exam's pages."""
         miembro = (self._weights > 0).astype(float)
+        log_si, log_no = np.log(SHEET_SHOWS_NAME), np.log1p(-SHEET_SHOWS_NAME)
         filas = []
         for r in rangos:
-            total = np.zeros(len(self._parts))
+            total = np.zeros(len(self._ids))
             for p in r:
-                if p in por_parte:
-                    total += _llr(por_parte[p], LLR_COVER if p == r.start else LLR_SHEET)
-            filas.append(miembro @ total)
+                if p not in por_parte:
+                    continue
+                if p == r.start:
+                    total += miembro @ _llr(por_parte[p], LLR_COVER)
+                else:
+                    total += np.logaddexp(log_si + miembro @ _llr(por_parte[p], LLR_SHEET), log_no)
+            filas.append(total)
         return np.vstack(filas)
 
     @staticmethod

@@ -55,6 +55,9 @@ class _EnOrden:
     def marks_on_page(self, page, id_alumno):
         return {}
 
+    def by_elimination(self, page, id_alumno):
+        return False
+
 
 def _plan(grupos=None):
     # Student 4 has no Moodle id: a special case, not in a main ZIP.

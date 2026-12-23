@@ -88,6 +88,8 @@ class AssignmentProposer(Protocol):
 
     def probability(self, page: int, id_alumno: str) -> float | None: ...
 
+    def by_elimination(self, page: int, id_alumno: str) -> bool: ...
+
     def name_page(self, page: int, id_alumno: str) -> int | None: ...
 
     def marks_on_page(self, page: int, id_alumno: str | None) -> dict[str, list[tuple]]: ...
@@ -110,6 +112,9 @@ class NoReading:
 
     def probability(self, page: int, id_alumno: str) -> float | None:
         return None
+
+    def by_elimination(self, page: int, id_alumno: str) -> bool:
+        return False
 
     def name_page(self, page: int, id_alumno: str) -> int | None:
         return None

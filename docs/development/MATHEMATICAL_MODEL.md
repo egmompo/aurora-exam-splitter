@@ -350,11 +350,22 @@ becomes a log-likelihood ratio (right student vs. anyone) from a table over
 \lambda(s) = \text{TABLE}\big[\min(\lfloor s/5 \rfloor, 19)\big], \qquad \text{TABLE} = \begin{cases} \text{LLR\_COVER} & p = p_0 \\ \text{LLR\_SHEET} & \text{otherwise}\end{cases}
 ```
 
-Summed over the exam's pages and the candidate's parts:
+On a page, summed over the candidate's parts:
+$`\ell_{p,c} = \sum_{k \in \text{parts}(c)} \lambda_p(s_{p,k})`$. The cover
+counts as it is; an **answer sheet either shows the student's name readably
+or not** (not written there, or too small or faint to read), with
+$`\rho = 0.5`$ (`SHEET_SHOWS_NAME`), so its evidence is a mixture:
 
 ```math
-L_{e,c} = \sum_{k \in \text{parts}(c)} \;\sum_{p \in e} \lambda_p(s_{p,k})
+L_{e,c} = \ell_{p_0,c} + \sum_{p \in e,\, p \ne p_0} \log\big(\rho\, e^{\ell_{p,c}} + 1 - \rho\big)
 ```
+
+A sheet where nothing is readable then weighs about $`\log(1-\rho)`$ for
+every candidate. Summing each missing part's ratio instead charged a name
+once per part on every such sheet: in a long exam with tiny writing, a
+four-part name read on the cover lost to a two-part one read nowhere. Any
+$`\rho`$ from 0.3 to 0.7 gives the same picks on the test stacks; 0.9 adds
+amber.
 
 The tables were learned **without labels** (EM) on four test stacks'
 readings; they depend on the recogniser, not on the exam template.
@@ -396,12 +407,21 @@ Hungarian algorithm (shortest augmenting paths, $`O(n^2 m)`$):
 A pick is **doubtful** (amber, "Confirmar") when
 
 ```math
-P_{e,\pi^{\star}(e)} < 0.9 \qquad (\texttt{DOUBTFUL\_PROBABILITY})
+P_{e,\pi^{\star}(e)} < 0.9 \quad (\texttt{DOUBTFUL\_PROBABILITY}) \qquad \text{or} \qquad \pi^{\star}(e) \ne \arg\max_c L_{e,c}
 ```
 
-or the exam got no one. Suggestions are the three highest $`P_{e,\cdot}`$.
+or the exam got no one. The second condition catches a pick made **by
+elimination**: the exam's own evidence prefers a student taken by another
+exam, and the pick is the best one left -- likely once everyone else is
+taken, but not what its pages say ($`L`$ here includes the group term of
+§4.6). Suggestions are the three highest $`P_{e,\cdot}`$.
 *Measured:* 110/112 right on four test stacks; every wrong pick
-doubtful; every pick $`\ge 0.9`$ right. (`hungarian_max`)
+doubtful; every pick $`\ge 0.9`$ right. On nine stacks (420 exams, a
+254-exam course among them): every wrong pick doubtful; the sheet mixture
+and the elimination rule together add 8 doubtful picks that were right
+(and 2 on a stack with no truth),
+and turn a wrong sure pick (a tiny, faint name, given to a student who
+hadn't handed an exam in) into the right one. (`hungarian_max`)
 
 ### 4.6 The written class group (with Moodle's course table)
 
@@ -709,6 +729,7 @@ problems screen use the same statement pages. (`problems.statement_fronts`,
 | `TEMPLATE_SHARE` | 0.25 | `name_reader` | printed if in this share of exams |
 | `PROBABILITY_SCALE` $`\beta`$ | 2.5 | `name_reader` | sharpens summed evidence |
 | `DOUBTFUL_PROBABILITY` | 0.9 | `name_reader` | a pick below is doubtful |
+| `SHEET_SHOWS_NAME` $`\rho`$ | 0.5 | `name_reader` | an answer sheet shows a readable name |
 | `GROUP_TEMPERATURE` / `GROUP_WRITING_ERROR` | 5 / 0.05 | `name_reader` | group letter distribution / error |
 | `REFILL_MIN_PROBABILITY` | 0.4 | `split_plan` | refill a robbed exam only from here |
 | `BLANK_INK_FRACTION` | 0.001 | `name_zone` | empty name zone |

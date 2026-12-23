@@ -37,6 +37,9 @@ def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None
                 "dudoso": plan.is_doubtful(a.start_page),
                 # P(this exam is this student), 0..1, or None.
                 "probabilidad": lector.probability(a.start_page, a.student.id_alumno),
+                # Given by elimination: what's written there reads more like
+                # a student another exam took (amber however likely).
+                "por_descarte": lector.by_elimination(a.start_page, a.student.id_alumno),
                 "pagina_inicio": a.start_page,
                 "pagina_fin": a.end_page,
                 # Where its student's name was read best (the assign card

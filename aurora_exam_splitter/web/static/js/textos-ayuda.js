@@ -437,6 +437,14 @@ export const EXPLICACIONES = {
       "Si coincide, pulsa «Confirmar»; si no, elige otro en «Asignar a…».",
     ],
   },
+  "nombre-por-descarte": {
+    titulo: "Asignado por descarte",
+    que: "Lo que se lee en este examen se parece más a otro estudiante, que ya tiene un examen donde su nombre se lee mejor. Aurora le ha dado el más probable de los que quedaban libres, pero no es lo que dice la página: suele pasar con un nombre que no se ha podido leer (muy pequeño o muy claro).",
+    hacer: [
+      "Mira el nombre escrito en el examen.",
+      "Si es el asignado, pulsa «Confirmar»; si no, elige el estudiante correcto en «Asignar a…».",
+    ],
+  },
   "mayoria-escribe": {
     titulo: "La mayoría escribe aquí",
     que: "Más de la mitad de los estudiantes escribieron en esta página del enunciado: puede ser una página de respuestas, así que Aurora propone mantenerla.",

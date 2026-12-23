@@ -338,3 +338,57 @@ def test_the_written_group_tells_two_alike_names_apart():
     con = NameReader(paginas, alumnos, _PuntuadorConGrupo(paginas), groups=grupos).propose([0, 4], 8)
     assert con.assignments == {0: "2", 4: "1"}  # B -> Martin, A -> Garcia
     assert con.doubtful == set()
+
+
+
+class _PuntuadorFijo:
+    """A scorer with the scores given per page and name part (0 for any
+    part not given): what was read on each page, stated outright."""
+
+    def __init__(self, por_pagina):
+        self._puntos = por_pagina
+
+    def score(self, page, boxes, parts):
+        fila = [self._puntos.get(page, {}).get(parte, 0) for parte in parts]
+        return np.array([fila for _ in boxes], dtype=float).reshape(len(boxes), len(parts))
+
+
+def _examenes(n, hojas):
+    """n exams of a cover and `hojas` answer sheets, each page with one line
+    of its own handwriting (what the scorer scores)."""
+    paso = 2 * (hojas + 1)
+    azar = np.random.default_rng(0)
+    lineas = {p: [_linea("".join(azar.choice(list("bcdfghjklmnpqrstvwxz"), 12)), 0.2)]
+              for p in range(0, n * paso, 2)}
+    return lineas, paso
+
+
+def test_sheets_where_no_name_is_readable_dont_punish_long_names():
+    """A long exam whose sheets show no readable name (tiny or faint
+    writing): each sheet weighs the same for every student, so the cover
+    decides -- a four-part name read there in part doesn't lose to a short
+    one read nowhere (summing each missing part's ratio on every sheet
+    punished a name once per part per sheet)."""
+    alumnos = [("1", "Iker Parejo Ortega Zabala"), ("2", "Ana Paz")]
+    lineas, _ = _examenes(1, hojas=8)
+    puntos = {0: {"iker": 90, "parejo": 60, "zabala": 50}}  # the cover, in part; the sheets: nothing
+    lector = NameReader(lineas, alumnos, _PuntuadorFijo(puntos))
+    assert lector.propose([0], 18).assignments == {0: "1"}
+    assert lector.probability(0, "1") > 0.9
+
+
+def test_a_pick_made_only_by_elimination_is_doubtful():
+    """Two exams; the second's name reads poorly, and what it has resembles
+    the first exam's student (who reads clearly there): the second gets the
+    best student LEFT -- likely, everyone else being taken, but not what its
+    own pages say: doubtful, never sure."""
+    alumnos = [("1", "Louis de Broglie Dieppe"), ("2", "Mariola Castellano Iglesias")]
+    lineas, paso = _examenes(2, hojas=1)
+    puntos = {0: {"louis": 95, "broglie": 95, "dieppe": 95}, paso: {"louis": 45, "broglie": 40}}
+    lector = NameReader(lineas, alumnos, _PuntuadorFijo(puntos))
+    propuesta = lector.propose([0, paso], 2 * paso)
+    assert propuesta.assignments == {0: "1", paso: "2"}
+    assert lector.probability(paso, "2") > 0.9  # likely by elimination...
+    assert propuesta.doubtful == {paso}  # ...yet doubtful
+    assert lector.by_elimination(paso, "2") and not lector.by_elimination(paso, "1")
+    assert not lector.by_elimination(0, "1")

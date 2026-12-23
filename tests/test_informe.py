@@ -34,6 +34,9 @@ class _Lectura:
     def marks_on_page(self, page, id_alumno):
         return {}
 
+    def by_elimination(self, page, id_alumno):
+        return False
+
 
 def test_lista_compacta():
     assert lista_compacta([12, 3, 5, 6, 7]) == "3, 5–7, 12"

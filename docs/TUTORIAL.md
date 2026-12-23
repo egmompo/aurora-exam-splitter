@@ -380,6 +380,10 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
 
 - **Nombre poco seguro (9 %)** (ámbar, con lo probable que es que sea ese
   estudiante): compara con lo escrito y pulsa **«Confirmar»**, o elige otro.
+- **Asignado por descarte** (ámbar): lo escrito se parece más a otro
+  estudiante, que ya tiene un examen donde su nombre se lee mejor, y Aurora
+  le ha dado el más probable de los que quedaban. Suele ser un nombre que
+  no se ha podido leer (muy pequeño o muy claro): míralo igual.
 - En **rojo**: **«Sin estudiante»** (ningún estudiante para ese examen:
   elige uno, o irá al ZIP de casos especiales) y **«Sin ID en la tarea»**
   (el estudiante no está en la tabla de la tarea: su examen irá al ZIP de

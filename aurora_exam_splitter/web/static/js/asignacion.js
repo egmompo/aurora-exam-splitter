@@ -488,8 +488,15 @@ function contenidoTarjeta(pagina, examen, sinMoodle, mostrada) {
     // The reason, and how likely the pick is, in sight: a tooltip with it
     // was confused with the ⓘ's box (its ⓘ explains what the number means).
     const conProbabilidad = examen.probabilidad !== null && examen.probabilidad !== undefined;
-    textoConIcono(aviso, conProbabilidad ? `Nombre poco seguro (${porcentaje(examen.probabilidad)})` : "Nombre poco seguro", "alumno");
-    conExplicacion(aviso, "nombre-dudoso");
+    if (examen.por_descarte) {
+      // Likely only because everyone else is taken: its percentage would
+      // contradict the amber, so the reason instead.
+      textoConIcono(aviso, "Asignado por descarte", "alumno");
+      conExplicacion(aviso, "nombre-por-descarte");
+    } else {
+      textoConIcono(aviso, conProbabilidad ? `Nombre poco seguro (${porcentaje(examen.probabilidad)})` : "Nombre poco seguro", "alumno");
+      conExplicacion(aviso, "nombre-dudoso");
+    }
     const confirmar = botonConfirmar(`Es ${nombreDe(examen.alumno)}: quitar la duda`, () =>
       confirmarAlumno(pagina, examen.alumno.id_alumno),
     );

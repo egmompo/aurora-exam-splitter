@@ -50,6 +50,9 @@ class _EnOrden:
     def marks_on_page(self, page, id_alumno):
         return {}
 
+    def by_elimination(self, page, id_alumno):
+        return False
+
 
 def make_plan(boundaries):
     return SplitPlan(total_pages=12, boundaries=boundaries, roster=con_moodle(STUDENTS, MOODLE_MAP),

@@ -507,7 +507,10 @@ $`I_H = \{H > 60\}`$; a page's header coverage is
 A sheet page is a **front** if $`\kappa \ge 0.8`$ (fronts 0.95–1.00, backs
 at most 0.67). It is a front **upside down** if its bottom band, turned,
 has $`\kappa \ge 0.8`$ and more than its top. With the originals, every page
-matched to an original page (§3.2) gets that page's own kind instead.
+matched to an original page (§3.2) gets that page's own kind instead, and
+the unmatched back of a sheet whose front was matched (the blank back of
+the statement's last sheet, a page the original doesn't have) gets a
+statement kind of its own, «reverse of» that page.
 
 ### 6.2 Template and alignment
 

@@ -234,7 +234,15 @@ def test_kinds_from_the_originals_tell_statement_pages_apart_by_print():
     kind of the original page it was printed from -- a two-sheet statement
     (pages 1-3), a formula sheet handed in among the answer sheets (page 5)
     -- covers stay covers, and identical prints in two files share a kind."""
-    from aurora_exam_splitter.core.blank_pages import kinds_with_originals, original_kind, parse_original_kind
+    from aurora_exam_splitter.core.blank_pages import (
+        back_kind,
+        is_statement_kind,
+        kinds_with_originals,
+        original_kind,
+        parse_back_kind,
+        parse_original_kind,
+    )
+    from aurora_exam_splitter.web.serializers import nombre_tipo
 
     base = page_kinds([0, 8], 12)
     coincidencias = {
@@ -251,6 +259,15 @@ def test_kinds_from_the_originals_tell_statement_pages_apart_by_print():
     assert tipos[5] == original_kind("Formulas.pdf", 0)
     assert tipos[4] == base[4] and tipos[10] == base[10]  # unmatched: answer sheets as before
     assert parse_original_kind(tipos[2]) == ("A.pdf", 2) and parse_original_kind(PageKind.COVER_BACK) is None
+
+    # The second exam's statement sheet (page 10) printed, its back not
+    # (the original has no page for it): the statement's, not an answer back
+    con_reverso = kinds_with_originals(base, [0, 8], {**coincidencias, 10: _Coincidencia("A.pdf", 2)},
+                                       ["A.pdf", "Formulas.pdf"])
+    assert con_reverso[11] == back_kind("A.pdf", 2) and parse_back_kind(con_reverso[11]) == ("A.pdf", 2)
+    assert is_statement_kind(con_reverso[11]) and con_reverso[3] == original_kind("A.pdf", 3)
+    assert con_reverso[5] == original_kind("Formulas.pdf", 0)  # a printed back keeps its own
+    assert nombre_tipo(con_reverso[11], ["A.pdf"], True) == "Enunciado, reverso de la página 3"
 
     puntos = dict.fromkeys(range(12), 0.0)
     revision = BlankPages([0, 8], 12, puntos, statement=True, sheets=False, kinds=tipos)

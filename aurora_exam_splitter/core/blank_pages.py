@@ -119,6 +119,21 @@ def parse_original_kind(kind: str) -> tuple[str, int] | None:
     return archivo, int(pagina)
 
 
+BACK_KIND_PREFIX = "reverso:"
+
+
+def back_kind(file: str, page: int) -> str:
+    """The statement kind of an unprinted back of a sheet printed from page
+    `page` of the original `file` (the blank back of a statement's last
+    sheet: the original has no page for it, so nothing matches it)."""
+    return BACK_KIND_PREFIX + original_kind(file, page)
+
+
+def parse_back_kind(kind: str) -> tuple[str, int] | None:
+    """(file, page) of the front's original page for a back_kind(), else None."""
+    return parse_original_kind(kind[len(BACK_KIND_PREFIX):]) if kind.startswith(BACK_KIND_PREFIX) else None
+
+
 def is_statement_kind(kind: str) -> bool:
     return kind != PageKind.COVER and kind not in SHEET_KINDS
 
@@ -272,11 +287,15 @@ def kinds_with_originals(kinds: dict[int, str], boundaries: list[int], matches: 
     preferably the original that isn't an exam model -- it's the formula
     sheet, and its name says so -- else the first in `files` order.
     Unmatched pages keep their kind (an unprinted cover back is still
-    COVER_BACK)."""
+    COVER_BACK) -- except the unmatched back of a sheet whose front was
+    printed from an original (the blank back of the statement's last sheet:
+    the original has no page for it): a statement kind of its own
+    (back_kind), not an answer sheet's back."""
     resultado = dict(kinds)
     cortes = set(boundaries)
     modelos = {m.file for p in cortes if (m := matches.get(p)) is not None and m.page == 0}
     orden = {f: i for i, f in enumerate(files)}
+    fines: dict[int, tuple[str, int]] = {}  # each matched page's original page
     for p, m in matches.items():
         if p not in resultado:
             continue
@@ -285,6 +304,11 @@ def kinds_with_originals(kinds: dict[int, str], boundaries: list[int], matches: 
         copias = ((m.file, m.page), *m.copies)
         archivo, pagina = min(copias, key=lambda c: (c[0] in modelos, orden.get(c[0], len(orden))))
         resultado[p] = original_kind(archivo, pagina)
+        fines[p] = (archivo, pagina)
+    for inicio, fin in zip(boundaries, [*boundaries[1:], max(kinds, default=-1) + 1], strict=True):
+        for f in range(inicio + 2, fin - 1, 2):
+            if f in fines and f + 1 not in matches and f + 1 in resultado:
+                resultado[f + 1] = back_kind(*fines[f])
     return resultado
 
 

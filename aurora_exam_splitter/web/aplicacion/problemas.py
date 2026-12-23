@@ -14,9 +14,10 @@ the block model (problems.posteriors) unless the user chose."""
 from collections.abc import Sequence
 
 from ...core import problems
-from ...core.blank_pages import original_kind
+from ...core.blank_pages import original_kind, position_kind
 from ...core.originals import model_files
 from ..exportacion import ENUNCIADO, OTROS, RESPUESTAS
+from ..pipeline import enunciado_por_aspecto
 from ..serializers import nombre_tipo
 from ..state import AppState
 from .comun import Rechazo, con_plan, guardar_deshacer, instantanea, revision_paginas_blanco
@@ -92,22 +93,18 @@ def lista(state: AppState) -> list[str]:
 def _impresas(state: AppState) -> dict[int, str]:
     """The statement's fronts, each with its kind: by print with the
     originals (an exam model's page, or another printed sheet's, wherever it
-    is), else by look at each exam's start ("Enunciado, página N")."""
+    is), else by look at each exam's start within each model ("Enunciado,
+    página N"; pipeline.enunciado_por_aspecto: the cleaning's too, so both
+    screens agree)."""
     examenes = _examenes(state)
     if state.coincidencias:
         return {p: original_kind(m.file, m.page) for inicio, fin in examenes for p in range(inicio, fin, 2)
                 if (m := state.coincidencias.get(p)) is not None}
-    aspecto = [[(state.huellas_portada[p], state.huellas_giradas[p]) for p in range(inicio, fin, 2)
-                if p in state.huellas_portada and p in state.huellas_giradas]
-               for inicio, fin in examenes]
-    cuantas = problems.statement_fronts(aspecto)
-    return {inicio + 2 * j: f"posicion:{j}" for (inicio, _), n in zip(examenes, cuantas, strict=True)
-            for j in range(n)}
+    frentes = enunciado_por_aspecto(state, con_plan(state).boundaries)
+    return {**{inicio: position_kind(0) for inicio, _ in examenes}, **frentes}
 
 
 def _nombre_clase(state: AppState, clase: str) -> str:
-    if clase.startswith("posicion:"):
-        return f"Enunciado, página {2 * int(clase.split(':')[1]) + 1}"
     modelos = model_files(con_plan(state).boundaries, state.coincidencias)
     return nombre_tipo(clase, modelos, True)
 

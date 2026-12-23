@@ -7,15 +7,16 @@ name reader are set up, which the tests use too."""
 import dataclasses
 from pathlib import Path
 
-from ..core.blank_pages import BlankPages, score_pages, upside_down_cover_backs, upside_down_sheets
+from ..core.blank_pages import BlankPages, position_kind, score_pages, upside_down_cover_backs, upside_down_sheets
 from ..core.boundary_detector import RapidOcrBoundaryDetector, candidate_boundary_pages
 from ..core.ctc_scorer import CtcLineScorer
 from ..core.name_reader import NameReader
 from ..core.name_zone import HEADER_FRACTION
 from ..core.originals import Originals
 from ..core.pdf_source import PdfSource
-from ..core.problems import ProblemReader
+from ..core.problems import ProblemReader, statement_fronts
 from ..core.split_plan import NoReading, SplitPlan
+from .modelos import modelos_por_examen
 from .state import STAGE_DONE, STAGE_ERROR, STAGE_NAMES, STAGE_OCR, STAGE_PAGES, STAGE_PROBLEMS, AppState
 
 # The detection pass reads the top 30% of each candidate page at 200 dpi
@@ -82,20 +83,55 @@ def descomprimir(png: bytes):
     return cv2.imdecode(np.frombuffer(png, dtype=np.uint8), cv2.IMREAD_UNCHANGED)
 
 
+def enunciado_por_aspecto(state: AppState, boundaries: list[int], *, huellas: tuple[dict, dict] | None = None,
+                          con_modelos: bool = True) -> dict[int, str]:
+    """Without the originals, the statement's fronts after the cover (front
+    -> its kind, blank_pages.position_kind): each exam's first fronts while
+    nearly every exam's front there looks alike (problems.statement_fronts),
+    compared within each model (the models screen's, with two or more) --
+    the cleaning's statement pages and the problems screen's. `huellas`:
+    the fronts' (upright, turned) looks, the detection's before they're
+    saved (state.huellas_portada/_giradas otherwise); `con_modelos=False`:
+    every exam together (during detection: no model decided yet)."""
+    total = state.pdf.page_count if state.pdf is not None else state.plan.total_pages if state.plan else 0
+    derechas, giradas = huellas if huellas is not None else (state.huellas_portada, state.huellas_giradas)
+    fines = [*boundaries[1:], total]
+    modelos = modelos_por_examen(state, boundaries) if con_modelos else {}
+    grupos: dict[str | None, list[tuple[int, int]]] = {}
+    for inicio, fin in zip(boundaries, fines, strict=True):
+        grupos.setdefault(modelos.get(inicio), []).append((inicio, fin))
+    frentes: dict[int, str] = {}
+    for modelo, examenes in grupos.items():
+        aspecto = [[(derechas[p], giradas[p]) for p in range(inicio, fin, 2) if p in derechas and p in giradas]
+                   for inicio, fin in examenes]
+        for (inicio, _), n in zip(examenes, statement_fronts(aspecto), strict=True):
+            for j in range(1, n):
+                frentes[inicio + 2 * j] = position_kind(j, modelo if len(grupos) > 1 else None)
+    return frentes
+
+
 def paginas_en_blanco(state: AppState, boundaries: list[int], on_progress=None, *,
                       oscuridades: dict[int, bytes] | None = None,
-                      coincidencias: dict | None = None) -> BlankPages:
+                      coincidencias: dict | None = None, frentes_enunciado: dict[int, str] | None = None,
+                      anterior: BlankPages | None = None) -> BlankPages:
     """The blank-pages review for these splits, from the darkness measured
     during detection (state.oscuridades; the job passes its own before
-    they're saved). One place, for the tests too."""
+    they're saved). Without the originals, the statement's fronts found by
+    look (`frentes_enunciado`: enunciado_por_aspecto's, by default for the
+    current models). `anterior`: the review for these splits before the
+    statement changed (a model changed): kinds with the same pages keep
+    their scores. One place, for the tests too."""
     assert state.pdf is not None
     oscuridades = state.oscuridades if oscuridades is None else oscuridades
+    coincidencias = state.coincidencias if coincidencias is None else coincidencias
+    if frentes_enunciado is None:
+        frentes_enunciado = {} if coincidencias else enunciado_por_aspecto(state, boundaries)
     tipos, puntos = score_pages(
         boundaries, state.pdf.page_count, lambda p: descomprimir(oscuridades[p]), on_progress,
-        matches=state.coincidencias if coincidencias is None else coincidencias,
-        files=[n for n, _ in state.impresos],
+        matches=coincidencias, files=[n for n, _ in state.impresos], statement_fronts=frentes_enunciado,
+        previous=(anterior.kinds(), anterior.scores()) if anterior is not None else None,
     )
-    return BlankPages(boundaries, state.pdf.page_count, puntos, kinds=tipos,
+    return BlankPages(boundaries, state.pdf.page_count, puntos, kinds=tipos, statement_fronts=frentes_enunciado,
                       statement=state.quitar_enunciado, sheets=state.quitar_hojas)
 
 
@@ -315,8 +351,13 @@ def _medir_paginas(state: AppState, pdf: PdfSource, lectura: _Lectura, seguir) -
             state.set_progress({"etapa": STAGE_PAGES, "actual": total + hechas * total // max(de, 1),
                                 "total": 2 * total})
 
-        paginas_blanco = paginas_en_blanco(state, boundaries, progreso,
-                                           oscuridades=oscuridades, coincidencias=coincidencias)
+        # the statement by look: every exam together (no model chosen yet;
+        # the cleaning's review is redone if the models screen changes it)
+        frentes = {} if coincidencias else enunciado_por_aspecto(
+            state, boundaries, huellas=(lectura.detector.fingerprints, lectura.detector.turned_fingerprints),
+            con_modelos=False)
+        paginas_blanco = paginas_en_blanco(state, boundaries, progreso, oscuridades=oscuridades,
+                                           coincidencias=coincidencias, frentes_enunciado=frentes)
         # The statement choices made on the previous PDF of the
         # session (the next group of the same exam).
         paginas_blanco.carry_kind_choices(state.enunciado_recordado)

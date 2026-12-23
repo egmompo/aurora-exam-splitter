@@ -4,7 +4,14 @@ import statistics
 from bisect import bisect_right
 from pathlib import Path
 
-from ..core.blank_pages import SHEET_KINDS, BlankPages, PageKind, original_kind, parse_back_kind, parse_original_kind
+from ..core.blank_pages import (
+    SHEET_KINDS,
+    BlankPages,
+    PageKind,
+    parse_back_kind,
+    parse_original_kind,
+    parse_position_kind,
+)
 from ..core.model_words import orden_modelo
 from ..core.split_plan import SplitPlan
 
@@ -121,8 +128,12 @@ def nombre_tipo(kind: str, model_files: list[str], con_originales: bool) -> str:
     unprinted."""
     reverso = parse_back_kind(kind)
     if reverso is not None:
-        delante = nombre_tipo(original_kind(*reverso), model_files, con_originales)  # "Enunciado, página 3"
+        delante = nombre_tipo(reverso, model_files, con_originales)  # "Enunciado, página 3"
         return delante.replace(", página ", ", reverso de la página ")
+    posicion = parse_position_kind(kind)
+    if posicion is not None:  # the statement by look, without the originals
+        hoja, modelo = posicion
+        return f"Enunciado, página {2 * hoja + 1}" + (f" ({modelo})" if modelo else "")
     original = parse_original_kind(kind)
     if original is not None:
         archivo, pagina = original

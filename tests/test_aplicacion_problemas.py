@@ -370,3 +370,28 @@ def test_the_section_level_makes_a_zip_per_part(state, tmp_path):
     i = state.informe.columnas.index
     assert fila[i("ZIP")].startswith("aurora_enunciado.zip, aurora_p1.zip")
     assert fila[i("Archivo en el ZIP")] == "*/0001-*.pdf"
+
+
+def test_the_statement_by_look_is_found_within_each_model(state, monkeypatch):
+    """Without the originals, the statement's second sheet is found by look
+    (its front alike in nearly every exam) -- within each model the models
+    screen decided: three exams of one model with that sheet and one of
+    another without it make 3 of 4 together (too few), but all 3 of theirs."""
+    from aurora_exam_splitter.core.blank_pages import position_kind
+    from aurora_exam_splitter.web import pipeline
+
+    rng = np.random.default_rng(2)
+    hoja = rng.standard_normal(100)
+    for inicio in CORTES[:3]:
+        state.huellas_portada[inicio + 2], state.huellas_giradas[inicio + 2] = _aspecto(rng, hoja)
+    assert pipeline.enunciado_por_aspecto(state, CORTES) == {}
+    assert [e["pagina"] for e in next(e for e in problemas.vista(state)["examenes"] if e["inicio"] == 0)[
+        "enunciado"]] == [0]
+    modelos = {0: "Modelo A", 8: "Modelo A", 16: "Modelo A", 24: "Modelo B"}
+    monkeypatch.setattr(pipeline, "modelos_por_examen", lambda _state, _cortes: modelos)
+    frentes = pipeline.enunciado_por_aspecto(state, CORTES)
+    assert frentes == {p: position_kind(1, "Modelo A") for p in (2, 10, 18)}
+    datos = problemas.vista(state)
+    assert [e["pagina"] for e in next(e for e in datos["examenes"] if e["inicio"] == 0)["enunciado"]] == [0, 2]
+    assert [e["pagina"] for e in next(e for e in datos["examenes"] if e["inicio"] == 24)["enunciado"]] == [24]
+    assert "Enunciado, página 3 (Modelo A)" in [c["nombre"] for c in datos["paginas_enunciado"]]

@@ -13,7 +13,7 @@ from ...core.originals import exam_models
 from ...core.pdf_source import PdfSource
 from ...core.split_plan import SplitPlan
 from ..modelos import modelos, modelos_por_examen, nombres_de_originales
-from ..pipeline import paginas_en_blanco
+from ..pipeline import enunciado_por_aspecto, paginas_en_blanco
 from ..serializers import serialize_blank_pages, serialize_plan
 from ..state import AppState
 
@@ -138,13 +138,22 @@ def aspecto_tras_editar(state: AppState) -> None:
 
 
 def revision_paginas_blanco(state: AppState) -> BlankPages | None:
-    """The blank-pages review for the CURRENT splits: re-scored (and the
-    user's choices dropped) if they changed since it was built."""
+    """The blank-pages review for the CURRENT splits and models: re-scored
+    (and the user's choices dropped) if they changed since it was built --
+    the splits, or, without the originals, the statement's pages found by
+    look within each model (a model changed: only the kinds that changed
+    are re-scored)."""
     if state.plan is None or not state.quitar_paginas or not state.oscuridades:
         return None
     with state.lock:
-        if state.paginas_blanco is None or state.paginas_blanco.boundaries != state.plan.boundaries:
-            state.paginas_blanco = paginas_en_blanco(state, state.plan.boundaries)
+        cortes = state.plan.boundaries
+        actual = state.paginas_blanco
+        if actual is None or actual.boundaries != cortes:
+            state.paginas_blanco = paginas_en_blanco(state, cortes)
+        elif not state.coincidencias:
+            frentes = enunciado_por_aspecto(state, cortes)
+            if frentes != actual.statement_fronts:
+                state.paginas_blanco = paginas_en_blanco(state, cortes, frentes_enunciado=frentes, anterior=actual)
         return state.paginas_blanco
 
 

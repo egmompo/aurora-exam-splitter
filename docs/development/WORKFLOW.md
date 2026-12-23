@@ -151,7 +151,9 @@ is rendered at 60 dpi as darkness (no OCR) and kept in memory (compressed):
   coverage of the print). This gives each exam's model, the statement's
   page roles, and pages printed upside down.
 - **With a cleaning option:** pages are grouped by kind (cover's back,
-  answer-sheet front, answer-sheet back, statement pages), each kind's
+  answer-sheet front, answer-sheet back, statement pages: by the originals'
+  print, else the fronts that look alike in nearly every exam of a model,
+  each with its back), each kind's
   printed template is the median of its pages, and each page's marks beyond
   that template are measured: blank, doubtful or written.
 - Statement pages and answer-sheet fronts found upside down are turned.

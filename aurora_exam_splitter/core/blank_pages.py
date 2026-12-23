@@ -119,19 +119,57 @@ def parse_original_kind(kind: str) -> tuple[str, int] | None:
     return archivo, int(pagina)
 
 
+POSITION_KIND_PREFIX = "posicion:"
+
+
+def position_kind(sheet: int, model: str | None = None) -> str:
+    """Without the originals, the statement kind of the front at sheet
+    `sheet` (0: the cover's) of each exam -- of `model`'s exams only when
+    the statement was found model by model."""
+    return f"{POSITION_KIND_PREFIX}{sheet}" + (f":{model}" if model is not None else "")
+
+
+def parse_position_kind(kind: str) -> tuple[int, str | None] | None:
+    """(sheet, model) of a position_kind(), or None for any other kind."""
+    if not kind.startswith(POSITION_KIND_PREFIX):
+        return None
+    hoja, _, modelo = kind[len(POSITION_KIND_PREFIX):].partition(":")
+    return int(hoja), (modelo or None)
+
+
 BACK_KIND_PREFIX = "reverso:"
 
 
-def back_kind(file: str, page: int) -> str:
-    """The statement kind of an unprinted back of a sheet printed from page
-    `page` of the original `file` (the blank back of a statement's last
+def back_kind(front_kind: str) -> str:
+    """The statement kind of the back of a statement front of `front_kind`
+    that has no kind of its own (the blank back of the statement's last
     sheet: the original has no page for it, so nothing matches it)."""
-    return BACK_KIND_PREFIX + original_kind(file, page)
+    return BACK_KIND_PREFIX + front_kind
 
 
-def parse_back_kind(kind: str) -> tuple[str, int] | None:
-    """(file, page) of the front's original page for a back_kind(), else None."""
-    return parse_original_kind(kind[len(BACK_KIND_PREFIX):]) if kind.startswith(BACK_KIND_PREFIX) else None
+def parse_back_kind(kind: str) -> str | None:
+    """The front's kind of a back_kind(), else None."""
+    return kind[len(BACK_KIND_PREFIX):] if kind.startswith(BACK_KIND_PREFIX) else None
+
+
+def with_statement_kinds(kinds: Mapping[int, str], boundaries: list[int],
+                         statement_fronts: Mapping[int, str] = {}) -> dict[int, str]:  # noqa: B006
+    """`kinds`, with each of `statement_fronts` (front -> its statement
+    kind: the statement's sheets found by look without the originals) given
+    its kind, and the back of every statement front still an answer sheet's
+    side (unprinted, or found by look) a statement kind of its own
+    (back_kind), not an answer sheet's back. Covers stay covers."""
+    resultado = dict(kinds)
+    cortes = set(boundaries)
+    for p, k in statement_fronts.items():
+        if p in resultado and p not in cortes and resultado[p] in SHEET_KINDS:
+            resultado[p] = k
+    fines = [*boundaries[1:], max(resultado, default=-1) + 1]
+    for inicio, fin in zip(boundaries, fines, strict=True):
+        for f in range(inicio + 2, fin - 1, 2):
+            if is_statement_kind(resultado[f]) and resultado.get(f + 1) in SHEET_KINDS:
+                resultado[f + 1] = back_kind(resultado[f])
+    return resultado
 
 
 def is_statement_kind(kind: str) -> bool:
@@ -287,15 +325,11 @@ def kinds_with_originals(kinds: dict[int, str], boundaries: list[int], matches: 
     preferably the original that isn't an exam model -- it's the formula
     sheet, and its name says so -- else the first in `files` order.
     Unmatched pages keep their kind (an unprinted cover back is still
-    COVER_BACK) -- except the unmatched back of a sheet whose front was
-    printed from an original (the blank back of the statement's last sheet:
-    the original has no page for it): a statement kind of its own
-    (back_kind), not an answer sheet's back."""
+    COVER_BACK; an unprinted statement back: with_statement_kinds)."""
     resultado = dict(kinds)
     cortes = set(boundaries)
     modelos = {m.file for p in cortes if (m := matches.get(p)) is not None and m.page == 0}
     orden = {f: i for i, f in enumerate(files)}
-    fines: dict[int, tuple[str, int]] = {}  # each matched page's original page
     for p, m in matches.items():
         if p not in resultado:
             continue
@@ -304,11 +338,6 @@ def kinds_with_originals(kinds: dict[int, str], boundaries: list[int], matches: 
         copias = ((m.file, m.page), *m.copies)
         archivo, pagina = min(copias, key=lambda c: (c[0] in modelos, orden.get(c[0], len(orden))))
         resultado[p] = original_kind(archivo, pagina)
-        fines[p] = (archivo, pagina)
-    for inicio, fin in zip(boundaries, [*boundaries[1:], max(kinds, default=-1) + 1], strict=True):
-        for f in range(inicio + 2, fin - 1, 2):
-            if f in fines and f + 1 not in matches and f + 1 in resultado:
-                resultado[f + 1] = back_kind(*fines[f])
     return resultado
 
 
@@ -394,16 +423,25 @@ def score_kind(pages: dict[int, np.ndarray], on_page=None) -> dict[int, float]:
 
 def score_pages(
     boundaries: list[int], total_pages: int, page_darkness, on_progress=None, *,
-    matches: dict | None = None, files: Sequence[str] = (),
+    matches: dict | None = None, files: Sequence[str] = (), statement_fronts: Mapping[int, str] = {},  # noqa: B006
+    previous: tuple[Mapping[int, str], Mapping[int, float]] | None = None,
 ) -> tuple[dict[int, str], dict[int, float]]:
     """Every page's kind (by print, page_kinds_by_print; with the originals'
-    `matches`, by the page each was printed from, kinds_with_originals) and
-    every non-cover page's score, kind by kind. `page_darkness(p)` gives a
-    page's darkness array (PdfSource.darkness); `on_progress(done, total)`
-    reports pages scored."""
+    `matches`, by the page each was printed from, kinds_with_originals;
+    without, the statement's fronts found by look, `statement_fronts`; the
+    statement's unprinted backs, with_statement_kinds) and every non-cover
+    page's score, kind by kind. `page_darkness(p)` gives a page's darkness
+    array (PdfSource.darkness); `on_progress(done, total)` reports pages
+    scored. `previous`: the (kinds, scores) of these splits before a
+    kind changed -- a kind with the same pages keeps its scores."""
     kinds: dict[int, str] = dict(page_kinds_by_print(boundaries, total_pages, page_darkness))
     if matches:
         kinds = kinds_with_originals(kinds, boundaries, matches, list(files))
+    kinds = with_statement_kinds(kinds, boundaries, statement_fronts)
+    antes: dict[str, set[int]] = {}
+    if previous is not None:
+        for p, k in previous[0].items():
+            antes.setdefault(k, set()).add(p)
     total = sum(k != PageKind.COVER for k in kinds.values())
     hechas = 0
 
@@ -416,7 +454,13 @@ def score_pages(
     scores: dict[int, float] = {}
     enunciado = list(dict.fromkeys(k for _, k in sorted(kinds.items()) if is_statement_kind(k)))
     for kind in (*enunciado, *SHEET_KINDS):
-        scores.update(score_kind({p: _trim(page_darkness(p), kind) for p, k in kinds.items() if k == kind}, una_mas))
+        paginas = {p for p, k in kinds.items() if k == kind}
+        if previous is not None and antes.get(kind) == paginas and paginas <= previous[1].keys():
+            scores.update({p: previous[1][p] for p in paginas})
+            for _ in paginas:
+                una_mas()
+            continue
+        scores.update(score_kind({p: _trim(page_darkness(p), kind) for p in paginas}, una_mas))
     return kinds, scores
 
 
@@ -439,10 +483,13 @@ class BlankPages:
     change), so the choices go -- like manual student picks."""
 
     def __init__(self, boundaries: list[int], total_pages: int, scores: dict[int, float], *,
-                 statement: bool, sheets: bool, kinds: dict[int, str] | None = None):
+                 statement: bool, sheets: bool, kinds: dict[int, str] | None = None,
+                 statement_fronts: Mapping[int, str] | None = None):
         """`kinds`: as score_pages found them (by print); by position if
-        not given."""
+        not given. `statement_fronts`: what score_pages was given (the
+        statement found by look), kept to tell when it changed."""
         self.boundaries = list(boundaries)
+        self.statement_fronts = dict(statement_fronts or {})
         self.total_pages = total_pages
         self.statement = statement
         self.sheets = sheets
@@ -468,6 +515,12 @@ class BlankPages:
         if not self.statement:
             return []
         return list(dict.fromkeys(k for _, k in sorted(self._kinds.items()) if is_statement_kind(k)))
+
+    def kinds(self) -> dict[int, str]:
+        return dict(self._kinds)
+
+    def scores(self) -> dict[int, float]:
+        return dict(self._scores)
 
     def pages_of(self, kind: str) -> list[int]:
         return sorted(p for p, k in self._kinds.items() if k == kind)

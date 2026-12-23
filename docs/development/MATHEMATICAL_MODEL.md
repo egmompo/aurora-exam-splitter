@@ -507,9 +507,10 @@ $`I_H = \{H > 60\}`$; a page's header coverage is
 A sheet page is a **front** if $`\kappa \ge 0.8`$ (fronts 0.95–1.00, backs
 at most 0.67). It is a front **upside down** if its bottom band, turned,
 has $`\kappa \ge 0.8`$ and more than its top. With the originals, every page
-matched to an original page (§3.2) gets that page's own kind instead, and
-the unmatched back of a sheet whose front was matched (the blank back of
-the statement's last sheet, a page the original doesn't have) gets a
+matched to an original page (§3.2) gets that page's own kind instead;
+without them, the statement's fronts found by look (§8.4) get a kind per
+position. The unmatched back of a statement front (the blank back of the
+statement's last sheet, a page the original doesn't have) gets a
 statement kind of its own, «reverse of» that page.
 
 ### 6.2 Template and alignment
@@ -679,7 +680,10 @@ statement's while at least 80 % of the exams still in line have
 
 An exam out of line at $`j`$ stops there. On the test stacks: exactly the
 pages the originals' print gives, wherever the statement is at the exam's
-start. (`problems.statement_fronts`)
+start. Exams are compared within each model (§5, as the models screen
+leaves them: two models' statements differ), so the cleaning and the
+problems screen use the same statement pages. (`problems.statement_fronts`,
+`pipeline.enunciado_por_aspecto`)
 
 ## 9. Constants at a glance
 

@@ -241,6 +241,7 @@ def test_kinds_from_the_originals_tell_statement_pages_apart_by_print():
         original_kind,
         parse_back_kind,
         parse_original_kind,
+        with_statement_kinds,
     )
     from aurora_exam_splitter.web.serializers import nombre_tipo
 
@@ -262,9 +263,11 @@ def test_kinds_from_the_originals_tell_statement_pages_apart_by_print():
 
     # The second exam's statement sheet (page 10) printed, its back not
     # (the original has no page for it): the statement's, not an answer back
-    con_reverso = kinds_with_originals(base, [0, 8], {**coincidencias, 10: _Coincidencia("A.pdf", 2)},
-                                       ["A.pdf", "Formulas.pdf"])
-    assert con_reverso[11] == back_kind("A.pdf", 2) and parse_back_kind(con_reverso[11]) == ("A.pdf", 2)
+    con_reverso = with_statement_kinds(
+        kinds_with_originals(base, [0, 8], {**coincidencias, 10: _Coincidencia("A.pdf", 2)},
+                             ["A.pdf", "Formulas.pdf"]), [0, 8])
+    assert con_reverso[11] == back_kind(original_kind("A.pdf", 2))
+    assert parse_back_kind(con_reverso[11]) == original_kind("A.pdf", 2)
     assert is_statement_kind(con_reverso[11]) and con_reverso[3] == original_kind("A.pdf", 3)
     assert con_reverso[5] == original_kind("Formulas.pdf", 0)  # a printed back keeps its own
     assert nombre_tipo(con_reverso[11], ["A.pdf"], True) == "Enunciado, reverso de la página 3"
@@ -334,3 +337,28 @@ def test_carried_choices_come_back_with_undo():
     revision.restore()
     revision.restore_choices(antes)
     assert revision.carried_kinds() and not revision.kind_removed(PageKind.COVER_BACK)
+
+
+def test_the_statement_found_by_look_and_its_blank_back_are_statement_kinds():
+    """Without the originals, the statement's sheets found by look (their
+    fronts, blank_pages.position_kind) are statement kinds, and so are their
+    backs (the blank back of the statement's last sheet): never answer
+    sheets'. Re-scored with a kind changed, the kinds with the same pages
+    keep their scores."""
+    from aurora_exam_splitter.core.blank_pages import SHEET_KINDS, back_kind, position_kind, score_pages
+
+    cortes, total = [0, 8], 16
+    rng = np.random.default_rng(3)
+    paginas = {p: (rng.random((120, 90)) < 0.01).astype(np.uint8) * 200 for p in range(total)}
+    frentes = {2: position_kind(1), 10: position_kind(1)}
+    tipos, puntos = score_pages(cortes, total, lambda p: paginas[p], statement_fronts=frentes)
+    assert tipos[2] == tipos[10] == position_kind(1)
+    assert tipos[3] == tipos[11] == back_kind(position_kind(1))
+    assert tipos[4] in SHEET_KINDS and tipos[5] in SHEET_KINDS
+    contadas = []
+    otra = dict(puntos)
+    otra[1] = 99.0  # a cover back's score that would be kept were it reused
+    tipos2, puntos2 = score_pages(cortes, total, lambda p: contadas.append(p) or paginas[p],
+                                  statement_fronts={2: position_kind(1)}, previous=(tipos, otra))
+    assert tipos2[10] in SHEET_KINDS and puntos2[1] == 99.0  # the cover backs' kind unchanged: kept
+    assert 1 not in contadas and 9 not in contadas

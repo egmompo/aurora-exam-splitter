@@ -87,7 +87,7 @@ in-memory `AppState` (`web/state.py`).
 | models | Continuar on the splits | `main.js` -> `modelos.js` | `GET /api/modelos` | `lecturas_de_modelo` (originals, `read_models` on `lineas_paginas`, choices) | none |
 | models | a model's button (pressing the marked one again confirms it) | `modelos.js` | `POST /api/modelos/elegir` | the same, with the choice | `modelos_elegidos`, `modelos_confirmados` |
 | problems (splitting by problem) | the analysis reads each candidate page's «Problema» box once | `procesando.js` | `POST /api/detectar` | `pipeline._leer_problemas` -> `ProblemReader.read_crops` | `cajas_problema`, `huellas_giradas` |
-| problems | Continuar on the cleaning (or the screen before it) | `main.js` -> `problemas.js` | `GET /api/problemas` | `aplicacion/problemas.abrir` (the cleaning's review built first: its removed pages are left out; an answer sheet's back whose front is removed stands in for it) -> `decidir`: the statement's fronts (`coincidencias`, else `statement_fronts`), each answer sheet's readings (`read_front`, cached per list), `posteriors`, `doubt`, `two_problems`, the choices | none (`cache_problemas`) |
+| problems | Continuar on the cleaning (or the screen before it) | `main.js` -> `problemas.js` | `GET /api/problemas` | `aplicacion/problemas.abrir` (the cleaning's review built first: its removed pages are left out; an answer sheet's back whose front is removed stands in for it) -> `decidir`: the statement's fronts (`coincidencias`, else `pipeline.enunciado_por_aspecto`: by look within each model, the cleaning's too), each answer sheet's readings (`read_front`, cached per list), `posteriors`, `doubt`, `two_problems`, the choices | none (`cache_problemas`) |
 | problems | a sheet's «Asignar a…» box, a pill dragged onto it or its ×, a back's or a statement sheet's own (none: back to its front, or the panel's) / «Confirmar» | `problemas.js` | `POST /api/problemas/elegir` / `POST /api/problemas/confirmar` | the same | `problemas_elegidos` (any page: a front, a back, a statement sheet), `problemas_confirmados` (undoable) |
 | problems | where a statement page kind goes («Enunciado» or a list item: a test) | `problemas.js` | `POST /api/problemas/enunciado` | the same | `destinos_enunciado` (undoable) |
 | problems | «Separar esta página» / «Juntar con su hoja» on a back or statement sheet (magnifier, its card) | `problemas.js` | `POST /api/problemas/separar` | the same | `paginas_separadas` (undoable) |
@@ -145,7 +145,7 @@ What the app does lives in `web/aplicacion/`, one module per screen, with no Fla
 | Module | What it does |
 |---|---|
 | `app.py` | `create_app`: the Flask app, the session's `AppState` (in `app.extensions`), this launch's id, one Blueprint per screen registered, refusals as JSON errors; the `.js` MIME type |
-| `pipeline.py` | the analysis job (`ejecutar_deteccion`: OCR and splits, the names, every page measured; stops at its next page when its upload goes stale) and the builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`) |
+| `pipeline.py` | the analysis job (`ejecutar_deteccion`: OCR and splits, the names, every page measured; stops at its next page when its upload goes stale) and the builders the tests use too (`detector_lectura_nombres`, `lector_de_nombres`, `paginas_en_blanco`, `enunciado_por_aspecto`: the statement's pages by look within each model, for the cleaning and the problems screen) |
 | `informe.py` | the export's report: a row per exam (student, source file and pages, removed pages, model, how the student was assigned -- `SplitPlan.assignment_origin` --, ZIP and file; with splitting by problem, a column per problem holding its pages -- empty: not handed in -- and «Sin revisar») and the students without an exam (`informe`, at export), written as .xlsx when asked (`escribir_xlsx`); no Flask |
 | `exportacion.py` | how the export is laid out: the levels a run can split by (`niveles`), the user's arrangement made valid (`estructura`), each exam's ZIP and path and the file names -- `<ID>-<initials>.pdf`, Moodle's student folder (`carpeta_moodle`, no `_` in the name) -- (`distribuir`), the special cases apart, `00-…` (`casos_especiales`), with each exam split (by problem, or the statement apart) each PDF cut into its parts, its name ending in the part -- `-p3`, `-p3-p4` (joined), `-cuestion`, `-enunciado`, `-respuestas`; a sheet with two in both -- (`Secciones`, used by `distribuir` with the part as a level, «Sección», unused at first; `por_problemas` for the special cases), and the Exportar screen's preview of it (`vista_previa`: tree with the special cases' ZIP last, sizes, Moodle or not, how many ZIPs is usual); the same layout for both; no Flask |
 | `modelos.py` | which model each exam gets: the originals, else the cover's words; the models screen's choices win, a choice other than the one read is amber until confirmed (`lecturas_de_modelo`, `modelos_por_examen`) |
@@ -380,6 +380,7 @@ flowchart LR
   web_aplicacion_problemas --> core_problems
   web_aplicacion_problemas --> web_aplicacion_comun
   web_aplicacion_problemas --> web_exportacion
+  web_aplicacion_problemas --> web_pipeline
   web_aplicacion_problemas --> web_serializers
   web_aplicacion_problemas --> web_state
   web_aplicacion_subir --> core_boundary_detector
@@ -420,6 +421,7 @@ flowchart LR
   web_pipeline --> core_pdf_source
   web_pipeline --> core_problems
   web_pipeline --> core_split_plan
+  web_pipeline --> web_modelos
   web_pipeline --> web_state
   web_rutas_asignacion --> core_name_zone
   web_rutas_asignacion --> web_aplicacion_asignacion

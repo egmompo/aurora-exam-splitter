@@ -404,7 +404,11 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
 
 - **Enunciado**: una tarjeta por página del examen (la portada y cada
   página del enunciado; con los originales, agrupadas por modelo), con
-  **Mantener | Quitar** para todos los exámenes a la vez. Si la mayoría
+  **Mantener | Quitar** para todos los exámenes a la vez. Sin los
+  originales, las hojas del enunciado son las primeras que se parecen en
+  casi todos los exámenes (de cada modelo, si hay varios). El reverso sin
+  imprimir de una hoja del enunciado (el de su última hoja, por ejemplo) es
+  una tarjeta más del enunciado, no una cara de las hojas de respuesta. Si la mayoría
   escribe en una página, se propone mantenerla. En el siguiente grupo del
   mismo examen, las páginas del enunciado empiezan como las dejaste
   («Como en el PDF anterior»); la portada se vuelve a preguntar. Las páginas con algo

@@ -63,7 +63,14 @@ PDF is in). A side list shows this run's steps from here on.
   group; the assignment's table → folders for Moodle's bulk upload.
 - Back from the splits screen with the same files and options (compared by
   name, size and date), "Seguir con la revisión" returns to the review; the
-  analysis isn't repeated. "Analizar" asks first when a review would be lost.
+  analysis isn't repeated. "Analizar" asks first when a review, or some
+  decisions of it, would be lost.
+- What's slow to work out from a page (OCR lines, look, thumbnail, the
+  recogniser's output, darkness, the original it matches) is remembered
+  for these scans, by their content (`PdfSource.recall`): analysed again,
+  the same code runs whole and gives the same as from scratch, reading
+  only what it hasn't yet. With another table, original or option the
+  review's decisions that still hold are put back (`web/conservar.py`).
 - "Quitar los archivos cargados" (after asking: it sits just under
   "Más opciones") empties every box and deletes the uploads
   on the server, with the review and what the session remembered of the
@@ -174,12 +181,6 @@ the next -- and every hidden stretch as an empty card, «··· N páginas sin
 avisos», that opens it.
 
 **Underneath:**
-- What's slow to work out from a page (OCR lines, look, thumbnail, the
-  recogniser's output, darkness, the original it matches) is remembered
-  for these scans, by their content (`PdfSource.recall`): analysed again,
-  the same code runs whole and gives the same as from scratch, reading
-  only what it hasn't yet. With another table, original or option the
-  review's decisions that still hold are put back (`web/conservar.py`).
 - Amber is the **look's second opinion**: a split that doesn't look like a
   cover, a page without one that does, or a doubtful look. Recomputed
   against the median cover of the current splits after every edit (no OCR).

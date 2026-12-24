@@ -523,8 +523,9 @@ student back from the exam holding it, which then turns amber in turn, so
 the chain surfaces link by link. Simulated on the 349-exam test stack (fix every amber or
 red exam until none is left): no exam wrong at the end. (`SplitPlan.set_assignment`)
 
-Editing the splits recomputes the whole proposal (§4.3–4.5); the user's picks of exams whose pages don't change stay fixed, and an exam they take a student from is refilled as above.
-the new exams.
+Editing the splits recomputes the whole proposal (§4.3–4.5); the user's
+picks of exams whose pages don't change stay fixed, and an exam they take
+a student from is refilled as above.
 
 ---
 

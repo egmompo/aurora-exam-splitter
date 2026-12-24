@@ -491,8 +491,8 @@ function contenidoTarjeta(pagina, examen, sinMoodle, mostrada) {
     if (examen.grupo_escrito_distinto) {
       // The group written isn't its student's: the names may still be
       // right (students get their group wrong), so the reason, not a %.
-      textoConIcono(aviso, `Grupo escrito distinto (${examen.grupo_escrito_distinto})`, "alumno");
-      conExplicacion(aviso, "grupo-escrito-distinto");
+      textoConIcono(aviso, `Grupo escrito no concuerda (${examen.grupo_escrito_distinto})`, "alumno");
+      conExplicacion(aviso, "grupo-no-concuerda");
     } else if (examen.por_descarte) {
       // Likely only because everyone else is taken: its percentage would
       // contradict the amber, so the reason instead.

@@ -384,10 +384,10 @@ varios PDF, «Página 52 de examenes102.pdf») y el modelo.
   estudiante, que ya tiene un examen donde su nombre se lee mejor, y Aurora
   le ha dado el más probable de los que quedaban. Suele ser un nombre que
   no se ha podido leer (muy pequeño o muy claro): míralo igual.
-- **Grupo escrito distinto (F)** (ámbar, con la tabla de grupos): en el
-  examen se lee claramente otro grupo que el del estudiante asignado.
-  Puede que se equivocara de grupo, o que el examen sea de otro estudiante
-  de nombre parecido: mira el nombre.
+- **Grupo escrito no concuerda (F)** (ámbar, con la tabla de grupos): en el
+  examen se lee claramente un grupo que no concuerda con el del
+  estudiante asignado. Puede que se equivocara de grupo, o que el examen
+  sea de otro estudiante de nombre parecido: mira el nombre.
 - En **rojo**: **«Sin estudiante»** (ningún estudiante para ese examen:
   elige uno, o irá al ZIP de casos especiales) y **«Sin ID en la tarea»**
   (el estudiante no está en la tabla de la tarea: su examen irá al ZIP de

@@ -445,9 +445,9 @@ export const EXPLICACIONES = {
       "Si es el asignado, pulsa «Confirmar»; si no, elige el estudiante correcto en «Asignar a…».",
     ],
   },
-  "grupo-escrito-distinto": {
-    titulo: "Grupo escrito distinto",
-    que: "En las páginas de este examen se lee claramente otro grupo (la letra entre paréntesis), no el del estudiante asignado según la tabla de grupos. Puede que el estudiante se equivocara de grupo, pero también que el examen sea de otro estudiante con un nombre parecido.",
+  "grupo-no-concuerda": {
+    titulo: "Grupo escrito no concuerda",
+    que: "El grupo que se lee claramente en las páginas de este examen (la letra entre paréntesis) no concuerda con el del estudiante asignado según la tabla de grupos. Puede que el estudiante se equivocara de grupo, pero también que el examen sea de otro estudiante con un nombre parecido.",
     hacer: [
       "Mira el nombre escrito en el examen.",
       "Si es el asignado, pulsa «Confirmar»; si no, elige el estudiante correcto en «Asignar a…».",

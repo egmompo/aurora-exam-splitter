@@ -20,6 +20,7 @@ Pure numpy/OpenCV on darkness arrays: rendering them is PdfSource's job
 (PdfSource.darkness), so this module needs no PDF.
 """
 
+from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -480,7 +481,7 @@ class BlankPages:
     """Which pages to leave out, for one set of splits: the measured scores,
     the options the user enabled, and the user's choices on the review
     screen. A new set of splits needs a new BlankPages (kinds and templates
-    change), so the choices go -- like manual student picks."""
+    change), which takes over the choices that still hold (keep_choices)."""
 
     def __init__(self, boundaries: list[int], total_pages: int, scores: dict[int, float], *,
                  statement: bool, sheets: bool, kinds: dict[int, str] | None = None,
@@ -614,6 +615,26 @@ class BlankPages:
             if k in previous:
                 self._kind_choices[k] = bool(previous[k])
                 self._carried.add(k)
+
+    def _exam_of(self, page: int) -> tuple[int, int] | None:
+        """The [first, last) pages of the exam `page` is in."""
+        k = bisect_right(self.boundaries, page)
+        return (self.boundaries[k - 1], [*self.boundaries, self.total_pages][k]) if k else None
+
+    def keep_choices(self, previous: "BlankPages") -> None:
+        """The user's choices on the review this one replaces (the splits or
+        a model changed) that still hold: a page's, when its exam has the
+        same pages and it's still the same kind of page, blank or doubtful;
+        a whole kind's, when the kind is still there (it was never one
+        exam's); the covers'."""
+        ofrecibles = (MarkClass.BLANK, MarkClass.DOUBTFUL)
+        self._choices = {p: v for p, v in previous._choices.items()
+                         if self._exam_of(p) == previous._exam_of(p) and self._kinds.get(p) == previous._kinds.get(p)
+                         and self._classes.get(p) in ofrecibles}
+        presentes = set(self.statement_kinds())
+        self._kind_choices = {k: v for k, v in previous._kind_choices.items() if k in presentes}
+        self._carried = previous._carried & presentes
+        self._covers_removed = previous._covers_removed
 
     def carried_kinds(self) -> bool:
         """Whether some statement choice came from the previous PDF."""

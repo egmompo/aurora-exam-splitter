@@ -158,7 +158,7 @@ def test_snapshot_restores_assignments_doubts_and_splits():
     plan.restore(copia)
     assert plan.boundaries == [0, 4, 8] and plan.is_doubtful(4)
     assert {a.start_page: a.student.id_alumno for a in plan.assignments()} == {0: "a", 4: "b", 8: "c"}
-    assert not plan.has_manual_assignments()
+    assert plan.decided_pages() == []
 
 
 def test_set_assignment_unknown_student_raises():
@@ -202,14 +202,36 @@ def test_remove_split_in_the_middle_proposes_again_from_scratch():
     assert assignments == {0: "1", 4: "2", 8: "3"}
 
 
-def test_split_edits_discard_manual_reassignments():
+def test_a_split_edit_keeps_the_picks_of_the_exams_it_doesnt_change():
     plan = make_plan([0, 4, 8])
     plan.set_assignment(8, "1")
 
-    plan.add_split(2)  # boundaries now [0, 2, 4, 8] -- proposed again from scratch (the stand-in: in order)
+    plan.add_split(2)  # splits the exam at 0; the one at 8 has the same pages
     assignments = {a.start_page: a.student.id_alumno for a in plan.assignments()}
-    assert assignments == {0: "1", 2: "2", 4: "3"}
-    assert 8 not in assignments  # 4 splits, 3 students
+    # The stand-in proposes in order (0: "1"): "1" stays where the user put it.
+    assert assignments == {2: "2", 4: "3", 8: "1"}
+    assert plan.decided_pages() == [8] and not plan.is_doubtful(8)
+
+
+def test_a_split_edit_drops_the_picks_of_the_exams_it_changes():
+    plan = make_plan([0, 4, 8])
+    plan.set_assignment(8, "1")
+    plan.add_split(10)  # the exam at 8 is shorter now: proposed again
+    assert plan.decided_pages() == []
+    assert {a.start_page: a.student.id_alumno for a in plan.assignments()} == {0: "1", 4: "2", 8: "3"}
+
+    plan.set_assignment(8, "1")
+    plan.remove_split(4)  # the exam before a removed split grows; 8 stays
+    assert plan.decided_pages() == [8] and plan.boundaries == [0, 8, 10]
+
+
+def test_an_exam_left_without_a_student_on_purpose_stays_so():
+    plan = make_plan([0, 4, 8])
+    plan.set_assignment(8, None)
+    plan.add_split(2)
+    assert 8 not in {a.start_page for a in plan.assignments()}
+    # proposed without a student too now (4 splits, 3 students): no work to lose
+    assert plan.holds_decision(8) and plan.decided_pages() == []
 
 
 def test_noop_split_edits_keep_manual_reassignments():
@@ -287,15 +309,15 @@ def test_stats_does_not_flag_ordinary_length_variation():
     assert all(not s.is_outlier for s in stats)
 
 
-def test_has_manual_assignments():
+def test_decided_pages():
     plan = make_plan([0, 4, 8])
-    assert not plan.has_manual_assignments()
+    assert plan.decided_pages() == []
 
     plan.set_assignment(0, "3")
-    assert plan.has_manual_assignments()
+    assert plan.decided_pages() == [0]
 
     plan.add_split(2)  # a split edit proposes again
-    assert not plan.has_manual_assignments()
+    assert plan.decided_pages() == []
 
 
 def test_reassigning_back_to_the_proposal_is_not_manual():
@@ -303,7 +325,7 @@ def test_reassigning_back_to_the_proposal_is_not_manual():
     plan.set_assignment(0, "3")
     plan.set_assignment(0, "1")
     plan.set_assignment(8, "3")  # every split back to its proposed student
-    assert not plan.has_manual_assignments()
+    assert plan.decided_pages() == []
 
 
 # ---------------------------------------------------------------------------
@@ -355,14 +377,14 @@ def test_reading_names_starts_from_the_proposal_with_its_doubtful_picks():
     plan, _ = _plan_leyendo({0: "c", 4: "a", 8: "b"}, dudosas={8})
     assert [(a.start_page, a.student.id_alumno) for a in plan.assignments()] == [(0, "c"), (4, "a"), (8, "b")]
     assert plan.is_doubtful(8) and not plan.is_doubtful(0)
-    assert not plan.has_manual_assignments()
+    assert plan.decided_pages() == []
 
 
 def test_reading_names_confirming_clears_doubtful_and_counts_as_manual():
     plan, _ = _plan_leyendo({0: "c", 4: "a", 8: "b"}, dudosas={8})
     plan.set_assignment(8, "b")  # "confirm this one": same student
     assert not plan.is_doubtful(8)
-    assert plan.has_manual_assignments()  # a split edit would lose that confirmation
+    assert plan.decided_pages() == [8]  # a split edit there would lose that confirmation
 
 
 def test_reading_names_steal_refills_the_robbed_exam_with_a_free_student_marked_doubtful():
@@ -380,8 +402,9 @@ def test_reading_names_split_edit_proposes_again_for_the_new_splits():
     plan.set_assignment(0, "b")
     plan.add_split(6)
     assert proponente.llamadas == 2
-    assert {a.start_page: a.student.id_alumno for a in plan.assignments()} == {0: "c", 4: "a", 6: "d", 8: "b"}
-    assert not plan.has_manual_assignments()
+    # The user's pick stays; the exam it takes "b" from gets its best free one, to confirm.
+    assert {a.start_page: a.student.id_alumno for a in plan.assignments()} == {0: "b", 4: "a", 6: "d", 8: "c"}
+    assert plan.decided_pages() == [0] and plan.is_doubtful(8) and not plan.is_doubtful(0)
 
 
 def test_reading_names_lists_the_moodle_students_without_an_exam():

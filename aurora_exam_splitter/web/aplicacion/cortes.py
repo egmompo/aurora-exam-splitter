@@ -79,8 +79,9 @@ def _editar_corte(state: AppState, pagina: object, editar: Callable[[SplitPlan, 
     anterior = state.decisiones.ver(Tipo.CORTE, p)
     propuesto = anterior.propuesto if anterior is not None else p in cortes  # untouched until now: Aurora's
     state.decisiones.decidir(Tipo.CORTE, p, p in actual.boundaries, propuesto)
-    if actual.boundaries != cortes:  # the students proposed again (SplitPlan)
-        state.decisiones.anular(Tipo.ESTUDIANTE, CAMBIO_DE_CORTES)
+    if actual.boundaries != cortes:  # the students proposed again where the exam changed (SplitPlan)
+        state.decisiones.anular(Tipo.ESTUDIANTE, CAMBIO_DE_CORTES, [
+            e for e in state.decisiones.valores(Tipo.ESTUDIANTE) if not actual.holds_decision(e)])
     return {"plan": respuesta_plan(state), "aspecto_portada": aspecto(state),
             "deshacer": guardar_deshacer(state, antes)}
 

@@ -9,7 +9,7 @@ import pytest
 from aurora_exam_splitter.core.blank_pages import BlankPages
 from aurora_exam_splitter.core.roster import Student
 from aurora_exam_splitter.core.split_plan import NoReading, Proposal, SplitPlan
-from aurora_exam_splitter.web.aplicacion import asignacion, cortes, deshacer, limpieza
+from aurora_exam_splitter.web.aplicacion import asignacion, comun, cortes, deshacer, limpieza
 from aurora_exam_splitter.web.aplicacion.comun import CAMBIO_DE_CORTES
 from aurora_exam_splitter.web.informe import cambios
 from aurora_exam_splitter.web.registro import Registro, Tipo
@@ -64,15 +64,16 @@ def test_quitar_un_estudiante_anula_lo_elegido_en_el_otro_examen(state):
     assert "anulada al darle ese estudiante a otro examen: Niels Bohr" in _cambios(state, 0, 4)
 
 
-def test_un_corte_anula_los_estudiantes_y_deshacer_los_devuelve(state):
-    asignacion.reasignar(state, 0, "2")
-    numero = cortes.anadir_corte(state, 6)["deshacer"]
-    assert state.decisiones.valores(Tipo.ESTUDIANTE) == {}
-    assert state.decisiones.anuladas[0].motivo == CAMBIO_DE_CORTES
+def test_un_corte_anula_solo_los_estudiantes_de_los_examenes_que_cambian(state):
+    asignacion.reasignar(state, 0, "3")
+    asignacion.reasignar(state, 4, "1")
+    numero = cortes.anadir_corte(state, 6)["deshacer"]  # inside the exam at 4
+    assert state.decisiones.valores(Tipo.ESTUDIANTE) == {0: "3"}
+    assert [(d.clave, d.motivo) for d in state.decisiones.anuladas] == [(4, CAMBIO_DE_CORTES)]
     assert _cambios(state, 6, 8) == "Corte añadido a mano"
-    assert _cambios(state, 0, 4) == "Elección anulada al cambiar los cortes: Niels Bohr"
+    assert _cambios(state, 4, 6) == "Elección anulada al cambiar los cortes: Marie Curie"
     deshacer.deshacer(state, numero)
-    assert state.decisiones.valores(Tipo.ESTUDIANTE) == {0: "2"} and state.decisiones.anuladas == []
+    assert state.decisiones.valores(Tipo.ESTUDIANTE) == {0: "3", 4: "1"} and state.decisiones.anuladas == []
     assert state.decisiones.ver(Tipo.CORTE, 6) is None
 
 
@@ -86,9 +87,8 @@ def test_un_corte_puesto_y_quitado_no_es_un_cambio(state):
 
 def test_la_limpieza_se_apunta_y_volver_a_la_propuesta_la_borra(state, monkeypatch):
     revision = BlankPages([0, 4, 8], TOTAL, {2: 0.0, 3: 0.0, 6: 0.0}, statement=False, sheets=True)
-    for modulo in (limpieza,):
-        monkeypatch.setattr(modulo, "con_revision", lambda s: revision)
-        monkeypatch.setattr(modulo, "respuesta_paginas_blanco", lambda s, n=None: {"deshacer": n})
+    monkeypatch.setattr(limpieza, "con_revision", lambda s: revision)
+    monkeypatch.setattr(limpieza, "respuesta_paginas_blanco", lambda s, n=None: {"deshacer": n})
     state.paginas_blanco = revision
     assert {2, 3, 6} <= revision.removed_pages()  # blank: proposed for removal
     limpieza.marcar_paginas(state, [2, 3], False)
@@ -97,3 +97,25 @@ def test_la_limpieza_se_apunta_y_volver_a_la_propuesta_la_borra(state, monkeypat
     assert _cambios(state, 0, 4) == "Páginas mantenidas a mano: 3–4" and _cambios(state, 4, 8) == ""
     limpieza.propuesta(state)
     assert state.decisiones.valores(Tipo.PAGINA) == {}
+
+
+def test_un_corte_conserva_la_limpieza_de_los_examenes_que_no_cambian(state, monkeypatch):
+    puntos = {2: 0.0, 3: 0.0, 6: 0.0, 7: 0.0}
+
+    def nueva(s, boundaries, **_):
+        return BlankPages(boundaries, TOTAL, puntos, statement=False, sheets=True)
+
+    monkeypatch.setattr(comun, "paginas_en_blanco", nueva)
+    monkeypatch.setattr(comun, "orientar", lambda s: None)
+    state.quitar_hojas, state.oscuridades = True, {0: b""}
+    state.paginas_blanco = nueva(state, [0, 4, 8])
+    for p in (2, 6):
+        state.paginas_blanco.set_page(p, False)
+        state.decisiones.decidir(Tipo.PAGINA, p, False, True)
+    cortes.anadir_corte(state, 10)  # another exam: both stay
+    assert comun.revision_paginas_blanco(state).choices()[0] == {2: False, 6: False}
+    cortes.quitar_corte(state, 4)  # 0-4 and 4-8 become one: both exams changed
+    assert comun.revision_paginas_blanco(state).choices()[0] == {}
+    assert state.decisiones.valores(Tipo.PAGINA) == {}
+    assert _cambios(state, 0, 8) == ("Corte quitado a mano: página 5; "
+                                     "Limpieza elegida a mano, anulada al cambiar los cortes: 3, 7")

@@ -392,15 +392,22 @@ async function confirmarCorte(pagina) {
   }
 }
 
+// The exams (first pages) whose pages change with that split added or
+// removed: the one it's in or starts, and with it removed the one before.
+function examenesQueCambian(pagina, estaActiva) {
+  const anterior = estado.plan.boundaries.filter((p) => p < pagina).at(-1);
+  return [anterior, estaActiva ? pagina : undefined].filter((p) => p !== undefined);
+}
+
 async function alternarSplit(pagina, estaActiva) {
-  // Any split edit re-runs the proposal from the names read on the
-  // backend, discarding manual picks and confirmations made in paso 4 --
-  // warn first.
+  // A split edit proposes the students again on the backend, keeping the
+  // user's own picks of the exams it doesn't change: warn when one it
+  // changes has a pick.
   if (
-    estado.plan.asignaciones_manuales &&
+    examenesQueCambian(pagina, estaActiva).some((p) => estado.plan.asignaciones_manuales.includes(p)) &&
     !(await preguntar(
-      "Has cambiado o confirmado estudiantes a mano. Si modificas los cortes, se perderán esos cambios " +
-        "y los estudiantes se volverán a asignar según los nombres leídos.",
+      "Has cambiado o confirmado a mano el estudiante de un examen que cambia con este corte. Se perderá, " +
+        "y Aurora volverá a proponerlo según los nombres leídos.",
       "Cambiar los cortes",
     ))
   ) {

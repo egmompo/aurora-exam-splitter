@@ -110,7 +110,8 @@ def serialize_plan(plan: SplitPlan, modelos: dict[int, str | None] | None = None
         "alumnos": alumnos,
         # Split edits reset assignments to a new proposal (see SplitPlan);
         # the split-review screen uses this to confirm before discarding them.
-        "asignaciones_manuales": plan.has_manual_assignments(),
+        # The exams whose student the user chose or confirmed, by first page.
+        "asignaciones_manuales": plan.decided_pages(),
         "avisos": {
             "sin_id_moodle": warnings.sin_id_moodle if salida == "moodle" else [],
             "sin_examen": warnings.sin_examen,

@@ -144,7 +144,7 @@ def aspecto_tras_editar(state: AppState) -> None:
 
 def revision_paginas_blanco(state: AppState) -> BlankPages | None:
     """The blank-pages review for the CURRENT splits and models: re-scored
-    (and the user's choices dropped) if they changed since it was built --
+    (keeping the user's choices that still hold) if they changed since it was built --
     the splits, or, without the originals, the statement's pages found by
     look within each model (a model changed: only the kinds that changed
     are re-scored). First, with or without a cleaning, the pages turned the
@@ -158,19 +158,25 @@ def revision_paginas_blanco(state: AppState) -> BlankPages | None:
         cortes = state.plan.boundaries
         actual = state.paginas_blanco
         if actual is None or actual.boundaries != cortes:
-            state.paginas_blanco = paginas_en_blanco(state, cortes)
-            _anular_limpieza(state, CAMBIO_DE_CORTES)
+            _nueva_limpieza(state, paginas_en_blanco(state, cortes), CAMBIO_DE_CORTES)
         elif not state.coincidencias:
             frentes = enunciado_por_aspecto(state, cortes)
             if frentes != actual.statement_fronts:
-                state.paginas_blanco = paginas_en_blanco(state, cortes, frentes_enunciado=frentes, anterior=actual)
-                _anular_limpieza(state, CAMBIO_DE_MODELOS)
+                _nueva_limpieza(state, paginas_en_blanco(state, cortes, frentes_enunciado=frentes, anterior=actual),
+                                CAMBIO_DE_MODELOS)
         return state.paginas_blanco
 
 
-def _anular_limpieza(state: AppState, motivo: str) -> None:
-    for tipo in (Tipo.PAGINA, Tipo.CLASE):
-        state.decisiones.anular(tipo, motivo)
+def _nueva_limpieza(state: AppState, revision: BlankPages, motivo: str) -> None:
+    """A review for other splits or models in place of the current one: the
+    choices that still hold kept (BlankPages.keep_choices), the others
+    marked as overridden in the record."""
+    if state.paginas_blanco is not None:
+        revision.keep_choices(state.paginas_blanco)
+    state.paginas_blanco = revision
+    paginas, clases = revision.choices()
+    for tipo, siguen in ((Tipo.PAGINA, set(paginas)), (Tipo.CLASE, set(clases))):
+        state.decisiones.anular(tipo, motivo, state.decisiones.valores(tipo).keys() - siguen)
 
 
 def con_revision(state: AppState) -> BlankPages:

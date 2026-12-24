@@ -325,6 +325,10 @@ con el número de páginas del examen debajo.
 - Si una tarjeta en ámbar está bien así, pulsa su **«Confirmar»**: deja de
   estar en ámbar sin tocar los cortes (también se puede deshacer).
 - En **rojo**: más cortes que estudiantes.
+- Si vuelves aquí después de revisar estudiantes o la limpieza, lo que
+  elegiste se conserva en los exámenes que no cambian de páginas; en los
+  que cambian, Aurora vuelve a proponer (y pregunta antes, si elegiste
+  su estudiante).
 - Cada página donde empieza un examen lleva la etiqueta azul **«Corte»**,
   abajo a la izquierda, aunque la tarjeta esté en ámbar. Al pulsar una
   página, su aviso de aspecto desaparece: ya lo has decidido tú. Si pones

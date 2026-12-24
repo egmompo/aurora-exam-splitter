@@ -274,7 +274,9 @@ with each exam split, section: the statement, each problem's file or the
 answers, unused at first) as chips in folder order, some left in «Sin usar», a «›» switched on for
 one ZIP per combination of the levels on its left -- and presses "Generar y
 descargar ZIP". Afterwards, "Descargar el informe de lo exportado (.xlsx)"
-gives the report, as a separate download.
+gives the report, as a separate download; its «Cambios en la revisión»
+says, exam by exam, what the user changed of Aurora's proposal (from the
+record of decisions, `web/registro.py`).
 
 **Underneath:**
 - The tree and the notices before generating come from the server, from

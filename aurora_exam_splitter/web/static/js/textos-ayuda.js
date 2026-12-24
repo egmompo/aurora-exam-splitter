@@ -282,7 +282,7 @@ export const AYUDA = {
     elementos: [
       { muestra: "examen", texto: "Cómo se organiza la descarga: arrastra las fichas para cambiar el orden de las carpetas, o déjalas en «Sin usar»; un › encendido hace un ZIP por cada cosa a su izquierda. Al separar cada examen, «Sección» primera y con su › da un ZIP por sección: uno para cada persona que corrige", resaltar: "#editor-niveles", mostrarSi: "#editor-niveles" },
       { muestra: "pagina", texto: "Así quedará: los ZIP y sus carpetas, con el primer examen abierto como ejemplo", resaltar: "#arbol-descarga" },
-      { muestra: "pagina", texto: "El informe de lo exportado: una hoja de cálculo con cada examen (estudiante, páginas de origen y quitadas, modelo, cómo se asignó, en qué ZIP está) y los estudiantes sin examen", resaltar: "#btn-informe" },
+      { muestra: "pagina", texto: "El informe de lo exportado: una hoja de cálculo con cada examen (estudiante, páginas de origen y quitadas, modelo, cómo se asignó, qué cambiaste en la revisión, en qué ZIP está) y los estudiantes sin examen", resaltar: "#btn-informe" },
       { muestra: "idMoodle", texto: "¿Cómo subir los ZIP a Moodle? Cada uno, en la tarea de la que descargaste la tabla", mostrarSi: "#fila-guia-subir", guia: "subir-zip" },
       { muestra: "anterior", texto: "Volver a la pantalla principal: para el siguiente grupo del mismo examen; conserva la tabla de grupos, los originales, lo elegido del enunciado y la organización de la descarga", resaltar: "#btn-pantalla-principal" },
     ],

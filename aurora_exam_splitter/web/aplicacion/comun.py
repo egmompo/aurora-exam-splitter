@@ -14,12 +14,17 @@ from ...core.pdf_source import PdfSource
 from ...core.split_plan import SplitPlan
 from ..modelos import modelos, modelos_por_examen, nombres_de_originales
 from ..pipeline import enunciado_por_aspecto, orientar, paginas_en_blanco
+from ..registro import Tipo
 from ..serializers import serialize_blank_pages, serialize_plan
 from ..state import AppState
 
 CARPETA_SALIDA_NOMBRE = "carpetas_para_moodle"
 CARPETA_CASOS_ESPECIALES_NOMBRE = "casos_especiales"
 NOMBRE_INFORME = "aurora_informe.xlsx"  # the export's report (web/informe.py)
+# Why a later step's decisions no longer hold (web/registro.py), as the
+# report says it.
+CAMBIO_DE_CORTES = "al cambiar los cortes"
+CAMBIO_DE_MODELOS = "al cambiar los modelos"
 MAXIMO_DESHACER = 200  # review changes kept for undo
 
 
@@ -104,8 +109,8 @@ def respuesta_plan(state: AppState) -> dict:
     modelos_examen = modelos_por_examen(state, plan.boundaries)
     return {
         **serialize_plan(plan, modelos_examen, con_grupos=state.con_grupos, salida=state.salida),
-        "cortes_revisados": sorted(state.cortes_revisados),
-        "cortes_confirmados": sorted(state.cortes_confirmados),
+        "cortes_revisados": sorted(state.decisiones.valores(Tipo.CORTE)),
+        "cortes_confirmados": sorted(state.decisiones.valores(Tipo.CORTE_CONFIRMADO)),
     }
 
 
@@ -154,11 +159,18 @@ def revision_paginas_blanco(state: AppState) -> BlankPages | None:
         actual = state.paginas_blanco
         if actual is None or actual.boundaries != cortes:
             state.paginas_blanco = paginas_en_blanco(state, cortes)
+            _anular_limpieza(state, CAMBIO_DE_CORTES)
         elif not state.coincidencias:
             frentes = enunciado_por_aspecto(state, cortes)
             if frentes != actual.statement_fronts:
                 state.paginas_blanco = paginas_en_blanco(state, cortes, frentes_enunciado=frentes, anterior=actual)
+                _anular_limpieza(state, CAMBIO_DE_MODELOS)
         return state.paginas_blanco
+
+
+def _anular_limpieza(state: AppState, motivo: str) -> None:
+    for tipo in (Tipo.PAGINA, Tipo.CLASE):
+        state.decisiones.anular(tipo, motivo)
 
 
 def con_revision(state: AppState) -> BlankPages:

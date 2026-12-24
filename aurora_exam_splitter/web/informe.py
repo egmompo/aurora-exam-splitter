@@ -11,6 +11,7 @@ from pathlib import Path
 
 from ..core.roster import Student
 from ..core.split_plan import SplitPlan
+from .registro import Decision, Registro, Tipo
 
 # How an exam's student came to be (SplitPlan.assignment_origin), as the
 # report says it.
@@ -26,7 +27,8 @@ ASIGNACION = {
 # screens say it.
 PARTICIPANTE = "ID en la tarea"
 COLUMNAS_EXAMENES = ["Nº", "Estudiante", "ID", PARTICIPANTE, "Grupo", "Origen", "Páginas en el PDF",
-                     "Páginas quitadas del PDF", "Modelo", "Asignación", "ZIP", "Archivo en el ZIP"]
+                     "Páginas quitadas del PDF", "Modelo", "Asignación",
+                     "Cambios en la revisión", "ZIP", "Archivo en el ZIP"]
 COLUMNAS_SIN_EXAMEN = ["Estudiante", "ID", PARTICIPANTE, "Grupo"]
 
 
@@ -96,10 +98,69 @@ def columna_problema(item: str) -> str:
     return f"Problema {item}" if item.isdigit() else item
 
 
+def _problemas(valor: tuple[str, ...] | list[str] | None) -> str:
+    return " y ".join(columna_problema(x) for x in valor or []) or "sin problema"
+
+
+def cambios(inicio: int, fin: int, plan: SplitPlan, decisiones: Registro, escaneos: list[tuple[str, int]],
+            paginas: dict[int, list[str]] | None = None) -> str:
+    """What the user changed of Aurora's proposal in the exam [inicio, fin),
+    as one text: its splits, model, student, the cleaning's pages, its
+    sheets' problems (`paginas`: each page's as exported); and the changes
+    overridden by an earlier step's (web/registro.py). Confirming what was
+    proposed isn't a change («Asignación» says it for the student)."""
+    nombres = {s.id_alumno: s.nombre for s in plan.roster}
+
+    def suyas(ds: list[Decision]) -> list[Decision]:
+        return sorted((d for d in ds if isinstance(d.clave, int) and inicio <= d.clave < fin and d.cambia),
+                      key=lambda d: d.clave)
+
+    def lista(ds: list[Decision]) -> str:
+        return _quitadas([d.clave for d in ds if isinstance(d.clave, int)], escaneos)
+
+    def estudiante(id_alumno: str | None) -> str:
+        return nombres.get(id_alumno, id_alumno) if id_alumno else "sin estudiante"
+
+    textos = []
+    cortes = suyas(decisiones.decisiones(Tipo.CORTE))
+    if any(d.valor for d in cortes if d.clave == inicio):
+        textos.append("Corte añadido a mano")
+    if quitados := [d for d in cortes if not d.valor]:
+        textos.append(f"Corte quitado a mano: página {lista(quitados)}")
+    modelo = decisiones.ver(Tipo.MODELO, inicio)
+    if modelo is not None and modelo.cambia:
+        textos.append(f"Modelo: Aurora leyó {modelo.propuesto or 'ninguno'}, cambiado a "
+                      f"{modelo.valor or 'sin modelo'}")
+    alumno = decisiones.ver(Tipo.ESTUDIANTE, inicio)
+    if alumno is not None and alumno.cambia:
+        textos.append(f"Estudiante: Aurora propuso {estudiante(alumno.propuesto)}, cambiado a "
+                      f"{estudiante(alumno.valor)}")
+    limpieza = suyas(decisiones.decisiones(Tipo.PAGINA))
+    for quitar, que in ((True, "Páginas quitadas a mano"), (False, "Páginas mantenidas a mano")):
+        if ds := [d for d in limpieza if d.valor == quitar]:
+            textos.append(f"{que}: {lista(ds)}")
+    for d in suyas(decisiones.decisiones(Tipo.PROBLEMA)):
+        exportada = (paginas or {}).get(int(d.clave))  # None: removed by the cleaning
+        if exportada is not None and tuple(exportada) == d.valor:
+            textos.append(f"Página {lista([d])}: Aurora propuso {_problemas(d.propuesto)}, "
+                          f"cambiado a {_problemas(d.valor)}")
+    anuladas = suyas(decisiones.anuladas)
+    ahora = {a.start_page: a.student.id_alumno for a in plan.assignments()}.get(inicio)
+    for d in anuladas:
+        if d.tipo == Tipo.ESTUDIANTE and d.valor != ahora:
+            textos.append(f"Elección anulada {d.motivo}: {estudiante(d.valor)}")
+    de_pagina = [d for d in anuladas if d.tipo == Tipo.PAGINA and decisiones.ver(Tipo.PAGINA, d.clave) is None]
+    for motivo in dict.fromkeys(d.motivo for d in de_pagina):
+        textos.append(f"Limpieza elegida a mano, anulada {motivo}: "
+                      f"{lista(list({d.clave: d for d in de_pagina if d.motivo == motivo}.values()))}")
+    return "; ".join(dict.fromkeys(textos))
+
+
 def informe(plan: SplitPlan, escaneos: list[tuple[str, int]], quitadas: set[int],
             modelos: dict[int, str | None], destinos: dict[int, tuple[str, str]], *, con_nombres: bool,
             problemas: tuple[list[str], dict[int, dict[str, list[int]]], dict[int, list[str]]] | None = None,
-            titulos: dict[str, str] | None = None) -> Informe:
+            titulos: dict[str, str] | None = None, decisiones: Registro | None = None,
+            paginas_problema: dict[int, list[str]] | None = None) -> Informe:
     """The report: `escaneos` the scanned files and where each starts
     (AppState.escaneos), `quitadas` the pages left out, `modelos` each
     exam's model by start page, `destinos` each exam's (ZIP, file in it) by
@@ -109,7 +170,9 @@ def informe(plan: SplitPlan, escaneos: list[tuple[str, int]], quitadas: set[int]
     each exam's problems exported still amber): still a row per exam -- a
     mark sheet's shape --, a column per problem holding its pages (empty:
     not handed in) and «Sin revisar»; problems joined in one file, one
-    column for the file, titled by `titulos` (by its first problem)."""
+    column for the file, titled by `titulos` (by its first problem). `decisiones`: the review's
+    record, for what the user changed (`cambios`; with `paginas_problema`,
+    each page's problems as exported)."""
     escaneos = escaneos or [("", 0)]
     alumno_de = {a.start_page: a.student for a in plan.assignments()}
     fines = [*plan.boundaries[1:], plan.total_pages]
@@ -127,7 +190,9 @@ def informe(plan: SplitPlan, escaneos: list[tuple[str, int]], quitadas: set[int]
                 columna_problema(x) for x in sin_revisar.get(inicio, []))))
         filas.append([numero, *_estudiante(alumno_de.get(inicio)), _origen(inicio, fin, escaneos),
                       fin - inicio - len(suyas), _quitadas(suyas, escaneos), modelos.get(inicio) or "",
-                      ASIGNACION.get(origen, "") if origen else "", *columnas_problemas, zip_, archivo])
+                      ASIGNACION.get(origen, "") if origen else "",
+                      cambios(inicio, fin, plan, decisiones or Registro(), escaneos, paginas_problema),
+                      *columnas_problemas, zip_, archivo])
     asignados = {s.id_alumno for s in alumno_de.values()}
     sin_examen = [_estudiante(s) for s in plan.roster if s.id_alumno not in asignados] if con_nombres else None
     columnas = list(COLUMNAS_EXAMENES)

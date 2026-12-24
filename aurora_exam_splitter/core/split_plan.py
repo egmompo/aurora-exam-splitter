@@ -198,6 +198,14 @@ class SplitPlan:
         (add_split/remove_split) would discard. Lets the UI warn first."""
         return self._assignments != self._default or self._doubtful != self._default_doubtful
 
+    def proposed(self, page_index: int) -> str | None:
+        """The student the proposal gave this exam, whatever was chosen since."""
+        return self._default.get(page_index)
+
+    def page_of(self, id_alumno: str | None) -> int | None:
+        """The exam that student holds now, if any."""
+        return next((p for p, a in self._assignments.items() if a == id_alumno), None) if id_alumno else None
+
     def is_doubtful(self, page_index: int) -> bool:
         """A proposed pick (name reading) the user hasn't confirmed or changed yet."""
         return page_index in self._doubtful

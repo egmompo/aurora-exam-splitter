@@ -10,6 +10,7 @@ from pathlib import Path
 
 from ..core.model_words import OTHER, ModelReading, orden_modelo, read_models
 from ..core.originals import exam_models, model_files
+from .registro import Tipo
 from .state import AppState
 
 
@@ -100,13 +101,14 @@ def lecturas_de_modelo(state: AppState, boundaries: list[int]) -> tuple[list[str
     nombres = sorted(nombres, key=orden_modelo)
     resultado = {}
     for p in boundaries:
-        elegido = p in state.modelos_elegidos
+        decision = state.decisiones.ver(Tipo.MODELO, p)
+        elegido = decision is not None
         # A model chosen other than the one read (a misclick shows): amber
         # until pressed again.
-        distinto = (elegido and leido.get(p) is not None and state.modelos_elegidos[p] != leido.get(p)
-                    and p not in state.modelos_confirmados)
+        distinto = (decision is not None and leido.get(p) is not None and decision.valor != leido.get(p)
+                    and not decision.confirmada)
         resultado[p] = ModeloExamen(
-            modelo=state.modelos_elegidos[p] if elegido else leido.get(p),
+            modelo=decision.valor if decision is not None else leido.get(p),
             leido=leido.get(p),
             dudoso=distinto or (not elegido and (leido.get(p) is None or p in discrepa)),
             elegido=elegido,

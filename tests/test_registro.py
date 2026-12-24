@@ -1,0 +1,99 @@
+"""The record of the review's decisions (web/registro.py): what each screen
+writes in it, what an earlier step's change overrides, undo, and what the
+export's report says of it -- tested without Flask or OCR."""
+
+import copy
+
+import pytest
+
+from aurora_exam_splitter.core.blank_pages import BlankPages
+from aurora_exam_splitter.core.roster import Student
+from aurora_exam_splitter.core.split_plan import NoReading, Proposal, SplitPlan
+from aurora_exam_splitter.web.aplicacion import asignacion, cortes, deshacer, limpieza
+from aurora_exam_splitter.web.aplicacion.comun import CAMBIO_DE_CORTES
+from aurora_exam_splitter.web.informe import cambios
+from aurora_exam_splitter.web.registro import Registro, Tipo
+from aurora_exam_splitter.web.state import AppState
+
+ALUMNOS = [Student("1", "Marie Curie"), Student("2", "Niels Bohr"), Student("3", "Enrico Fermi")]
+TOTAL = 12
+
+
+class _EnOrden(NoReading):
+    """Stand-in proposer: the students in order."""
+
+    def propose(self, boundaries, total_pages):
+        ids = [s.id_alumno for s in ALUMNOS]
+        return Proposal(assignments={p: ids[i] if i < len(ids) else None for i, p in enumerate(boundaries)})
+
+
+@pytest.fixture
+def state():
+    s = AppState()
+    s.plan = SplitPlan(total_pages=TOTAL, boundaries=[0, 4, 8], roster=ALUMNOS, proposer=_EnOrden())
+    yield s
+    s.cleanup()
+
+
+def _cambios(state, inicio, fin):
+    return cambios(inicio, fin, state.plan, state.decisiones, [("a.pdf", 0)])
+
+
+def test_copiar_no_comparte_nada():
+    r = Registro()
+    r.decidir(Tipo.MODELO, 0, "B", "A")
+    copia = copy.copy(r)
+    r.anular(Tipo.MODELO, "motivo")
+    assert copia.valores(Tipo.MODELO) == {0: "B"} and copia.anuladas == []
+    assert r.valores(Tipo.MODELO) == {} and r.anuladas[0].motivo == "motivo"
+
+
+def test_un_estudiante_elegido_se_apunta_con_la_propuesta(state):
+    asignacion.reasignar(state, 0, "2")
+    d = state.decisiones.ver(Tipo.ESTUDIANTE, 0)
+    assert (d.valor, d.propuesto, d.cambia) == ("2", "1", True)
+    assert _cambios(state, 0, 4) == "Estudiante: Aurora propuso Marie Curie, cambiado a Niels Bohr"
+    asignacion.reasignar(state, 8, "3")  # confirming isn't a change
+    assert not state.decisiones.ver(Tipo.ESTUDIANTE, 8).cambia and _cambios(state, 8, 12) == ""
+
+
+def test_quitar_un_estudiante_anula_lo_elegido_en_el_otro_examen(state):
+    asignacion.reasignar(state, 0, "2")
+    asignacion.reasignar(state, 8, "2")
+    assert state.decisiones.ver(Tipo.ESTUDIANTE, 0) is None
+    assert "anulada al darle ese estudiante a otro examen: Niels Bohr" in _cambios(state, 0, 4)
+
+
+def test_un_corte_anula_los_estudiantes_y_deshacer_los_devuelve(state):
+    asignacion.reasignar(state, 0, "2")
+    numero = cortes.anadir_corte(state, 6)["deshacer"]
+    assert state.decisiones.valores(Tipo.ESTUDIANTE) == {}
+    assert state.decisiones.anuladas[0].motivo == CAMBIO_DE_CORTES
+    assert _cambios(state, 6, 8) == "Corte añadido a mano"
+    assert _cambios(state, 0, 4) == "Elección anulada al cambiar los cortes: Niels Bohr"
+    deshacer.deshacer(state, numero)
+    assert state.decisiones.valores(Tipo.ESTUDIANTE) == {0: "2"} and state.decisiones.anuladas == []
+    assert state.decisiones.ver(Tipo.CORTE, 6) is None
+
+
+def test_un_corte_puesto_y_quitado_no_es_un_cambio(state):
+    cortes.anadir_corte(state, 6)
+    cortes.quitar_corte(state, 6)
+    assert not state.decisiones.ver(Tipo.CORTE, 6).cambia and _cambios(state, 4, 8) == ""
+    cortes.quitar_corte(state, 4)
+    assert _cambios(state, 0, 8) == "Corte quitado a mano: página 5"
+
+
+def test_la_limpieza_se_apunta_y_volver_a_la_propuesta_la_borra(state, monkeypatch):
+    revision = BlankPages([0, 4, 8], TOTAL, {2: 0.0, 3: 0.0, 6: 0.0}, statement=False, sheets=True)
+    for modulo in (limpieza,):
+        monkeypatch.setattr(modulo, "con_revision", lambda s: revision)
+        monkeypatch.setattr(modulo, "respuesta_paginas_blanco", lambda s, n=None: {"deshacer": n})
+    state.paginas_blanco = revision
+    assert {2, 3, 6} <= revision.removed_pages()  # blank: proposed for removal
+    limpieza.marcar_paginas(state, [2, 3], False)
+    limpieza.marcar_pagina(state, 6, True)  # as proposed
+    assert state.decisiones.valores(Tipo.PAGINA) == {2: False, 3: False, 6: True}
+    assert _cambios(state, 0, 4) == "Páginas mantenidas a mano: 3–4" and _cambios(state, 4, 8) == ""
+    limpieza.propuesta(state)
+    assert state.decisiones.valores(Tipo.PAGINA) == {}

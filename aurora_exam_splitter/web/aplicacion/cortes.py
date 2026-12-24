@@ -5,8 +5,10 @@ from collections.abc import Callable
 
 from ...core.originals import unused_files
 from ...core.split_plan import SplitPlan
+from ..registro import Tipo
 from ..state import AppState
 from .comun import (
+    CAMBIO_DE_CORTES,
     Rechazo,
     aspecto,
     aspecto_tras_editar,
@@ -68,12 +70,17 @@ def _editar_corte(state: AppState, pagina: object, editar: Callable[[SplitPlan, 
     actual = con_plan(state)
     antes = instantanea(state)
     p = numero(pagina)
+    cortes = actual.boundaries
     try:
         editar(actual, p)
     except (TypeError, ValueError) as exc:
         raise Rechazo(str(exc)) from exc
     aspecto_tras_editar(state)
-    state.cortes_revisados.add(p)
+    anterior = state.decisiones.ver(Tipo.CORTE, p)
+    propuesto = anterior.propuesto if anterior is not None else p in cortes  # untouched until now: Aurora's
+    state.decisiones.decidir(Tipo.CORTE, p, p in actual.boundaries, propuesto)
+    if actual.boundaries != cortes:  # the students proposed again (SplitPlan)
+        state.decisiones.anular(Tipo.ESTUDIANTE, CAMBIO_DE_CORTES)
     return {"plan": respuesta_plan(state), "aspecto_portada": aspecto(state),
             "deshacer": guardar_deshacer(state, antes)}
 
@@ -92,7 +99,7 @@ def confirmar_corte(state: AppState, pagina: object) -> dict:
     con_plan(state)
     p = numero(pagina, "Falta la página.")
     antes = instantanea(state)
-    state.cortes_confirmados.add(p)
+    state.decisiones.decidir(Tipo.CORTE_CONFIRMADO, p)
     return {"plan": respuesta_plan(state), "deshacer": guardar_deshacer(state, antes)}
 
 

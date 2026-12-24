@@ -1,6 +1,7 @@
 """The models screen: each exam's model, and the user's choice."""
 
 from ..modelos import lecturas_de_modelo
+from ..registro import Tipo
 from ..state import AppState
 from .comun import Rechazo, con_plan, guardar_deshacer, instantanea, respuesta_plan
 
@@ -25,16 +26,14 @@ def elegir(state: AppState, pagina: object, modelo: str | None) -> dict:
     choosing it again confirms that."""
     plan = con_plan(state)
     with state.lock:
-        nombres, _ = lecturas_de_modelo(state, plan.boundaries)
+        nombres, lecturas = lecturas_de_modelo(state, plan.boundaries)
         if pagina not in plan.boundaries:
             raise Rechazo("Ese examen no existe.")
         if modelo is not None and modelo not in nombres:
             raise Rechazo("Modelo no válido.")
         p = int(pagina)  # type: ignore[call-overload]  # one of the splits: a page number
         antes = instantanea(state)
-        if p in state.modelos_elegidos and state.modelos_elegidos[p] == modelo:
-            state.modelos_confirmados.add(p)  # pressed again: as it is
-        else:
-            state.modelos_elegidos[p] = modelo
-            state.modelos_confirmados.discard(p)
+        anterior = state.decisiones.ver(Tipo.MODELO, p)
+        otra_vez = anterior is not None and anterior.valor == modelo  # pressed again: as it is
+        state.decisiones.decidir(Tipo.MODELO, p, modelo, lecturas[p].leido, confirmada=otra_vez)
         return {**modelos(state), "plan": respuesta_plan(state), "deshacer": guardar_deshacer(state, antes)}

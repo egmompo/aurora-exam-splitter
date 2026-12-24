@@ -153,7 +153,9 @@ def confirmar(state: AppState, pedida: dict | None = None) -> dict:
                 columnas = (decision["archivos_orden"], por_problema, sin_revisar)
             state.informe = informe(plan, state.escaneos, quitadas, modelos_examen, destinos,
                                     con_nombres=salida != "numerados", problemas=columnas,
-                                    titulos=_titulos(problemas.conjunto(state)) if decision is not None else None)
+                                    titulos=_titulos(problemas.conjunto(state)) if decision is not None else None,
+                                    decisiones=state.decisiones,
+                                    paginas_problema=decision["paginas"] if decision is not None else None)
         except OSError as exc:
             raise Rechazo(f"No se pudo generar el archivo .zip: {exc}") from exc
 

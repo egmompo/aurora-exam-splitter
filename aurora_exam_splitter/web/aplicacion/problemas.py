@@ -18,6 +18,7 @@ from ...core.blank_pages import original_kind, position_kind
 from ...core.originals import model_files
 from ..exportacion import ENUNCIADO, OTROS, RESPUESTAS
 from ..pipeline import enunciado_por_aspecto
+from ..registro import Tipo
 from ..serializers import nombre_tipo
 from ..state import AppState
 from .comun import Rechazo, con_plan, guardar_deshacer, instantanea, revision_paginas_blanco
@@ -120,6 +121,11 @@ def decidir(state: AppState) -> dict:
     examenes = []
     paginas: dict[int, tuple[str, ...]] = {}
     quitadas = _quitadas(state)
+    de_pagina = state.decisiones.valores(Tipo.PROBLEMA)
+    confirmados = state.decisiones.valores(Tipo.PROBLEMA_CONFIRMADO)
+    de_clase = state.decisiones.valores(Tipo.DESTINO)
+    separadas = state.decisiones.valores(Tipo.PAGINA_SEPARADA)
+    propuestas: dict[int, tuple[str, ...]] = {}  # each page's, whatever was chosen for it
     for inicio, fin in _examenes(state):
         frentes = list(range(inicio, fin, 2))
         respuestas = [p for p in frentes if p not in impresas and p not in quitadas]
@@ -139,13 +145,14 @@ def decidir(state: AppState) -> dict:
                 propuestos = ()  # no guess: the likeliest still lead its «Asignar a…»
             else:
                 propuestos = (items[int(q.argmax())],)
-            elegido = p in state.problemas_elegidos  # the user's, even none (its pills all removed)
-            elegidos = tuple(x for x in state.problemas_elegidos.get(p, ()) if x in destinos_validos)
+            propuestas[p] = propuestos
+            elegido = p in de_pagina  # the user's, even none (its pills all removed)
+            elegidos = tuple(x for x in de_pagina.get(p, ()) if x in destinos_validos)
             if elegido and not elegidos:
                 propuestos, duda = (), "sin problema"
             elif elegidos:
                 duda = None
-            elif p in state.problemas_confirmados and propuestos:
+            elif p in confirmados and propuestos:
                 duda = None
             elif len(propuestos) == 2:
                 duda = "dos problemas"
@@ -168,21 +175,21 @@ def decidir(state: AppState) -> dict:
         for f in frentes:
             b = f + 1
             if f in quitadas and f not in impresas and b < fin and b not in quitadas:
-                elegidos = tuple(x for x in state.problemas_elegidos.get(b, ()) if x in destinos_validos)
+                elegidos = tuple(x for x in de_pagina.get(b, ()) if x in destinos_validos)
                 tiene.update(elegidos)
-                hojas.append({"pagina": b, "problemas": list(elegidos), "elegido": b in state.problemas_elegidos,
+                hojas.append({"pagina": b, "problemas": list(elegidos), "elegido": b in de_pagina,
                               "duda": None if elegidos else "sin problema", "sugeridos": [],
                               "con_reverso": False, "reverso": True})
                 paginas[b] = elegidos
         hojas.sort(key=lambda h: h["pagina"])
-        separadas = state.paginas_separadas
         enunciado = []
         destino_impreso: dict[int, str] = {}
         for p in frentes:
             if p in impresas:
                 # the panel's destination for its kind, unless this exam's own (one sheet)
-                propio = [x for x in state.problemas_elegidos.get(p, ()) if x in destinos_validos]
-                destino = propio[0] if propio else state.destinos_enunciado.get(impresas[p], ENUNCIADO)
+                propio = [x for x in de_pagina.get(p, ()) if x in destinos_validos]
+                propuestas[p] = (de_clase.get(impresas[p], ENUNCIADO),)
+                destino = propio[0] if propio else propuestas[p][0]
                 destino = destino if destino in destinos_validos else ENUNCIADO
                 destino_impreso[p] = destino
                 if p in quitadas:
@@ -198,7 +205,8 @@ def decidir(state: AppState) -> dict:
             b = f + 1
             if b >= fin or b in quitadas or (f in quitadas and f not in impresas):
                 continue
-            propios = tuple(x for x in state.problemas_elegidos.get(b, ()) if x in destinos_validos)
+            propuestas[b] = paginas.get(f, ())
+            propios = tuple(x for x in de_pagina.get(b, ()) if x in destinos_validos)
             if propios:
                 paginas[b] = propios
                 tiene.update(propios)
@@ -219,7 +227,7 @@ def decidir(state: AppState) -> dict:
             continue
         c = clases.setdefault(clase, {"clase": clase, "nombre": _nombre_clase(state, clase), "pagina_ejemplo": p,
                                       "num_examenes": 0,
-                                      "destino": state.destinos_enunciado.get(clase, ENUNCIADO)})
+                                      "destino": de_clase.get(clase, ENUNCIADO)})
         c["num_examenes"] += 1
     cuentas = {x: sum(x in {y for p in range(inicio, fin) if p not in quitadas for y in paginas.get(p, ())}
                       for inicio, fin in _examenes(state)) for x in items}
@@ -233,6 +241,7 @@ def decidir(state: AppState) -> dict:
         "paginas_enunciado": list(clases.values()),
         "examenes": examenes,
         "paginas": {p: list(v) for p, v in paginas.items()},
+        "propuestas": propuestas,
     }
 
 
@@ -247,9 +256,11 @@ def abrir(state: AppState) -> dict:
 def vista(state: AppState) -> dict:
     """The problems screen's data (GET /api/problemas)."""
     _con_problemas(state)
-    datos = decidir(state)
-    del datos["paginas"]
-    return datos
+    return _para_la_pantalla(decidir(state))
+
+
+def _para_la_pantalla(datos: dict) -> dict:
+    return {k: v for k, v in datos.items() if k not in ("paginas", "propuestas")}
 
 
 def _hoja(state: AppState, pagina: object) -> int:
@@ -298,11 +309,14 @@ def elegir(state: AppState, pagina: object, elegidos: object) -> dict:
         antes = instantanea(state)
         if not elegidos and clase != "hoja":
             # a back follows its front again, a statement sheet its kind's destination
-            state.problemas_elegidos.pop(p, None)
+            state.decisiones.quitar(Tipo.PROBLEMA, p)
         else:
-            state.problemas_elegidos[p] = tuple(elegidos)
-        state.problemas_confirmados.discard(p)
-        return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
+            state.decisiones.decidir(Tipo.PROBLEMA, p, tuple(elegidos))
+        state.decisiones.quitar(Tipo.PROBLEMA_CONFIRMADO, p)
+        datos = decidir(state)
+        if state.decisiones.ver(Tipo.PROBLEMA, p) is not None:
+            state.decisiones.con_propuesta(Tipo.PROBLEMA, p, datos["propuestas"].get(p, ()))
+        return {**_para_la_pantalla(datos), "deshacer": guardar_deshacer(state, antes)}
 
 
 def confirmar(state: AppState, pagina: object) -> dict:
@@ -315,7 +329,7 @@ def confirmar(state: AppState, pagina: object) -> dict:
         if not hoja["problemas"]:
             raise Rechazo("Esta hoja no tiene problema: elige uno, u «Otras hojas».")
         antes = instantanea(state)
-        state.problemas_confirmados.add(p)
+        state.decisiones.decidir(Tipo.PROBLEMA_CONFIRMADO, p)
         return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
 
 
@@ -329,7 +343,7 @@ def destino_enunciado(state: AppState, clase: object, destino: object) -> dict:
         if destino != ENUNCIADO and destino not in lista(state):
             raise Rechazo("Ese destino no está en la lista.")
         antes = instantanea(state)
-        state.destinos_enunciado[str(clase)] = str(destino)
+        state.decisiones.decidir(Tipo.DESTINO, str(clase), str(destino), ENUNCIADO)
         return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
 
 
@@ -345,9 +359,9 @@ def separar(state: AppState, pagina: object, separar: object) -> dict:
         p = int(pagina)  # type: ignore[call-overload]  # checked: an int
         antes = instantanea(state)
         if separar:
-            state.paginas_separadas.add(p)
+            state.decisiones.decidir(Tipo.PAGINA_SEPARADA, p)
         else:
-            state.paginas_separadas.discard(p)
+            state.decisiones.quitar(Tipo.PAGINA_SEPARADA, p)
         return {**vista(state), "deshacer": guardar_deshacer(state, antes)}
 
 

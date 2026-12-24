@@ -211,7 +211,9 @@ macOS bundle's version (`version.bundle_version`, numbers only).
 - Server state: a new piece of one upload's state is a field of
   `UploadState` (`web/state.py`), with its default -- the next upload
   resets it; if a review screen can change it, it goes in `ReviewState`,
-  and undo covers it. Only what outlives an upload goes on `AppState`
+  and undo covers it. A user's choice on a review screen is an entry of
+  its record (`web/registro.py`, with Aurora's proposal), not a field of
+  its own. Only what outlives an upload goes on `AppState`
   itself.
 - Background work (the analysis) checks, in its progress callback, that
   its upload is still current, and stops when it isn't

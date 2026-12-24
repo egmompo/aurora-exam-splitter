@@ -6,6 +6,7 @@ import time
 import pytest
 
 from aurora_exam_splitter.web import state as state_module
+from aurora_exam_splitter.web.registro import Tipo
 from aurora_exam_splitter.web.state import STAGE_DONE, STAGE_IDLE, AppState
 
 
@@ -132,13 +133,17 @@ def test_undo_restores_every_review_field(nuevo_estado):
     undoable with nothing else to add)."""
     estado = nuevo_estado()
     nombres = [f.name for f in dataclasses.fields(state_module.ReviewState)
-               if f.name not in ("plan", "paginas_blanco")]  # their own snapshots: the web tests
+               if f.name not in ("plan", "paginas_blanco", "decisiones")]  # their own snapshots: the web tests
     for k, nombre in enumerate(nombres):
         valor = getattr(estado, nombre)
         valor.update({k: 0.5} if isinstance(valor, dict) else {k})
     antes = {n: copy.deepcopy(getattr(estado, n)) for n in nombres}
+    estado.decisiones.decidir(Tipo.MODELO, 0, "Modelo B", "Modelo A")
     copia = estado.review_snapshot()
     for nombre in nombres:
         getattr(estado, nombre).clear()  # in place: the copy mustn't share it
+    estado.decisiones.decidir(Tipo.MODELO, 4, None)
+    estado.decisiones.anular(Tipo.MODELO, "al cambiar los cortes")
     estado.restore_review(copia)
     assert {n: getattr(estado, n) for n in nombres} == antes
+    assert estado.decisiones.valores(Tipo.MODELO) == {0: "Modelo B"} and estado.decisiones.anuladas == []

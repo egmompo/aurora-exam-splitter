@@ -25,6 +25,7 @@ from ..core.pdf_source import PdfSource
 from ..core.roster import Student
 from ..core.split_plan import SplitPlan
 from .informe import Informe
+from .registro import Registro
 
 WORK_DIR_PREFIX = "aurora_exam_splitter_"
 ORPHAN_SWEEP_AGE_SECONDS = 2 * 60 * 60  # see limpiar_directorios_huerfanos()
@@ -84,32 +85,15 @@ class ReviewState:
     # (core/cover_look.py): the splits screen's second opinion; split edits
     # recompute it against the median of the current splits.
     aspecto_portada: dict[int, float] = field(default_factory=dict)
-    # The models screen's choices: start page -> model (None: "Sin
-    # modelo"); kept across split edits, used only for current splits.
-    modelos_elegidos: dict[int, str | None] = field(default_factory=dict)
-    # Exams whose chosen model differs from the one read, confirmed by
-    # pressing it again (no longer amber).
-    modelos_confirmados: set[int] = field(default_factory=set)
-    # The splits the user clicked (their look decided by the click).
-    cortes_revisados: set[int] = field(default_factory=set)
-    # The splits screen's cards the user confirmed as they are
-    # («Confirmar»): none of their ambers shows any more.
-    cortes_confirmados: set[int] = field(default_factory=set)
+    # Every choice made on the review screens (web/registro.py), with what
+    # Aurora had proposed: the splits clicked and confirmed, the models, the
+    # problems -- kept across split edits, used only for current splits --,
+    # and a trace of what's applied in `plan` (students) and
+    # `paginas_blanco` (cleaning).
+    decisiones: Registro = field(default_factory=Registro)
     # The review of blank pages for the current splits; rebuilt (and its
     # choices dropped) when the splits change.
     paginas_blanco: BlankPages | None = None
-    # The problems screen's choices (splitting by problem): an answer
-    # sheet's front -> its problem(s), one or two on one sheet; kept across
-    # split edits (what a sheet holds doesn't depend on them). Fronts whose
-    # proposal was accepted as it is («Confirmar»). Each statement page
-    # kind's destination: «Enunciado» or a list item (a test printed in
-    # the statement), for every exam.
-    problemas_elegidos: dict[int, tuple[str, ...]] = field(default_factory=dict)
-    problemas_confirmados: set[int] = field(default_factory=set)
-    # Backs and statement sheets the user separated (from the magnifier) to
-    # give them their own problem: shown as cards beside their sheet.
-    paginas_separadas: set[int] = field(default_factory=set)
-    destinos_enunciado: dict[str, str] = field(default_factory=dict)
 
     def review_snapshot(self) -> dict:
         """Every review field, copied: the plan and the blank-pages review

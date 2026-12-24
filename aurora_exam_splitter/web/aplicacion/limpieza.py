@@ -3,7 +3,8 @@ current splits, its choices, and contrast-stretched pages."""
 
 from collections.abc import Callable
 
-from ...core.blank_pages import BlankPages
+from ...core.blank_pages import BlankPages, PageKind
+from ..registro import Tipo
 from ..state import AppState
 from .comun import (
     Rechazo,
@@ -23,6 +24,23 @@ def revision(state: AppState) -> dict:
     return respuesta_paginas_blanco(state)
 
 
+def _apuntar(state: AppState, revision: BlankPages, previas: tuple[dict, dict]) -> None:
+    """The choices that changed, to the record (web/registro.py)."""
+    def propuesto(tipo: Tipo, clave) -> bool:
+        if tipo == Tipo.PAGINA:
+            return revision.proposes_removal(clave)
+        return clave != PageKind.COVER and revision.suggested_kind_removal(clave)
+
+    paginas, clases = revision.choices()
+    pares: list[tuple[Tipo, dict, dict]] = [(Tipo.PAGINA, previas[0], paginas), (Tipo.CLASE, previas[1], clases)]
+    for tipo, antes, ahora in pares:
+        for clave in antes.keys() - ahora.keys():
+            state.decisiones.quitar(tipo, clave)
+        for clave, quitar in ahora.items():
+            if antes.get(clave) != quitar:
+                state.decisiones.decidir(tipo, clave, quitar, propuesto(tipo, clave))
+
+
 def _cambio(state: AppState, cambio: Callable[[BlankPages], object], recordar: bool = False) -> dict:
     """A change on the review for the current splits, undoable; a bad
     request (TypeError, ValueError) is refused with its message.
@@ -30,10 +48,12 @@ def _cambio(state: AppState, cambio: Callable[[BlankPages], object], recordar: b
     next PDF (comun.recordar_enunciado)."""
     actual = con_revision(state)
     antes = instantanea(state)
+    previas = actual.choices()
     try:
         cambio(actual)
     except (TypeError, ValueError) as exc:
         raise Rechazo(str(exc)) from exc
+    _apuntar(state, actual, previas)
     if recordar:
         recordar_enunciado(state, actual)
     return respuesta_paginas_blanco(state, guardar_deshacer(state, antes))

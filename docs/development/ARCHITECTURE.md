@@ -81,20 +81,20 @@ in-memory `AppState` (`web/state.py`).
 | processing | (polling, ~400 ms) | `procesando.js` | `GET /api/progreso`, then `GET /api/plan` | `serialize_plan` | none |
 | processing | «Cancelar», then «Detener» | `main.js` | `POST /api/detener` | `stop_detection`: the job's progress callbacks raise `_Detenido` at its next page; answers once it stopped | `upload_generation`, `progress` |
 | splits | click a page | `revision.js` | `POST /api/plan/anadir-split` / `/api/plan/eliminar-split` | `SplitPlan.add_split` / `remove_split` (assignment recomputed, manual picks lost: the JS asks first) | `plan` |
-| splits | «Confirmar» on an amber card (the button shared by every review screen, `botonConfirmar` in `estado.js`) | `revision.js` | `POST /api/plan/confirmar-corte` | none: the card is fine as it is (no amber of any kind) | `cortes_confirmados` (undoable) |
+| splits | «Confirmar» on an amber card (the button shared by every review screen, `botonConfirmar` in `estado.js`) | `revision.js` | `POST /api/plan/confirmar-corte` | none: the card is fine as it is (no amber of any kind) | `decisiones` (undoable) |
 | splits | (cards appear) | `revision.js` | `GET /api/miniatura/<p>` | thumbnails cached during detection, else `PdfSource.thumbnail` | none |
 | splits | magnifier | `revision.js` | `GET /api/pagina/<p>` | `PdfSource.thumbnail(dpi=110)` | none |
 | models | Continuar on the splits | `main.js` -> `modelos.js` | `GET /api/modelos` | `lecturas_de_modelo` (originals, `read_models` on `lineas_paginas`, choices) | none |
-| models | a model's button (pressing the marked one again confirms it) | `modelos.js` | `POST /api/modelos/elegir` | the same, with the choice | `modelos_elegidos`, `modelos_confirmados` |
+| models | a model's button (pressing the marked one again confirms it) | `modelos.js` | `POST /api/modelos/elegir` | the same, with the choice | `decisiones` |
 | problems (splitting by problem) | the analysis reads each candidate page's «Problema» box once | `procesando.js` | `POST /api/detectar` | `pipeline._leer_problemas` -> `ProblemReader.read_crops` | `cajas_problema`, `huellas_giradas` |
 | problems | Continuar on the cleaning (or the screen before it) | `main.js` -> `problemas.js` | `GET /api/problemas` | `aplicacion/problemas.abrir` (the cleaning's review built first: its removed pages are left out; an answer sheet's back whose front is removed stands in for it) -> `decidir`: the statement's fronts (`coincidencias`, else `pipeline.enunciado_por_aspecto`: by look within each model, the cleaning's too), each answer sheet's readings (`read_front`, cached per list), `posteriors`, `doubt`, `two_problems`, the choices | none (`cache_problemas`) |
-| problems | a sheet's «Asignar a…» box, a pill dragged onto it or its ×, a back's or a statement sheet's own (none: back to its front, or the panel's) / «Confirmar» | `problemas.js` | `POST /api/problemas/elegir` / `POST /api/problemas/confirmar` | the same | `problemas_elegidos` (any page: a front, a back, a statement sheet), `problemas_confirmados` (undoable) |
-| problems | where a statement page kind goes («Enunciado» or a list item: a test) | `problemas.js` | `POST /api/problemas/enunciado` | the same | `destinos_enunciado` (undoable) |
-| problems | «Separar esta página» / «Juntar con su hoja» on a back or statement sheet (magnifier, its card) | `problemas.js` | `POST /api/problemas/separar` | the same | `paginas_separadas` (undoable) |
+| problems | a sheet's «Asignar a…» box, a pill dragged onto it or its ×, a back's or a statement sheet's own (none: back to its front, or the panel's) / «Confirmar» | `problemas.js` | `POST /api/problemas/elegir` / `POST /api/problemas/confirmar` | the same | `decisiones` (any page: a front, a back, a statement sheet; undoable) |
+| problems | where a statement page kind goes («Enunciado» or a list item: a test) | `problemas.js` | `POST /api/problemas/enunciado` | the same | `decisiones` (undoable) |
+| problems | «Separar esta página» / «Juntar con su hoja» on a back or statement sheet (magnifier, its card) | `problemas.js` | `POST /api/problemas/separar` | the same | `decisiones` (undoable) |
 | problems | the problems changed («Cambiar»: the editor) | `problemas.js` -> `editor-problemas.js` | `POST /api/problemas/lista` | `problem_set`; proposed again from the same readings | `problemas`, `conjunto_problemas` |
 | students | draw the name zone | `zona-nombre.js` | `GET /api/encabezado/<p>`, `GET /api/zonas-vacias` | `PdfSource.region_image`, `NameZone`, `PdfSource.ink_fraction` | none (the zone lives in the browser) |
 | students | pick a student in "Asignar a…" / "Confirmar" | `asignacion.js` | `POST /api/plan/reasignar` | `SplitPlan.set_assignment` (steals; refills the robbed exam with its best free reading) | `plan` |
-| splits, models, students, cleaning | undo (round button, notice, ⌘Z / Ctrl+Z) | `deshacer.js` -> the screen's redraw | `POST /api/deshacer` | `ReviewState.restore_review` (the copy each change kept, `instantanea`: every review field; the plan by `SplitPlan.restore`, the cleaning by `BlankPages.restore_choices`) | `plan`, `aspecto_portada`, `modelos_elegidos`, `modelos_confirmados`, `cortes_revisados`, `paginas_blanco`, `problemas_elegidos`, `problemas_confirmados`, `destinos_enunciado`, `deshacer` |
+| splits, models, students, cleaning | undo (round button, notice, ⌘Z / Ctrl+Z) | `deshacer.js` -> the screen's redraw | `POST /api/deshacer` | `ReviewState.restore_review` (the copy each change kept, `instantanea`: every review field; the plan by `SplitPlan.restore`, the cleaning by `BlankPages.restore_choices`) | `plan`, `aspecto_portada`, `decisiones`, `paginas_blanco`, `deshacer` |
 | students | search a student | `buscar-alumno.js` | none | none (the plan already loaded) | none |
 | cleaning | open ("Limpieza de los PDF") | `blancas.js` | `GET /api/paginas-blanco` | re-scores (`paginas_en_blanco`) if the splits changed since detection | `paginas_blanco` |
 | cleaning | (cards, magnifier) | `blancas.js` | `GET /api/pagina-contraste/<p>` | `PdfSource.contrast_image` | none |
@@ -161,6 +161,7 @@ What the app does lives in `web/aplicacion/`, one module per screen, with no Fla
 | `rutas/comun.py` | what the routes share: the state (`estado()`), an action's answer as JSON (`ok`), PNG and downloads, and every `Rechazo` as `{ok: false, error[, campo]}` with its status (`registrar_rechazos`) |
 | `rutas/sistema.py` | the page, version, factory settings, heartbeat, quit (the only routes with their own logic: they're about the local server) |
 | `rutas/subir.py`, `rutas/cortes.py`, `rutas/modelos.py`, `rutas/asignacion.py`, `rutas/limpieza.py`, `rutas/problemas.py`, `rutas/exportar.py`, `rutas/deshacer.py` | each screen's routes: the request's fields to the action of the same name in `web/aplicacion/` and its answer back |
+| `registro.py` | the record of the user's decisions on the review screens (`Registro`, `AppState.decisiones`): one entry per split, model, student, page or problem decided, with what Aurora had proposed; the ones an earlier step's change overrides kept apart with the reason. The screens read their choices from it (students and cleaning are applied in `SplitPlan` and `BlankPages`, and traced here); the report says what was changed |
 | `state.py` | `AppState`: the session, in memory. One upload's state is declared once, as the fields of `UploadState` (reset whole by `reset_upload`); what the review screens can change is its `ReviewState` part (undo copies every field: `review_snapshot` / `restore_review`); `AppState` itself holds what outlives an upload -- progress with its own lock, stopping a detection (`stop_detection`), the remembered statement choices (`enunciado_recordado`, until `forget_exam`), the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
 | `serializers.py` | `SplitPlan` and `BlankPages` to the JSON the frontend reads |
 
@@ -286,6 +287,7 @@ flowchart LR
     web_informe["informe"]
     web_modelos["modelos"]
     web_pipeline["pipeline"]
+    web_registro["registro"]
     web_rutas_asignacion["asignacion"]
     web_rutas_comun["comun"]
     web_rutas_cortes["cortes"]
@@ -345,6 +347,7 @@ flowchart LR
   medida_hilos --> version
   web_aplicacion_asignacion --> core_name_zone
   web_aplicacion_asignacion --> web_aplicacion_comun
+  web_aplicacion_asignacion --> web_registro
   web_aplicacion_asignacion --> web_state
   web_aplicacion_comun --> core_blank_pages
   web_aplicacion_comun --> core_cover_look
@@ -353,11 +356,13 @@ flowchart LR
   web_aplicacion_comun --> core_split_plan
   web_aplicacion_comun --> web_modelos
   web_aplicacion_comun --> web_pipeline
+  web_aplicacion_comun --> web_registro
   web_aplicacion_comun --> web_serializers
   web_aplicacion_comun --> web_state
   web_aplicacion_cortes --> core_originals
   web_aplicacion_cortes --> core_split_plan
   web_aplicacion_cortes --> web_aplicacion_comun
+  web_aplicacion_cortes --> web_registro
   web_aplicacion_cortes --> web_state
   web_aplicacion_deshacer --> web_aplicacion_comun
   web_aplicacion_deshacer --> web_state
@@ -371,9 +376,11 @@ flowchart LR
   web_aplicacion_exportar --> web_state
   web_aplicacion_limpieza --> core_blank_pages
   web_aplicacion_limpieza --> web_aplicacion_comun
+  web_aplicacion_limpieza --> web_registro
   web_aplicacion_limpieza --> web_state
   web_aplicacion_modelos --> web_aplicacion_comun
   web_aplicacion_modelos --> web_modelos
+  web_aplicacion_modelos --> web_registro
   web_aplicacion_modelos --> web_state
   web_aplicacion_problemas --> core_blank_pages
   web_aplicacion_problemas --> core_originals
@@ -381,6 +388,7 @@ flowchart LR
   web_aplicacion_problemas --> web_aplicacion_comun
   web_aplicacion_problemas --> web_exportacion
   web_aplicacion_problemas --> web_pipeline
+  web_aplicacion_problemas --> web_registro
   web_aplicacion_problemas --> web_serializers
   web_aplicacion_problemas --> web_state
   web_aplicacion_subir --> core_boundary_detector
@@ -409,8 +417,10 @@ flowchart LR
   web_exportacion --> core_split_plan
   web_informe --> core_roster
   web_informe --> core_split_plan
+  web_informe --> web_registro
   web_modelos --> core_model_words
   web_modelos --> core_originals
+  web_modelos --> web_registro
   web_modelos --> web_state
   web_pipeline --> core_blank_pages
   web_pipeline --> core_boundary_detector
@@ -455,6 +465,7 @@ flowchart LR
   web_state --> core_roster
   web_state --> core_split_plan
   web_state --> web_informe
+  web_state --> web_registro
 ```
 <!-- /generated:python-deps -->
 
@@ -607,7 +618,7 @@ hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
 | Settings: review mode, cleaning options, the cleaning screen's order | the browser (`localStorage`, `aurora-…` keys), starting from `static/configuracion-de-fabrica.json` | the app's next launch (`configuracion.js`), or «Restablecer la configuración» |
 | The download's arrangement (levels, «Sin usar», the ZIP switch) | the browser (`estado.estructura`, memory) | the app's next launch or a reload; kept for the next group |
 | Name zone, header height, which "Cómo funciona" folds were seen, «Más opciones» open | the browser (`localStorage`) | the app's next launch; the name zone also with «Quitar los archivos cargados» |
-| The models step's choices | `AppState.modelos_elegidos`, `modelos_confirmados` (memory) | the next upload |
+| Every decision of the review screens, with Aurora's proposal | `AppState.decisiones` (memory) | the next upload |
 | The statement choices, for the next group of the same exam | `AppState.enunciado_recordado` (memory) | «Quitar los archivos cargados» or quitting |
 | The course table, originals, model words | the browser (the files chosen), sent again with each upload | «Quitar los archivos cargados» or a reload |
 

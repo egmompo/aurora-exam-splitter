@@ -586,6 +586,18 @@ class BlankPages:
         self._covers_removed = covers
         self._carried = set(carried)
 
+    def choices(self) -> tuple[dict[int, bool], dict[str, bool]]:
+        """What the user decided: page -> remove, and statement kind ->
+        remove (the covers' only when removed)."""
+        clases = dict(self._kind_choices)
+        if self._covers_removed:
+            clases[PageKind.COVER] = True
+        return dict(self._choices), clases
+
+    def proposes_removal(self, page: int) -> bool:
+        """Aurora's proposal for a page: only a surely blank one goes."""
+        return self._classes.get(page) == MarkClass.BLANK
+
     def kind_choices(self) -> dict[str, bool]:
         """The user's own keep/remove choice for each statement kind they
         decided (the rest follow the suggestion)."""
@@ -632,4 +644,4 @@ class BlankPages:
         self._covers_removed = False
 
     def _removes(self, page: int) -> bool:
-        return self._choices.get(page, self._classes[page] == MarkClass.BLANK)
+        return self._choices.get(page, self.proposes_removal(page))

@@ -590,7 +590,7 @@ elegido y cuántas páginas se quitan. Debajo, cómo se organiza la descarga:
   descarga, aparte de los ZIP, una hoja de cálculo con todo lo exportado:
   en la hoja «Exámenes», una fila por examen (su número en el montón, el
   estudiante con su ID, su ID en la tarea de Moodle y su grupo, de qué archivo escaneado y qué páginas sale, qué páginas se
-  quitaron del PDF, el modelo, cómo se asignó el
+  quitaron del PDF, el modelo, qué cambiaste en la revisión de lo que Aurora proponía, cómo se asignó el
   estudiante —leído, confirmado, sin revisar o elegido a mano— y en qué ZIP
   y archivo está); en «Sin examen», los estudiantes de la tabla que no
   tienen ninguno. Si separas por problemas, cada examen sigue siendo una

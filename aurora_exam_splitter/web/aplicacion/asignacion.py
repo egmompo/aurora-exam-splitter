@@ -2,8 +2,11 @@
 zones are empty."""
 
 from ...core.name_zone import BLANK_INK_FRACTION, HEADER_FRACTION, MAX_HEADER_FRACTION, NameZone
+from ..registro import Tipo
 from ..state import AppState
 from .comun import Rechazo, con_plan, guardar_deshacer, instantanea, numero, pagina_del_pdf, respuesta_plan
+
+ESTUDIANTE_EN_OTRO = "al darle ese estudiante a otro examen"
 
 
 def reasignar(state: AppState, pagina: object, id_alumno: str | None) -> dict:
@@ -12,10 +15,15 @@ def reasignar(state: AppState, pagina: object, id_alumno: str | None) -> dict:
     plan = con_plan(state)
     id_alumno = id_alumno or None  # "" is "— sin asignar —": no student
     antes = instantanea(state)
+    p = numero(pagina)
+    robado = plan.page_of(id_alumno)
     try:
-        plan.set_assignment(numero(pagina), id_alumno)
+        plan.set_assignment(p, id_alumno)
     except (TypeError, ValueError) as exc:
         raise Rechazo(str(exc)) from exc
+    if robado is not None and robado != p:  # what was decided there gave way
+        state.decisiones.anular(Tipo.ESTUDIANTE, ESTUDIANTE_EN_OTRO, [robado])
+    state.decisiones.decidir(Tipo.ESTUDIANTE, p, id_alumno, plan.proposed(p))
     return {"plan": respuesta_plan(state), "deshacer": guardar_deshacer(state, antes)}
 
 

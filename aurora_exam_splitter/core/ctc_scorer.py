@@ -15,8 +15,9 @@ uses (boundary_detector.OCR_MODELS), run here by hand on each line's crop.
 """
 
 import unicodedata
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -39,10 +40,14 @@ class CtcLineScorer:
     recogniser); line boxes are page fractions with y over the band's
     `height_fraction` of the page height scaled to the whole page."""
 
-    def __init__(self, page_image: Callable[[int], np.ndarray], height_fraction: float, model_path=None):
+    def __init__(self, page_image: Callable[[int], np.ndarray], height_fraction: float, model_path=None,
+                 recall: Callable[[Hashable, int, Callable], Any] | None = None):
+        """`recall(what, page, compute)`: remembers what's worked out from a
+        page (PdfSource.recall); without it nothing is."""
         import onnxruntime as ort
 
         self._page_image = page_image
+        self.recall = recall or (lambda _what, _page, compute: compute())
         self._fraction = height_fraction
         from .boundary_detector import session_options
 
@@ -63,18 +68,24 @@ class CtcLineScorer:
         """lines x parts scores (0..100) for these line boxes of one page."""
         if not boxes or not parts:
             return np.zeros((len(boxes), len(parts)))
-        imagen = self._page_image(page)
-        crops = [self._crop(imagen, b) for b in boxes]
-        probs = self._recognise([c for c in crops if c is not None])
+        # What the recogniser saw, whatever the names: another table scores
+        # the same lines without reading them again.
+        lines = self.recall(("name lines", tuple(tuple(b) for b in boxes)), page, lambda: self._read(page, boxes))
         idx, lengths = _part_indices(parts)
         result = np.zeros((len(boxes), len(parts)))
-        k = 0
-        for i, crop in enumerate(crops):
-            if crop is None:
-                continue
-            result[i] = _spot(probs[k], self._letters, idx, lengths)
-            k += 1
+        for i, logs in enumerate(lines):
+            if logs is not None:
+                result[i] = _spot_logs(logs, idx, lengths)
         return result
+
+    def _read(self, page: int, boxes: list[tuple]) -> list[tuple | None]:
+        """Each line's log-probabilities per frame, all _spot_logs needs of the
+        recogniser's output (a few KB instead of every class); None: a box
+        too small to read."""
+        imagen = self._page_image(page)
+        crops = [self._crop(imagen, b) for b in boxes]
+        probs = iter(self._recognise([c for c in crops if c is not None]))
+        return [None if c is None else _logs(next(probs), self._letters) for c in crops]
 
     def band(self, page: int) -> np.ndarray:
         """The page's header band, as detection read it."""
@@ -125,13 +136,22 @@ def _part_indices(parts: list[str]):
     return idx, lengths
 
 
+def _logs(probs: np.ndarray, letters: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """A line's frames x classes probabilities as logs per frame: of each
+    letter (any case or accent), of blank, of the best class."""
+    return (np.log(np.clip(probs @ letters.T, 1e-12, 1)), np.log(np.clip(probs[:, 0], 1e-12, 1)),
+            np.log(np.clip(probs.max(axis=1), 1e-12, 1)))
+
+
 def _spot(probs: np.ndarray, letters: np.ndarray, idx: np.ndarray, lengths: list[int]) -> np.ndarray:
-    """Every part's score in one line (frames x classes probabilities):
-    Viterbi over "anything, part, anything" vs. the free best path,
-    vectorised over parts."""
-    log_letter = np.log(np.clip(probs @ letters.T, 1e-12, 1))
-    log_blank = np.log(np.clip(probs[:, 0], 1e-12, 1))
-    log_free = np.log(np.clip(probs.max(axis=1), 1e-12, 1))
+    """_spot_logs from the recogniser's own output."""
+    return _spot_logs(_logs(probs, letters), idx, lengths)
+
+
+def _spot_logs(logs: tuple[np.ndarray, np.ndarray, np.ndarray], idx: np.ndarray, lengths: list[int]) -> np.ndarray:
+    """Every part's score in one line (its _logs): Viterbi over "anything,
+    part, anything" vs. the free best path, vectorised over parts."""
+    log_letter, log_blank, log_free = logs
     n, lmax = idx.shape
     s = 2 * lmax + 1  # blank, l1, blank, l2, ..., blank
     label = np.full((n, s), -1)
@@ -144,7 +164,7 @@ def _spot(probs: np.ndarray, letters: np.ndarray, idx: np.ndarray, lengths: list
     end_blank, end_letter = 2 * np.array(lengths), 2 * np.array(lengths) - 1
     rows = np.arange(n)
     before, ctc, after = 0.0, np.full((n, s), _NEG), np.full(n, _NEG)
-    for t in range(probs.shape[0]):
+    for t in range(len(log_free)):
         emit = np.where(label >= 0, log_letter[t][np.clip(label, 0, None)], log_blank[t])
         emit = np.where(valid, emit, _NEG)
         new = ctc.copy()

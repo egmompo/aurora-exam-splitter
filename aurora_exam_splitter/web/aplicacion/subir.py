@@ -1,6 +1,7 @@
 """The upload screen: checking one dropped file, the upload, starting and
 stopping the analysis and its progress, «Quitar los archivos cargados»."""
 
+import hashlib
 import shutil
 import tempfile
 import threading
@@ -12,6 +13,7 @@ from ...core.moodle_map import read_moodle_map
 from ...core.pdf_source import PdfSource, join_pdfs
 from ...core.problems import DIGITS, ProblemListError, free_box, label_found, problem_set
 from ...core.roster import students_from_tables
+from ..conservar import contar, recoger
 from ..pipeline import detector_lectura_nombres, ejecutar_deteccion
 from ..state import STAGE_NAMES, STAGE_OCR, STAGE_PAGES, STAGE_PROBLEMS, AppState
 from .comun import Archivo, Rechazo, borrar_salida, con_pdf, guardar_archivo
@@ -29,6 +31,22 @@ def _nombre(archivo: Archivo) -> str:
     return archivo.filename
 
 
+def _firma(rutas: list[Path], nombres: list[str] | None = None) -> str:
+    """These files by content, in order (and by name, when it counts: the
+    originals')."""
+    resumen = hashlib.sha256()
+    for i, ruta in enumerate(rutas):
+        with ruta.open("rb") as f:
+            resumen.update(hashlib.file_digest(f, "sha256").digest())
+        resumen.update((nombres[i] if nombres else "").encode() + b"\0")
+    return resumen.hexdigest()
+
+
+def decisiones(state: AppState) -> dict[str, int]:
+    """What the current review has decided, by step (conservar.contar)."""
+    return contar(state)
+
+
 def subir(
     state: AppState,
     pdfs: list[Archivo],
@@ -41,6 +59,7 @@ def subir(
     extras: list[Archivo] | None = None,
     problemas: dict | None = None,
     enunciado_aparte: bool = False,
+    conservar: bool = False,
 ) -> dict:
     """The files of a new run: the scanned exams (one PDF, or several
     sub-stacks of one stack, joined in this order), Moodle's two tables,
@@ -54,7 +73,9 @@ def subir(
     editor's problems, {"nombres": [...], "archivos": [...]} as
     core.problems.problem_set takes them; {} for Aurora to find the
     numbers; None: not asked for) or the statement apart (`enunciado_aparte`: its printed
-    pages in one PDF, the rest in another). Replaces the previous run, if any."""
+    pages in one PDF, the rest in another). Replaces the previous run, if
+    any; `conservar`: of the same scans, its review is kept where it still
+    holds (web/conservar.py)."""
     if enunciado_aparte:
         problemas = None
     palabras_modelo = [p.strip() for p in palabras_modelo or [] if p.strip()]
@@ -96,12 +117,16 @@ def subir(
     # waited for): stopped and waited for before its files go.
     state.stop_detection()
     with state.lock:
+        state.revision_anterior = recoger(state) if conservar else None
         state.reset_upload()
 
         carpeta_escaneos = state.work_dir / "escaneos"
         shutil.rmtree(carpeta_escaneos, ignore_errors=True)  # a previous upload's
         carpeta_escaneos.mkdir()
         rutas_escaneos = [guardar_archivo(f, carpeta_escaneos) for f in pdfs]
+        state.firma_escaneos = _firma(rutas_escaneos)
+        memoria = state.recordar_escaneos(state.firma_escaneos)
+        anterior = state.revision_anterior
         moodle_map: dict[str, str] = {}
         moodle_names: dict[str, str] = {}
         if moodle is not None:
@@ -145,7 +170,7 @@ def subir(
             except Exception as exc:  # noqa: BLE001
                 raise Rechazo(f"No se pudieron unir los PDF escaneados: {exc}", campo="pdf") from exc
         try:
-            state.pdf = PdfSource(pdf_path)
+            state.pdf = PdfSource(pdf_path, memory=memoria)
         except Exception as exc:  # noqa: BLE001
             raise Rechazo(f"No se pudo abrir el PDF: {exc}", campo="pdf") from exc
         state.escaneos = [(_nombre(f), inicio) for f, inicio in zip(pdfs, inicios, strict=True)]
@@ -162,6 +187,12 @@ def subir(
                 except Exception as exc:  # noqa: BLE001
                     raise Rechazo(f"No se pudo abrir {f.filename}: {exc}", campo=campo) from exc
                 destino.append((_nombre(f), ruta))
+
+        state.firma_impresos = _firma([ruta for _, ruta in state.impresos], [n for n, _ in state.impresos])
+        state.problemas_pedidos = problemas
+        if anterior is not None and problemas is not None and problemas == anterior.problemas_pedidos:
+            # asked for as before: the list stays as the problems screen left it
+            lista_problemas, conjunto = anterior.problemas, anterior.conjunto_problemas
 
         state.palabras_modelo = palabras_modelo
         state.quitar_enunciado = quitar_enunciado

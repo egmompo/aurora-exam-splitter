@@ -182,6 +182,11 @@ class SplitPlan:
         iguales = {inicio for inicio, _ in antes & self._ranges()}
         fijas = {p: self._assignments[p] for p in self._decided & iguales}
         self._propose()
+        self.keep_picks(fijas)
+
+    def keep_picks(self, fijas: dict[int, str | None]) -> None:
+        """Fits a proposal just made around these picks of the user's (exam
+        -> student, or None: nobody on purpose)."""
         self._decided = set(fijas)
         elegidos = {a for a in fijas.values() if a is not None}
         robadas = [p for p, a in self._assignments.items() if a in elegidos and p not in fijas]

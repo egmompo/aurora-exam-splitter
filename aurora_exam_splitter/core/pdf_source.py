@@ -1,6 +1,11 @@
 """Thin wrapper around the combined exam PDF: page access, rendering, extraction."""
 
+from collections.abc import Callable, Hashable
+from typing import TypeVar
+
 import pymupdf
+
+T = TypeVar("T")
 
 CONTRAST_RANGE = 90
 """contrast_image() stretches at most this many grey levels (below the
@@ -27,14 +32,31 @@ def join_pdfs(paths, dest) -> list[int]:
 
 
 class PdfSource:
-    def __init__(self, path):
+    def __init__(self, path, memory: dict | None = None):
+        """`memory`: what's been read of this very PDF before (recall);
+        None: nothing is remembered."""
         self._doc = pymupdf.open(path)
+        self._memory = memory
+        self._scanned = list(range(len(self._doc)))  # each page's place in the file, before any swap
         self._turned: set[int] = set()
         self._swapped: list[int] = []
 
     @property
     def page_count(self) -> int:
         return len(self._doc)
+
+    def recall(self, what: Hashable, page_index: int, compute: Callable[[], T]) -> T:
+        """`compute()`, something slow worked out from one page's image
+        alone, or its result if this PDF's memory has it: by the page as
+        scanned and which way up it is now, so turning or swapping pages
+        never gives another's. `what` names it, with whatever else it
+        depends on. The result is shared: not to be modified."""
+        if self._memory is None:
+            return compute()
+        clave = (what, self._scanned[page_index], page_index in self._turned)
+        if clave not in self._memory:
+            self._memory[clave] = compute()
+        return self._memory[clave]
 
     def bytes_per_page(self) -> float:
         """The file's size over its pages: what a page adds to an exported
@@ -69,6 +91,8 @@ class PdfSource:
         self._turned = {page_index + 1 if p == page_index else page_index if p == page_index + 1 else p
                         for p in self._turned}
         self._swapped.append(page_index)
+        i = page_index
+        self._scanned[i], self._scanned[i + 1] = self._scanned[i + 1], self._scanned[i]
 
     @property
     def swapped_sheets(self) -> list[int]:

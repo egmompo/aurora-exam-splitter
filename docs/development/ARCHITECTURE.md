@@ -79,6 +79,7 @@ in-memory `AppState` (`web/state.py`).
 | upload | «Restablecer la configuración» | `configuracion.js`, `opciones.js` (`aplicarOpcionesGuardadas`), `blancas.js` (`aplicarOrdenGuardado`) | none | none | the browser only: the kept settings dropped |
 | processing | (background job) | -- | -- | OCR: `RapidOcrBoundaryDetector.detect` through `detector_lectura_nombres` (the names' band too), thumbnails, ink extents; `NameReader.prepare` (with a Moodle table; else `NoReading`); then `SplitPlan(...)`; options on: `PdfSource.darkness` per page, with originals `Originals.match` on each, `score_pages`, `BlankPages` | at the end, if `upload_generation` is unchanged: `plan`, `thumbnails`, `extensiones_tinta`, `aspecto_portada`, `lineas_paginas`, `oscuridades`, `coincidencias`, `paginas_blanco`, `progress`; pages turned in `pdf` |
 | processing | (polling, ~400 ms) | `procesando.js` | `GET /api/progreso`, then `GET /api/plan` | `serialize_plan` | none |
+| upload | "Analizar" over a review, with the same scans and something else changed | `subir.js` | `GET /api/decisiones` | `conservar.contar`: how many decisions of each step, to ask only when the change could lose some; then the upload goes with `conservar` | none |
 | processing | «Cancelar», then «Detener» | `main.js` | `POST /api/detener` | `stop_detection`: the job's progress callbacks raise `_Detenido` at its next page; answers once it stopped | `upload_generation`, `progress` |
 | splits | click a page | `revision.js` | `POST /api/plan/anadir-split` / `/api/plan/eliminar-split` | `SplitPlan.add_split` / `remove_split` (students proposed again; the user's picks of exams whose pages don't change stay, those of the ones that do are lost: the JS asks first) | `plan`, `decisiones` |
 | splits | «Confirmar» on an amber card (the button shared by every review screen, `botonConfirmar` in `estado.js`) | `revision.js` | `POST /api/plan/confirmar-corte` | none: the card is fine as it is (no amber of any kind) | `decisiones` (undoable) |
@@ -161,6 +162,7 @@ What the app does lives in `web/aplicacion/`, one module per screen, with no Fla
 | `rutas/comun.py` | what the routes share: the state (`estado()`), an action's answer as JSON (`ok`), PNG and downloads, and every `Rechazo` as `{ok: false, error[, campo]}` with its status (`registrar_rechazos`) |
 | `rutas/sistema.py` | the page, version, factory settings, heartbeat, quit (the only routes with their own logic: they're about the local server) |
 | `rutas/subir.py`, `rutas/cortes.py`, `rutas/modelos.py`, `rutas/asignacion.py`, `rutas/limpieza.py`, `rutas/problemas.py`, `rutas/exportar.py`, `rutas/deshacer.py` | each screen's routes: the request's fields to the action of the same name in `web/aplicacion/` and its answer back |
+| `conservar.py` | a new analysis of the same scans (another table, original or option): the review before it set aside on upload (`recoger`), its splits applied over the ones detected (`cortes`), and its decisions that still hold put back at the end (`reponer`); the others marked as overridden in the record. What was read of each page is remembered apart (`PdfSource.recall`, `AppState.memoria_escaneos`), so the analysis runs whole, by the same code, without reading anything twice |
 | `registro.py` | the record of the user's decisions on the review screens (`Registro`, `AppState.decisiones`): one entry per split, model, student, page or problem decided, with what Aurora had proposed; the ones an earlier step's change overrides kept apart with the reason. The screens read their choices from it (students and cleaning are applied in `SplitPlan` and `BlankPages`, and traced here); the report says what was changed |
 | `state.py` | `AppState`: the session, in memory. One upload's state is declared once, as the fields of `UploadState` (reset whole by `reset_upload`); what the review screens can change is its `ReviewState` part (undo copies every field: `review_snapshot` / `restore_review`); `AppState` itself holds what outlives an upload -- progress with its own lock, stopping a detection (`stop_detection`), the remembered statement choices (`enunciado_recordado`, until `forget_exam`), the per-run temp dir and its cleanup; orphan temp dirs from crashed runs |
 | `serializers.py` | `SplitPlan` and `BlankPages` to the JSON the frontend reads |
@@ -219,6 +221,7 @@ What each one takes and returns: the docstring of the action it calls in `web/ap
 | POST | `/api/heartbeat` | `sistema.heartbeat` | `confirmar.js` |
 | POST | `/api/salir` | `sistema.salir` | `confirmar.js` |
 | POST | `/api/subir` | `subir.subir` | `subir.js` |
+| GET | `/api/decisiones` | `subir.decisiones` | `subir.js` |
 | POST | `/api/casilla-problema` | `subir.casilla_problema` | `opciones.js` |
 | GET | `/api/casilla-problema/<int:numero>` | `subir.vistazo` | `opciones.js` |
 | POST | `/api/inspeccionar` | `subir.inspeccionar` | `subir.js` |
@@ -283,6 +286,7 @@ flowchart LR
     web_aplicacion_problemas["problemas"]
     web_aplicacion_subir["subir"]
     web_app["app"]
+    web_conservar["conservar"]
     web_exportacion["exportacion"]
     web_informe["informe"]
     web_modelos["modelos"]
@@ -362,6 +366,7 @@ flowchart LR
   web_aplicacion_cortes --> core_originals
   web_aplicacion_cortes --> core_split_plan
   web_aplicacion_cortes --> web_aplicacion_comun
+  web_aplicacion_cortes --> web_pipeline
   web_aplicacion_cortes --> web_registro
   web_aplicacion_cortes --> web_state
   web_aplicacion_deshacer --> web_aplicacion_comun
@@ -398,6 +403,7 @@ flowchart LR
   web_aplicacion_subir --> core_problems
   web_aplicacion_subir --> core_roster
   web_aplicacion_subir --> web_aplicacion_comun
+  web_aplicacion_subir --> web_conservar
   web_aplicacion_subir --> web_pipeline
   web_aplicacion_subir --> web_state
   web_app --> web_rutas_asignacion
@@ -411,6 +417,12 @@ flowchart LR
   web_app --> web_rutas_sistema
   web_app --> web_rutas_subir
   web_app --> web_state
+  web_conservar --> core_blank_pages
+  web_conservar --> core_split_plan
+  web_conservar --> web_exportacion
+  web_conservar --> web_modelos
+  web_conservar --> web_registro
+  web_conservar --> web_state
   web_exportacion --> core_ids
   web_exportacion --> core_model_words
   web_exportacion --> core_problems
@@ -424,6 +436,7 @@ flowchart LR
   web_modelos --> web_state
   web_pipeline --> core_blank_pages
   web_pipeline --> core_boundary_detector
+  web_pipeline --> core_cover_look
   web_pipeline --> core_ctc_scorer
   web_pipeline --> core_name_reader
   web_pipeline --> core_name_zone
@@ -431,6 +444,7 @@ flowchart LR
   web_pipeline --> core_pdf_source
   web_pipeline --> core_problems
   web_pipeline --> core_split_plan
+  web_pipeline --> web_conservar
   web_pipeline --> web_modelos
   web_pipeline --> web_state
   web_rutas_asignacion --> core_name_zone
@@ -464,6 +478,7 @@ flowchart LR
   web_state --> core_pdf_source
   web_state --> core_roster
   web_state --> core_split_plan
+  web_state --> web_conservar
   web_state --> web_informe
   web_state --> web_registro
 ```
@@ -614,6 +629,7 @@ hence this project's AGPL license), RapidOCR + onnxruntime (`boundary_detector`,
 | Uploaded files, output folders, ZIPs | `AppState.work_dir` (a temp dir per run) | "Salir", idle timeout, or the next start's orphan sweep (older than 2 h) |
 | The plan, the student records, OCR lines, thumbnails, darkness, blank-page choices | `AppState` (memory) | the next upload (`reset_upload`) or quitting |
 | The export's report | `AppState.informe` (memory); its `.xlsx` in `work_dir` only once downloaded | the ZIPs going («Volver», the arrangement changed), the next upload, or quitting |
+| What was read of each scanned page (OCR lines, looks, thumbnails, the recogniser's output, darkness, matches) | `AppState.memoria_escaneos` (memory), for one set of scans by content | other scans analysed, «Quitar los archivos cargados» or quitting |
 | The OCR engine | `AppState` (memory), one per process | quitting |
 | Settings: review mode, cleaning options, the cleaning screen's order | the browser (`localStorage`, `aurora-…` keys), starting from `static/configuracion-de-fabrica.json` | the app's next launch (`configuracion.js`), or «Restablecer la configuración» |
 | The download's arrangement (levels, «Sin usar», the ZIP switch) | the browser (`estado.estructura`, memory) | the app's next launch or a reload; kept for the next group |

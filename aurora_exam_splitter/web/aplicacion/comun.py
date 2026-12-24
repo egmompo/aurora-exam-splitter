@@ -134,14 +134,6 @@ def aspecto(state: AppState) -> dict[str, str]:
     return {str(p): cover_look.kind(v) for p, v in state.aspecto_portada.items()}
 
 
-def aspecto_tras_editar(state: AppState) -> None:
-    """The splits changed: the second opinion against the median look
-    of the splits as they are now (cover_look.consensus)."""
-    if state.plan is not None and state.huellas_portada and state.anclas_portada:
-        referencia = cover_look.consensus(state.huellas_portada, state.plan.boundaries, state.anclas_portada)
-        state.aspecto_portada = cover_look.similarities(state.huellas_portada, referencia)
-
-
 def revision_paginas_blanco(state: AppState) -> BlankPages | None:
     """The blank-pages review for the CURRENT splits and models: re-scored
     (keeping the user's choices that still hold) if they changed since it was built --

@@ -632,8 +632,9 @@ class BlankPages:
                          if self._exam_of(p) == previous._exam_of(p) and self._kinds.get(p) == previous._kinds.get(p)
                          and self._classes.get(p) in ofrecibles}
         presentes = set(self.statement_kinds())
-        self._kind_choices = {k: v for k, v in previous._kind_choices.items() if k in presentes}
-        self._carried = previous._carried & presentes
+        elegidas = {k: v for k, v in previous._kind_choices.items() if k in presentes}
+        self._kind_choices.update(elegidas)
+        self._carried = (self._carried - elegidas.keys()) | (previous._carried & presentes)
         self._covers_removed = previous._covers_removed
 
     def carried_kinds(self) -> bool:

@@ -215,6 +215,9 @@ macOS bundle's version (`version.bundle_version`, numbers only).
   its record (`web/registro.py`, with Aurora's proposal), not a field of
   its own. Only what outlives an upload goes on `AppState`
   itself.
+- Anything slow worked out from one scanned page goes through
+  `PdfSource.recall`, named with everything else it depends on (a zone, a
+  resolution, the originals): a new analysis of the same scans finds it.
 - Background work (the analysis) checks, in its progress callback, that
   its upload is still current, and stops when it isn't
   (`AppState.stop_detection`).

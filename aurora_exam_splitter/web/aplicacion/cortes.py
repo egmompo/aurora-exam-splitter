@@ -5,13 +5,13 @@ from collections.abc import Callable
 
 from ...core.originals import unused_files
 from ...core.split_plan import SplitPlan
+from ..pipeline import aspecto_tras_editar
 from ..registro import Tipo
 from ..state import AppState
 from .comun import (
     CAMBIO_DE_CORTES,
     Rechazo,
     aspecto,
-    aspecto_tras_editar,
     con_plan,
     guardar_deshacer,
     instantanea,

@@ -10,6 +10,9 @@ from aurora_exam_splitter.web import pipeline
 class _Pdf:
     """Just what the orientation touches: turning a page, its header's ink."""
 
+    def recall(self, what, page_index, compute):
+        return compute()
+
     def __init__(self, paginas: int):
         self.page_count = paginas
         self.giradas: set[int] = set()

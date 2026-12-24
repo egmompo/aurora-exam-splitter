@@ -15,7 +15,7 @@ import threading
 import time
 from dataclasses import dataclass, field, fields
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..core.blank_pages import BlankPages
 from ..core.boundary_detector import build_ocr_engine
@@ -26,6 +26,9 @@ from ..core.roster import Student
 from ..core.split_plan import SplitPlan
 from .informe import Informe
 from .registro import Registro
+
+if TYPE_CHECKING:
+    from .conservar import RevisionAnterior
 
 WORK_DIR_PREFIX = "aurora_exam_splitter_"
 ORPHAN_SWEEP_AGE_SECONDS = 2 * 60 * 60  # see limpiar_directorios_huerfanos()
@@ -134,6 +137,10 @@ class UploadState(ReviewState):
     else to add). What outlives an upload lives on AppState itself."""
 
     pdf: PdfSource | None = None
+    # Which files these are, by content: the scans, in order, and the printed
+    # originals (what a new analysis can keep of this one: web/conservar.py).
+    firma_escaneos: str = ""
+    firma_impresos: str = ""
     # The scanned exam PDFs as uploaded, joined into pdf in this order:
     # (file name, its first page in the joined PDF).
     escaneos: list[tuple[str, int]] = field(default_factory=list)
@@ -193,6 +200,8 @@ class UploadState(ReviewState):
     # ...and as the editor gave them (core.problems.ProblemSet: each
     # problem's names, the files they go to); None: one file each, one name.
     conjunto_problemas: Any = None
+    # ...and as the upload screen sent them: the review may change them.
+    problemas_pedidos: dict | None = None
     # «Enunciado aparte» (the upload's middle level): the printed pages in
     # one PDF, everything else in another -- no list, no box read.
     enunciado_aparte: bool = False
@@ -240,6 +249,13 @@ class AppState(UploadState):
         # next group of the same exam starts from them
         # (BlankPages.carry_kind_choices); forgotten by forget_exam().
         self.enunciado_recordado: dict[str, bool] = {}
+        # What's been read of the scanned pages (PdfSource.recall), for the
+        # scans with that signature: analysed again with another table,
+        # original or option, or after «Cancelar», nothing is read twice.
+        self.memoria_escaneos: tuple[str, dict] = ("", {})
+        # The review before the analysis under way, when it's of the same
+        # scans (web/conservar.py): what still holds is put back at the end.
+        self.revision_anterior: RevisionAnterior | None = None
         # Undo numbers never repeat, across uploads too.
         self.numero_deshacer = 0
 
@@ -340,9 +356,20 @@ class AppState(UploadState):
         self.set_progress({"etapa": STAGE_IDLE})
         self.upload_generation += 1
 
+    def recordar_escaneos(self, firma: str) -> dict:
+        """The memory of the scans with this signature; another's goes, and
+        the review set aside with it."""
+        if self.memoria_escaneos[0] != firma:
+            self.memoria_escaneos = (firma, {})
+        if self.revision_anterior is not None and self.revision_anterior.escaneos != firma:
+            self.revision_anterior = None
+        return self.memoria_escaneos[1]
+
     def forget_exam(self) -> None:
         """«Quitar los archivos cargados»: what this session remembers of
         the exam across uploads goes too (reset_upload keeps it)."""
+        self.memoria_escaneos = ("", {})
+        self.revision_anterior = None
         self.enunciado_recordado = {}
 
     def cleanup(self) -> None:

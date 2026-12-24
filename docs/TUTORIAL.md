@@ -290,8 +290,18 @@ una revisión hecha), por si se pulsa sin querer.
 
 Si vuelves aquí desde la revisión de los cortes sin cambiar nada,
 **«Seguir con la revisión»** te devuelve a ella tal como la dejaste;
-«Analizar de nuevo» repite el análisis (y pregunta antes, porque la
-revisión se pierde).
+«Analizar de nuevo» repite el análisis desde el principio (y pregunta
+antes, porque la revisión se pierde).
+
+Si cambias una tabla, un original o una opción sin cambiar los PDF
+escaneados, **«Analizar los exámenes»** tarda mucho menos, porque no
+vuelve a leer las páginas, y conserva lo que hayas revisado: tus cortes,
+los estudiantes que elegiste (si siguen en la tabla) y lo demás que siga
+valiendo. Si el cambio puede hacerte perder algo de lo que elegiste,
+pregunta antes. Con otros PDF escaneados se empieza de cero.
+
+Si cancelas un análisis, el siguiente de los mismos PDF aprovecha las
+páginas ya leídas.
 
 ### Procesando
 

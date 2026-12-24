@@ -174,6 +174,12 @@ the next -- and every hidden stretch as an empty card, «··· N páginas sin
 avisos», that opens it.
 
 **Underneath:**
+- What's slow to work out from a page (OCR lines, look, thumbnail, the
+  recogniser's output, darkness, the original it matches) is remembered
+  for these scans, by their content (`PdfSource.recall`): analysed again,
+  the same code runs whole and gives the same as from scratch, reading
+  only what it hasn't yet. With another table, original or option the
+  review's decisions that still hold are put back (`web/conservar.py`).
 - Amber is the **look's second opinion**: a split that doesn't look like a
   cover, a page without one that does, or a doubtful look. Recomputed
   against the median cover of the current splits after every edit (no OCR).

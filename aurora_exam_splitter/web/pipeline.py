@@ -7,6 +7,7 @@ name reader are set up, which the tests use too."""
 import dataclasses
 from pathlib import Path
 
+from ..core import cover_look
 from ..core.blank_pages import BlankPages, position_kind, score_pages, upside_down_cover_backs, upside_down_sheets
 from ..core.boundary_detector import RapidOcrBoundaryDetector, candidate_boundary_pages
 from ..core.ctc_scorer import CtcLineScorer
@@ -16,6 +17,7 @@ from ..core.originals import Originals
 from ..core.pdf_source import PdfSource
 from ..core.problems import ProblemReader, statement_fronts
 from ..core.split_plan import NoReading, SplitPlan
+from . import conservar
 from .modelos import modelos_por_examen
 from .state import STAGE_DONE, STAGE_ERROR, STAGE_NAMES, STAGE_OCR, STAGE_PAGES, STAGE_PROBLEMS, AppState
 
@@ -46,7 +48,7 @@ def lector_de_banda(pdf: PdfSource) -> CtcLineScorer:
     def banda(pagina: int):
         return pdf.header_pixels(pagina, height_fraction=LECTURA_FRACCION, dpi=LECTURA_DPI)
 
-    return CtcLineScorer(banda, LECTURA_FRACCION)
+    return CtcLineScorer(banda, LECTURA_FRACCION, recall=pdf.recall)
 
 
 def lector_de_nombres(pdf: PdfSource, page_lines: dict, roster: list,
@@ -135,6 +137,12 @@ def paginas_en_blanco(state: AppState, boundaries: list[int], on_progress=None, 
                       statement=state.quitar_enunciado, sheets=state.quitar_hojas)
 
 
+def extension_tinta(pdf: PdfSource, pagina: int) -> tuple[float, float] | None:
+    """A page's header's horizontal ink extent (the assign screen's side trim)."""
+    return pdf.recall("ink extent", pagina,
+                      lambda: pdf.horizontal_ink_extent(pagina, (0.0, 0.0, 1.0, HEADER_FRACTION)))
+
+
 def orientar_para_cortes(pdf: PdfSource, boundaries: list[int], oscuridades: dict[int, bytes],
                          giradas: set[int], thumbnails: dict[int, bytes],
                          extensiones: dict[int, tuple[float, float]]) -> set[int]:
@@ -157,9 +165,17 @@ def orientar_para_cortes(pdf: PdfSource, boundaries: list[int], oscuridades: dic
         oscuridades[p] = comprimir(descomprimir(oscuridades[p])[::-1, ::-1])
         thumbnails.pop(p, None)  # rendered the other way up: drawn again on demand
         extensiones.pop(p, None)
-        if p % 2 == 0 and (extension := pdf.horizontal_ink_extent(p, (0.0, 0.0, 1.0, HEADER_FRACTION))):
+        if p % 2 == 0 and (extension := extension_tinta(pdf, p)):
             extensiones[p] = extension
     return nuevas
+
+
+def aspecto_tras_editar(state: AppState) -> None:
+    """The splits changed: the second opinion against the median look
+    of the splits as they are now (cover_look.consensus)."""
+    if state.plan is not None and state.huellas_portada and state.anclas_portada:
+        referencia = cover_look.consensus(state.huellas_portada, state.plan.boundaries, state.anclas_portada)
+        state.aspecto_portada = cover_look.similarities(state.huellas_portada, referencia)
 
 
 def orientar(state: AppState) -> None:
@@ -202,6 +218,7 @@ class _Lectura:
     boundaries: list[int]
     thumbnails: dict[int, bytes]
     extensiones: dict[int, tuple[float, float]]
+    detectados: list[int]  # the splits as found; `boundaries`, with the user's of the review before
 
 
 @dataclasses.dataclass
@@ -257,6 +274,11 @@ def ejecutar_deteccion(state: AppState, generation: int) -> None:
         state.anclas_portada = lectura.detector.anchors
         state.cajas_problema = cajas
         state.lineas_paginas = lectura.detector.page_lines
+        if (anterior := state.revision_anterior) is not None:
+            conservar.reponer(state, anterior, lectura.detectados)
+            if lectura.boundaries != lectura.detectados:
+                aspecto_tras_editar(state)
+            state.revision_anterior = None
         state.set_progress({"etapa": STAGE_DONE})
     except _Detenido:
         return
@@ -284,8 +306,8 @@ def _leer_cabeceras(state: AppState, pdf: PdfSource, seguir) -> _Lectura:
         # 1, 3, 5, ...), but the user sees "page N of <all pages>".
         seguir()
         pagina = candidatas[actual - 1]
-        thumbnails[pagina] = pdf.thumbnail(pagina)
-        extension = pdf.horizontal_ink_extent(pagina, (0.0, 0.0, 1.0, HEADER_FRACTION))
+        thumbnails[pagina] = pdf.recall("thumbnail", pagina, lambda: pdf.thumbnail(pagina))
+        extension = extension_tinta(pdf, pagina)
         if extension is not None:
             extensiones[pagina] = extension
         state.set_progress({"etapa": STAGE_OCR, "actual": pagina + 1, "total": pdf.page_count})
@@ -307,9 +329,11 @@ def _leer_cabeceras(state: AppState, pdf: PdfSource, seguir) -> _Lectura:
     for p in {*detector.upside_down, *detector.face_down, *(q + 1 for q in detector.face_down)}:
         thumbnails.pop(p, None)
         extensiones.pop(p, None)
-        if p % 2 == 0 and (extension := pdf.horizontal_ink_extent(p, (0.0, 0.0, 1.0, HEADER_FRACTION))):
+        if p % 2 == 0 and (extension := extension_tinta(pdf, p)):
             extensiones[p] = extension
-    return _Lectura(detector, boundaries, thumbnails, extensiones)
+    detectados = boundaries
+    boundaries = conservar.cortes(state.revision_anterior, detectados)
+    return _Lectura(detector, boundaries, thumbnails, extensiones, detectados)
 
 
 def _leer_nombres(state: AppState, pdf: PdfSource, lectura: _Lectura, seguir) -> NameReader | NoReading:
@@ -363,10 +387,21 @@ def _medir_paginas(state: AppState, pdf: PdfSource, lectura: _Lectura, seguir) -
     coincidencias = {}
     for p in range(total):
         seguir()
-        oscuridad = pdf.darkness(p)
-        oscuridades[p] = comprimir(oscuridad)
-        if originales is not None and (coincidencia := originales.match(oscuridad)) is not None:
-            coincidencias[p] = coincidencia
+        medida: dict = {}  # just measured: compared without decompressing it
+
+        def medir(p: int = p, medida: dict = medida) -> bytes:
+            medida[p] = pdf.darkness(p)
+            return comprimir(medida[p])
+
+        oscuridades[p] = pdf.recall("darkness", p, medir)
+        if originales is not None:
+
+            def comparar(p: int = p, medida: dict = medida, originales: Originals = originales):
+                return originales.match(medida[p] if p in medida else descomprimir(oscuridades[p]))
+
+            coincidencia = pdf.recall(("originals", state.firma_impresos), p, comparar)
+            if coincidencia is not None:
+                coincidencias[p] = coincidencia
         state.set_progress({"etapa": STAGE_PAGES, "actual": p + 1, "total": pasos})
 
     # Pages scanned upside down besides the covers (turned during
@@ -398,8 +433,12 @@ def _medir_paginas(state: AppState, pdf: PdfSource, lectura: _Lectura, seguir) -
         frentes = {} if coincidencias else enunciado_por_aspecto(
             state, boundaries, huellas=(lectura.detector.fingerprints, lectura.detector.turned_fingerprints),
             con_modelos=False)
+        # The review before, of these same scans: its scores still hold for
+        # the kinds with the same pages, if they are the same way up.
+        antes = state.revision_anterior
+        previa = antes.paginas_blanco if antes and antes.orientacion == conservar.orientacion(pdf) else None
         paginas_blanco = paginas_en_blanco(state, boundaries, progreso, oscuridades=oscuridades,
-                                           coincidencias=coincidencias, frentes_enunciado=frentes)
+                                           coincidencias=coincidencias, frentes_enunciado=frentes, anterior=previa)
         # The statement choices made on the previous PDF of the
         # session (the next group of the same exam).
         paginas_blanco.carry_kind_choices(state.enunciado_recordado)

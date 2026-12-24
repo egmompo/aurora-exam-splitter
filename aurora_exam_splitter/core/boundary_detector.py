@@ -335,9 +335,13 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
 
     def _read(self, pdf: PdfSource, ocr, page_index: int) -> None:
         """OCR on a page's header band: its lines kept (names, model words)."""
-        imagen, ancho_px, alto_px = self._header(pdf, page_index)
-        result, _ = ocr(imagen)
-        self.page_lines[page_index] = _lines_from_result(result, ancho_px, alto_px, self._header_height_fraction)
+        def leer() -> list[OcrLine]:
+            imagen, ancho_px, alto_px = self._header(pdf, page_index)
+            result, _ = ocr(imagen)
+            return _lines_from_result(result, ancho_px, alto_px, self._header_height_fraction)
+
+        banda = ("ocr", self._header_height_fraction, self._dpi, self._swap_red_blue)
+        self.page_lines[page_index] = pdf.recall(banda, page_index, leer)
 
     def _face_down(self, pdf: PdfSource, ocr, candidates: list[int], arriba: dict, abajo: dict,
                    anclas: list) -> list[int]:
@@ -404,9 +408,12 @@ class RapidOcrBoundaryDetector(ExamBoundaryDetector):
         0.91 at least either way)."""
         import numpy as np
 
-        gris = pdf.page_gray(page_index, dpi=LOOK_DPI)
-        return (cover_look.fingerprint(gris, 1.0),
-                cover_look.fingerprint(np.ascontiguousarray(gris[::-1, ::-1]), 1.0))
+        def medir() -> tuple[Any, Any]:
+            gris = pdf.page_gray(page_index, dpi=LOOK_DPI)
+            return (cover_look.fingerprint(gris, 1.0),
+                    cover_look.fingerprint(np.ascontiguousarray(gris[::-1, ::-1]), 1.0))
+
+        return pdf.recall("look", page_index, medir)
 
     def _anchors(self, arriba: dict, abajo: dict) -> list:
         """The look(s) of a cover to compare every page with. With the

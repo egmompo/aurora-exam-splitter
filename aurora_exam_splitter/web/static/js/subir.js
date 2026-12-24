@@ -391,20 +391,53 @@ export function evitarSoltarFueraDeLasZonas() {
 }
 
 // What an analysis depends on: every file (name, size, date) and option
-// sent with it. The same again offers «Seguir con la revisión».
-function firmaEntrada() {
+// sent with it. The same again offers «Seguir con la revisión»; the same
+// scans with something else changed keep the review where it still holds.
+function entradaActual() {
   const archivo = (a) => (a ? [a.name, a.size, a.lastModified] : null);
-  return JSON.stringify([
-    estado.escaneos.map((e) => archivo(e.archivo)),
-    archivo(estado.archivos.moodle),
-    archivo(estado.archivos.grupos),
-    estado.originales.map((e) => archivo(e.archivo)),
-    estado.extras.map((e) => archivo(e.archivo)),
-    estado.palabrasModelo,
-    CASILLAS_OPCIONES.map((id) => document.getElementById(id).checked),
-    separacion(),
-    separarProblemas() ? problemasParaSubir() : null,
-  ]);
+  return {
+    escaneos: estado.escaneos.map((e) => archivo(e.archivo)),
+    tablas: [archivo(estado.archivos.moodle), archivo(estado.archivos.grupos)],
+    originales: [estado.originales, estado.extras].map((es) => es.map((e) => archivo(e.archivo))),
+    palabras: estado.palabrasModelo,
+    casillas: CASILLAS_OPCIONES.map((id) => document.getElementById(id).checked),
+    problemas: [separacion(), separarProblemas() ? problemasParaSubir() : null],
+  };
+}
+
+function firmaEntrada() {
+  return JSON.stringify(entradaActual());
+}
+
+// Whether analysing now keeps the review: same scans, something else
+// changed. (Nothing changed: «Analizar de nuevo» starts from scratch. No
+// review here: the server may keep the one before a cancelled analysis.)
+function seConservaLaRevision() {
+  if (!estado.plan || !estado.firmaAnalizada) return true;
+  const antes = JSON.parse(estado.firmaAnalizada);
+  return !sePuedeSeguir() && JSON.stringify(antes.escaneos) === JSON.stringify(entradaActual().escaneos);
+}
+
+// The question before analysing over a review: null when nothing the user
+// decided is at stake.
+async function preguntaAntesDeAnalizar() {
+  if (!estado.plan) return null;
+  if (!seConservaLaRevision()) return "Se perderá la revisión de cortes y estudiantes.";
+  const antes = JSON.parse(estado.firmaAnalizada);
+  const ahora = entradaActual();
+  const cambia = (parte) => JSON.stringify(antes[parte]) !== JSON.stringify(ahora[parte]);
+  const originales = cambia("originales");
+  const enRiesgo = {
+    modelos: originales || cambia("palabras"),
+    estudiantes: cambia("tablas"),
+    limpieza: originales || cambia("palabras") || antes.casillas.some((c, i) => c && !ahora.casillas[i]),
+    problemas: originales || cambia("problemas"),
+  };
+  const { decisiones } = await llamarApi("/api/decisiones");
+  const partes = Object.keys(enRiesgo).filter((p) => enRiesgo[p] && decisiones[p] > 0);
+  if (!partes.length) return null;
+  const lista = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`;
+  return `Se conservará tu revisión, salvo lo que deje de valer con este cambio: puede perderse algo de lo que elegiste en ${lista}.`;
 }
 
 // Whether the review of the last analysis can go on: back from the splits
@@ -471,8 +504,14 @@ export async function quitarArchivosCargados() {
 export async function subirYDetectar() {
   const mensaje = document.getElementById("mensaje-subir");
   mensaje.textContent = "";
-  // A review not exported yet is lost by a new analysis.
-  if (estado.plan && !(await preguntar("Se perderá la revisión de cortes y estudiantes.", "Analizar de nuevo"))) return;
+  try {
+    const pregunta = await preguntaAntesDeAnalizar();
+    if (pregunta && !(await preguntar(pregunta, "Analizar de nuevo"))) return;
+  } catch (error) {
+    mensaje.textContent = error.message;
+    return;
+  }
+  const conservar = seConservaLaRevision();
 
   const { moodle, grupos } = estado.archivos;
   if (estado.escaneos.length === 0) {
@@ -490,6 +529,7 @@ export async function subirYDetectar() {
   if (document.getElementById("check-quitar-hojas").checked) formulario.append("quitar_hojas", "1");
   formulario.append("separacion", separacion());
   if (separarProblemas()) formulario.append("problemas", problemasParaSubir());
+  if (conservar) formulario.append("conservar", "1");
 
   try {
     estado.plan = null; // the server drops it with this upload

@@ -43,8 +43,14 @@ def subir():
         # none: Aurora finds the numbers), «enunciado» (the statement apart), else not at all
         problemas=_problemas() if request.form.get("separacion") == "problemas" else None,
         enunciado_aparte=request.form.get("separacion") == "enunciado",
+        # The same scans with something else changed: the review kept where it holds
+        conservar=request.form.get("conservar") == "1",
     ))
 
+
+@bp.get("/api/decisiones")
+def decisiones():
+    return ok({"decisiones": accion.decisiones(estado())})
 
 
 @bp.post("/api/casilla-problema")

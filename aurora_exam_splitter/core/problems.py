@@ -687,8 +687,12 @@ class ProblemReader:
         _, y0, _, y1 = propia.box if propia is not None else self._label
         alto = y1 - y0
         fila = (self._label[2] + 0.003, y0 - 0.5 * alto, 0.985, y1 + 0.5 * alto)
-        recorte = self._scorer.crop(self._scorer.band(page), fila)
-        tinta = ink_crop(recorte) if recorte is not None else None
-        if tinta is None:
-            return None
-        return self._box.symbols(self._scorer.probabilities([tinta])[0])
+
+        def leer() -> Crop:
+            recorte = self._scorer.crop(self._scorer.band(page), fila)
+            tinta = ink_crop(recorte) if recorte is not None else None
+            if tinta is None:
+                return None
+            return self._box.symbols(self._scorer.probabilities([tinta])[0])
+
+        return self._scorer.recall(("problem box", fila), page, leer)

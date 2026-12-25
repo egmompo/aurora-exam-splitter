@@ -242,16 +242,17 @@ main {
   }
 }
 
-/* A tick under each of the slider's four stops (Apple: a slider with
+/* A tick under each of a slider's stops, the review mode's and the
+   splitting's (Apple: a slider with
    discrete steps shows them). The stops sit half a thumb in from each end. */
-.ticks-revision {
+.ticks-deslizador {
   display: flex;
   justify-content: space-between;
   padding: 0 7px; /* each 2px tick centred 8px in, under its stop */
   margin-bottom: 0.2rem;
 }
 
-.ticks-revision span {
+.ticks-deslizador span {
   width: 2px;
   height: 6px;
   border-radius: var(--radio-pastilla);
@@ -3579,24 +3580,32 @@ body.flotantes-junto .btn-ayuda-flotante {
   text-align: center;
 }
 
-/* From the first mark's centre to the last's: a sixth in from each side */
+/* Its first and last stops (8px in from each end, half a thumb) over the
+   centres of the first and last marks: a sixth in from each side. */
+.deslizador-separacion input[type="range"],
+.deslizador-separacion .ticks-deslizador {
+  box-sizing: border-box;
+  width: calc(100% * 2 / 3 + 16px);
+  margin-left: calc(100% / 6 - 8px);
+}
+
 .deslizador-separacion input[type="range"] {
   display: block;
-  box-sizing: border-box;
-  width: calc(100% * 2 / 3);
-  margin: 0 0 0 calc(100% / 6);
+  margin-top: 0.6rem;
+  margin-bottom: 0.2rem;
   accent-color: var(--color-primario);
+  cursor: pointer;
 }
 
 .marcas-separacion {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.5rem;
+  align-items: start; /* each right under its tick, however many lines */
 }
 
 .marca-separacion {
   margin: 0;
-  padding: 0.2rem 0.25rem;
+  padding: 0 0.25rem 0.2rem;
   border: none;
   background: none;
   color: var(--color-texto-secundario);
